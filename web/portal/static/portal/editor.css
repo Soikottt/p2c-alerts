@@ -1,0 +1,40 @@
+/* The formatting editor (made from the Streamlit app's rich_note editor). */
+.rn{--tb-bg:#f0f2f6;--tb-fg:#31333f;--bd:#d0d5dd;--rn-accent:#1a73e8;font:14px Arial,Helvetica,sans-serif;margin:4px 0}
+.rn #rn-wrap{position:relative;display:flex;flex-direction:column;height:360px;min-height:220px;resize:vertical;border:1px solid var(--bd);border-radius:8px;overflow:hidden;background:#fff}
+.rn #rn-toolbar{display:flex;flex-wrap:wrap;align-items:center;gap:2px;padding:4px 6px;background:var(--tb-bg);color:var(--tb-fg);border-bottom:1px solid var(--bd);flex:0 0 auto}
+.rn #rn-toolbar button,.rn #rn-toolbar select{height:28px;min-width:28px;border:1px solid transparent;border-radius:4px;background:transparent;color:inherit;font:inherit;cursor:pointer;padding:0 6px}
+.rn #rn-toolbar select{border-color:var(--bd);background:#fff;color:#202124}
+.rn #rn-toolbar button:hover{background:rgba(0,0,0,.08)}
+.rn #rn-toolbar button.on{background:rgba(26,115,232,.18);border-color:rgba(26,115,232,.45)}
+.rn .sep{width:1px;height:20px;background:var(--bd);margin:0 4px}
+.rn #rn-btn-fore span,.rn #rn-btn-back span{display:inline-block;padding:0 2px;border-bottom:3px solid #000;line-height:16px}
+.rn #rn-btn-back span{border-bottom-color:#f9ab00}
+.rn #rn-linkbar{display:none;align-items:center;gap:6px;padding:6px;background:#fff8e1;border-bottom:1px solid var(--bd);flex:0 0 auto}
+.rn #rn-linkbar.show{display:flex}
+.rn #rn-linkbar input{flex:1;height:28px;border:1px solid var(--bd);border-radius:4px;padding:0 8px;font:inherit}
+.rn #rn-linkbar button{height:28px;border:1px solid var(--bd);border-radius:4px;background:#fff;cursor:pointer;padding:0 10px}
+.rn #rn-linkbar button.go{background:var(--rn-accent);border-color:var(--rn-accent);color:#fff}
+.rn #rn-linkerr{color:#c5221f;font-size:12px}
+.rn #rn-editor{flex:1 1 auto;min-height:0;overflow:auto;padding:10px 12px;outline:none;line-height:1.5;color:#202124;background:#fff;font-size:14px;word-wrap:break-word}
+.rn #rn-editor.empty > div:first-child::before{content:var(--ph,"");color:#9aa0a6}
+.rn #rn-editor ul,.rn #rn-editor ol{margin:4px 0 4px 24px;padding:0}
+.rn #rn-editor h1{font-size:22px;margin:10px 0 6px}
+.rn #rn-editor h2{font-size:18px;margin:8px 0 6px}
+.rn #rn-editor h3{font-size:16px;margin:6px 0 4px}
+.rn #rn-editor a{color:var(--rn-accent);text-decoration:underline}
+.rn #rn-editor .cb{cursor:pointer;font-size:16px;user-select:none}
+.rn #rn-pal,.rn #rn-help{display:none;position:absolute;z-index:20;background:#fff;color:#202124;border:1px solid var(--bd);border-radius:6px;box-shadow:0 4px 14px rgba(0,0,0,.18);padding:8px}
+.rn #rn-pal.show,.rn #rn-help.show{display:block}
+.rn #rn-pal .grid{display:grid;grid-template-columns:repeat(8,22px);gap:4px}
+.rn #rn-pal .sw{width:22px;height:22px;border-radius:4px;border:1px solid rgba(0,0,0,.25);cursor:pointer;padding:0}
+.rn #rn-pal .row{display:flex;align-items:center;gap:8px;margin-top:8px;font-size:12px}
+.rn #rn-pal .row button{border:1px solid var(--bd);background:#fff;border-radius:4px;padding:3px 8px;cursor:pointer}
+.rn #rn-help{right:8px;top:44px;max-width:360px;font-size:12px;line-height:1.7}
+.rn #rn-help b{display:inline-block;min-width:118px}
+.rn button { line-height: normal; }
+.rn #rn-toolbar select { width: auto; font-size: 13px; padding: 0 4px; }
+.rn #rn-linkbar input { background: #fff; color: #202124; font-size: 14px; min-width: 120px; }
+.rn #rn-linkbar span { color: #202124; }
+.rn #rn-toolbar button { margin: 0; }
+textarea.rn-source { display: none; }
+@media (max-width: 600px) { .rn #rn-help { left: 8px; right: 8px; max-width: none; } .rn #rn-linkbar { flex-wrap: wrap; } }

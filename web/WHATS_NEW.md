@@ -1,0 +1,234 @@
+# Django web app: what's new
+
+## 🆕 Web Stage 9 (30 Nov): My Tasks, Reports, e-mail pages, Alert Log, Sync & Import
+This is the last stage of the plan. Only files inside `web/` changed. Streamlit, the engine and the database tables are the same.
+
+| # | New | What it does |
+|---|-----|--------------|
+| W9a | My Tasks | Add, edit, done, open again, remove. All repeat types. The same formatting editor as Streamlit. Preview e-mail, e-mail settings, history, CSV. |
+| W9b | Reports | Date ranges, publisher and buyer filter, official Ringba numbers, stored-call tables, compare with a Ringba CSV, check and reload missing days. CSV. |
+| W9c | Emails | Admin e-mails, test e-mail, sender name, affiliate managers. Each alert type: on/off, its days and extra CC. |
+| W9d | Email templates | Edit the wording with the editor, preview, save as new, choose which one is used, answer buttons. |
+| W9e | Alert Log | What needs you first, search by #A code, send waiting e-mails, retry failed, resume paused alerts. Admin: backup ZIP and delete test alerts. |
+| W9f | Sync & Import | Load history from Ringba, import a Ringba CSV, list of engine runs. |
+
+**Different from Streamlit**
+- No “Run engine now” button. On GitHub: **Actions** → **Alert engine (every 5 minutes)** → **Run workflow**.
+- “Send test e-mail”, “Send waiting e-mails now” and “Check and send now” first check that this web app can reach the mail server. If it cannot (Render free plan), nothing in the queue is changed and the engine sends later.
+- Backup download and deleting alerts are for **admin** only.
+- Long Ringba loads and CSV imports run in the background. The page shows the progress. If the web app restarts or sleeps, the load stops: start it again (calls are never doubled).
+- Tasks are edited one at a time, each on its own page.
+- A preview opens in a new tab.
+
+**Good to know**
+- ⚠️ These pages change your **real** data. The 5-minute engine uses it.
+- Edit forms save only what you changed. If somebody else changed the same thing while your page was open, nothing is saved and you see a message. (The admin e-mail list is saved exactly as you see it.)
+- The Ringba buttons need `RINGBA_API_TOKEN` and `RINGBA_ACCOUNT_ID` where the web app runs.
+
+**Also fixed:** a mail error text now always hides the mail password; the Alert Log code reads `#A83` (a follow-up reads `#A80 · 84`); old messages that said “check Streamlit” were updated.
+
+**Tested (on a test computer with made-up data)**
+- 303 automated tests passed, on an upgraded test database and on a new one. The database tables were not changed.
+- 1,562 browser checks passed (computer, phone width, dark mode).
+- Reports: 58,637 numbers compared with the Streamlit report code, no difference.
+- The app's database model matches your live column list (the CSV you sent).
+
+**Not tested:** your real Neon database, real Ringba, real e-mail or Telegram, a real Render account, Windows, Safari, Firefox, a real phone. Nobody else has reviewed the code.
+
+**Upload:** use the two-part upload zip (steps below). No new package.
+
+### What to do now: test both side by side
+1. Upload to GitHub. GitHub takes at most 100 files at a time, so there are two parts:
+   1. Unzip `p2c-web-stage9-github-upload.zip`. You get `upload-1` and `upload-2`.
+   2. Open your repository (first page) → **Add file** → **Upload files**.
+   3. Open `upload-1` and drag the `web` folder inside it onto the page → wait until all files are listed → **Commit changes**.
+   4. Do the same again with the `web` folder inside `upload-2`. It adds to the same `web` folder.
+   - Drag the folder named `web`, not `upload-1`. Never upload `.env`.
+2. Open the web app (your computer: `python web/run_local.py`, or Render: see `web/DEPLOY.md`).
+3. For a few days, open the same page in Streamlit and in the web app and compare. Start with Reports, Caps, Alert Log and My Tasks.
+4. If something is different or missing, send me a screenshot (hide passwords).
+5. **Keep Streamlit running** until you are happy. Then change **Your app link** in Settings (Step 6 in `web/DEPLOY.md`).
+
+## 🆕 Web Stage 8 (29 Nov): Dashboard, Cap overview, schedules
+Only files inside `web/` changed. Streamlit, the engine and the database tables are the same.
+
+| # | New | What it does |
+|---|-----|--------------|
+| W8a | Dashboard | The main numbers, health, warnings, calls (today, yesterday, 7 days), caps and target caps with usage bars, latest alerts. CSV. |
+| W8b | Cap overview | Total cap per publisher, every cap by campaign, every buyer target, totals per buyer. “Check one target” shows what Ringba returns. CSV. |
+| W8c | Follow-up schedule | The checks box, what is due, paused or not sent, a preview of the next e-mail, and the previous follow-ups. CSV. |
+| W8d | Schedule | Everything that will be e-mailed in the next 1 to 30 days (tasks and DID follow-ups), and what already happened. |
+
+**Good to know**
+- These pages only show data. The two exceptions are buttons you press yourself: “Read targets from Ringba now” and “Check” (both need the Ringba secrets).
+- The e-mail preview is shown as plain text.
+- The page after sign in is still **Needs attention**. Dashboard is the first item in the menu.
+
+**Upload:** the whole `web` folder (replace the old files). No new package.
+
+## 🆕 Web Stage 7 (29 Nov): Editing
+Only files inside `web/` changed. Streamlit, the engine and the database tables are the same.
+
+| # | New | What it does |
+|---|-----|--------------|
+| W7a | Publishers and Buyers | **Add** and **Edit**. Publishers: **Managers on CC** for many publishers at once. Buyers: **Target watchlist**. |
+| W7b | DIDs (new page) | The full number list. Tick many to set “Never alert”, retire or activate. Add by pasting, upload the Ringba CSV, or read from Ringba. |
+| W7c | Number page | **Edit** the number, label, status, monthly cost and team notes. **Write a note** on its newest DID alert. |
+| W7d | Caps | Buyer target caps (alerts on/off, alert %), publisher caps and buyer caps: add, edit, delete. “Read from Ringba now”. |
+| W7e | Users (admin) | Add, change PIN, switch off, delete. The same users as Streamlit. |
+| W7f | Settings (admin) | The **General** settings (timezone, reminders, mailbox, app link, real e-mails on/off) and **Test Ringba**. |
+
+**Good to know**
+- ⚠️ All of this changes your **real** data, and the 5-minute engine uses it.
+- A form saves only the boxes you changed. If somebody else changed the same box while your page was open, nothing is saved and you see a message.
+- Turning **real e-mails** on needs a second “Yes” tick.
+- You cannot switch off or delete your own user, or the last admin.
+- The “Read from Ringba” and “Test Ringba” buttons need `RINGBA_API_TOKEN` and `RINGBA_ACCOUNT_ID` where the web app runs (your `.env`, or Render). Without them the buttons are grey or show a message. The engine still reads Ringba by itself.
+- Every change is written in the Audit log with the name of the person.
+- Bulk change: at most 200 numbers at once. Import: at most 5000 lines, file at most 2 MB.
+
+**Upload:** the whole `web` folder (replace the old files). No new package.
+
+## 🆕 Web Stage 6 (29 Nov): The answer page for e-mail buttons
+Only files inside `web/` changed. Streamlit, the engine and the database tables are the same.
+
+| # | New | What it does |
+|---|-----|--------------|
+| W6a | Answer page | A button in an alert e-mail can open the web app. No login needed. The manager confirms, can write a note, and can type the number of days to pause. |
+| W6b | Knows who answers | A personal e-mail link shows “Answering as ...”. Other links ask for name and e-mail. |
+| W6c | Same result as Streamlit | It saves the answer, adds the note, pauses or retires the number, writes the audit log and queues the notice e-mail for the team. It uses the same code. |
+| W6d | Safe | Opening the link changes nothing (mail programs open links by themselves). Only **Confirm my answer** saves. The first answer wins. |
+
+**Good to know**
+- Your e-mails still open **Streamlit** until you change **Your app link** in Settings. Do that only when the web app is online and tested: see Step 6 in `web/DEPLOY.md`.
+- Online, add `SMTP_PASSWORD` (same as in GitHub secrets) so personal links are recognised.
+- On your computer you can try it: open an alert e-mail link and replace the first part (before `/?a=`) with `http://127.0.0.1:8000`. ⚠️ Confirm saves a **real** answer.
+
+**Upload:** the whole `web` folder (replace the old files). No new package.
+
+## 🆕 Web Stage 5 (29 Nov): Online hosting guide
+| # | New | What it does |
+|---|-----|--------------|
+| W5a | `web/DEPLOY.md` | Step by step: put the web app online on Render (free plan), with its limits. |
+| W5b | `web/deploy/keep-awake.yml` | Optional GitHub job that visits the app about every 10 minutes. You copy it yourself (see the guide). |
+| W5c | Settings page | On Render it warns that the free plan cannot send the test e-mail. |
+
+**Upload:** the whole `web` folder. No new package. Nothing outside `web/` changes unless you add the keep-awake file.
+
+## 🆕 Web Stage 4 (29 Nov): Email center, Publishers, Buyers, Analytics, Audit log, Settings
+Only files inside `web/` changed. Streamlit, the engine and the database tables are the same.
+
+| # | New | What it does |
+|---|-----|--------------|
+| W4a | Email center | Outbox, Sent, Failed (with Retry), Replies, Delivery history. Search, pages, CSV. |
+| W4b | Reply templates | Add, edit and delete the ready-made replies. |
+| W4c | Publishers and Buyers | A list and one profile page for each: DIDs or targets, calls, related alerts. CSV. |
+| W4d | Analytics | The same 10 reports as Streamlit, with period, publisher choice and CSV. Numbers and tables, no charts (Streamlit has none there either). |
+| W4e | Audit log | Filter by alert number, DID number, person or word. Older events too. CSV. |
+| W4f | Settings (admin only) | Telegram on/off choices, daily summary time and addresses, test buttons, preview. |
+
+**Good to know**
+- ⚠️ **Retry** can send a real e-mail. **Save** in Settings changes what the 5-minute engine does. **Send the summary now** sends a real e-mail when test mode (dry run) is off.
+- The test buttons need `TELEGRAM_BOT_TOKEN`, `TELEGRAM_CHAT_ID`, `SMTP_USER` and `SMTP_PASSWORD` in your `.env` on your computer. The engine keeps using its GitHub secrets.
+- Other settings, users and the alert e-mail wording are still in Streamlit.
+- To read a sent e-mail, open its alert (click the A number).
+- A CSV download has at most 5000 rows (newest first in lists).
+- Settings is shown only to an admin in the web app.
+
+**Only in Streamlit (keep it running):** the e-mail answer page (new in Stage 6), Dashboard, Cap overview, Follow-ups schedule pages, Schedule, My Tasks, Reports, editing of Publishers / DIDs / Caps, Emails, Email templates, Alert Log, Sync & Import, and most of Settings.
+
+**Upload:** the whole `web` folder. No new package. Two old files are not used any more: `web/portal/templates/portal/page.html` and `detail.html`. You may delete them on GitHub (leaving them does no harm).
+
+## 🆕 Web Stage 3 (29 Nov): Work queue, Follow-ups, DID lifecycle
+Only files inside `web/` changed. Streamlit, the engine and the database tables are the same.
+
+| # | New | What it does |
+|---|-----|--------------|
+| W3a | Work queue | Tick up to 200 alerts and set status, assign a person, set or remove the due time, add a note, or use a reply template. More than 20 needs an extra "Yes" tick. |
+| W3b | Follow-ups | Upcoming, Overdue, Completed and Cancelled lists, with search and CSV. |
+| W3c | Pause / Move / Resume / Cancel | On the page of each number. Same effect on the engine as the Streamlit buttons, and written in the audit log. |
+| W3d | Next e-mail preview | See the follow-up e-mail before it is sent. |
+| W3e | DID lifecycle | Active, Inactive, Paused, Recovered, New, Cancelled, Retired, Deleted: counts, filter, search, CSV. |
+| W3f | Number page | Details, follow-ups, alerts and change history of one DID, with CSV. The alert panel has a button to it. |
+
+**Good to know**
+- ⚠️ These buttons work on your **real** data. **Pause** or **Cancel** also stops a follow-up e-mail still waiting in the queue. **Resume** can let a due follow-up go out within 5 minutes.
+- "Move to date" uses 09:00 UTC (3:00 PM Dhaka), like Streamlit.
+- After Resume, a number that was paused by a manager's answer can show "Nothing scheduled" (same as Streamlit).
+- A big bulk change saves one alert at a time, so 200 alerts can take a while on your computer. Wait for the message.
+- A view saved on the Alerts page also shows on the Work queue.
+- The overdue number on Needs attention now leaves out retired numbers, so it matches the Follow-ups page.
+
+**Upload:** the whole `web` folder (replace the old files). No new package.
+
+## 🆕 Web Stage 2 (29 Nov): Needs attention and Alerts
+Only files inside `web/` changed. Your Streamlit app, the 5-minute engine and the database tables are the same.
+
+| # | New | What it does |
+|---|-----|--------------|
+| W2a | Needs attention | Home page: failed e-mails (last 7 days), new replies (last 3 days), overdue follow-ups, DID alerts without an answer, your own alerts, and engine / Ringba / Inbox health. |
+| W2b | Alerts list | Search, filters, ready views (My open, Overdue, Failed e-mails ...), your own saved views, 50 rows per page, CSV download. |
+| W2c | Slide-in panel | Click a row: the alert opens at the side. Back button and Reload work. Each alert has its own web address. |
+| W2d | Conversation | E-mails, replies, follow-ups, notes and status changes together, newest first. |
+| W2e | Team work | Add a note, change team status, assign a person and due time, use a reply template. Unsaved note text is kept if you close the panel. |
+| W2f | Retry a failed e-mail | Puts it back in the queue. The engine sends it. |
+| W2g | Search box on every page | Alerts, DIDs, publishers and buyers. Press `/` to jump to it. |
+
+**Good to know**
+- ⚠️ This stage **changes your real database** when you save a note, status, assignment or view, and **Retry can send a real e-mail** (if DRY RUN is off).
+- E-mails are shown as plain text. To see the formatted e-mail, use Streamlit.
+- A shared saved view can be replaced or deleted only by an admin.
+- The overdue follow-up number can be up to 1 minute old.
+- Editing reply templates comes in Stage 4. Pause / resume follow-ups comes in Stage 3.
+- One new package (`requests`): run the `pip install` line below again.
+
+**Upload:** the whole `web` folder (replace the old files). Nothing outside `web` changed.
+
+## 🆕 Web Stage 1 (28 Nov): the foundation
+The new web app lives in a new folder, `web/`. **No existing file is changed**, so your Streamlit app and the
+5-minute engine stay as they are.
+
+| # | New | What it does |
+|---|-----|--------------|
+| W1a | Login with name + PIN | Same users and PINs as the Streamlit app (and `ADMIN_PIN`). Login is always required. |
+| W1b | PIN guessing protection | 5 wrong tries = wait 15 minutes. 20 wrong tries in a day = wait longer. A restart resets the count. |
+| W1c | Sidebar and one web address per page | For example `/alerts/` and `/alerts/325/`. Works on phone and in dark mode. |
+| W1d | System check page (admin) | Shows if your database matches the app and which secrets are set (never their values). |
+| W1e | Basic detail pages | One alert, DID, publisher or buyer, read only. |
+| W1f | Audit log | Sign in and sign out are recorded, like in Streamlit. |
+
+In Stage 1 the other pages only said which stage they come in.
+
+
+## Files to upload
+Upload the **whole `web` folder** to GitHub (Add file → Upload files → drag the folder → Commit).
+**Never upload your `.env` file.** Your repository is public.
+
+## Try it on your computer (Windows)
+You need Python installed.
+
+1. On GitHub: **Code → Download ZIP**, then unzip it. To get the newest version, unzip the newest `p2c-web-...zip` package into the same
+   folder (replace old files), so that `web` sits next to `app.py`.
+2. In that folder, make a file named `.env` with these two lines (use your own values):
+   ```
+   DATABASE_URL=paste_your_database_url_here
+   ADMIN_PIN=choose_a_long_pin
+   ```
+   In Notepad choose **Save as type: All files**, so the name is not `.env.txt`.
+3. Click the folder's address bar, type `cmd`, press Enter.
+4. Run these one by one:
+   ```
+   py -m pip install -r web/requirements.txt
+   py web/run_local.py check_db
+   py web/run_local.py
+   ```
+5. Open http://127.0.0.1:8000 . Sign in with your name and PIN (or the name `admin` and your `ADMIN_PIN`).
+6. To stop: press **Ctrl+C** in the black window.
+
+A red "development server" warning is normal on your own computer.
+
+This runs against your **real** database. See the warnings in Stages 2, 3 and 4 above.
+If your internet is far from the database, pages can feel slow on your computer.
+
+## Putting it online
+Follow `web/DEPLOY.md`.
