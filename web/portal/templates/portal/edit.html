@@ -1,0 +1,18 @@
+{% extends "portal/base.html" %}
+{% block title %}{{ title }}{% endblock %}
+{% block content %}
+<p class="crumb"><a href="{{ back_url }}">&larr; {{ back_title }}</a></p>
+<h1>{{ title }}</h1>
+{% if sub %}<p class="sub">{{ sub }}</p>{% endif %}
+{% if facts %}<section class="card block narrowcard"><dl class="facts">{% for label, value in facts %}<div><dt>{{ label }}</dt><dd>{{ value }}</dd></div>{% endfor %}</dl></section>{% endif %}
+<form method="post" action="" class="card block narrowcard" novalidate>
+  {% csrf_token %}
+  {% include "portal/_fields.html" %}
+  <div class="actions wrap spaced"><button type="submit" class="btn primary">{{ button }}</button><a class="btn" href="{{ back_url }}">Cancel</a></div>
+</form>
+{% if delete_url %}
+<form method="post" action="{{ delete_url }}" class="narrowcard" data-confirm="{{ delete_question }}">
+  {% csrf_token %}<button type="submit" class="btn danger">Delete</button>
+</form>
+{% endif %}
+{% endblock %}

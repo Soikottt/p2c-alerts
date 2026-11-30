@@ -1,0 +1,13 @@
+{% if job %}
+<section class="card block jobbox" role="status">
+  <h2>{{ job.title }}</h2>
+  {% if not job.finished %}
+    <p><progress class="usebar jobbar" max="100" value="{{ job.percent }}">{{ job.percent }}%</progress></p>
+    <p class="small">{{ job.progress }}</p>
+    <p class="muted small">Started by {{ job.who }}. Keep this page open (it updates by itself every 5 seconds).</p>
+  {% else %}
+    <p class="alertbox {% if job.good %}ok{% else %}bad{% endif %}">{{ job.message }}</p>
+    <p class="muted small">Started by {{ job.who }}. Finished.</p>
+  {% endif %}
+</section>
+{% endif %}

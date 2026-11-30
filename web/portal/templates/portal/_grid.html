@@ -1,0 +1,16 @@
+<div class="gridhead">
+  <p class="muted small" role="status">{% if grid.page.total %}Showing {{ grid.page.first }}–{{ grid.page.last }} of {{ grid.page.total }}{% else %}{{ grid.empty }}{% endif %}</p>
+  {% if grid.page.total and not grid.no_csv %}<a class="btn" href="{{ grid.csv_url }}" download>Download CSV{% if grid.csv_cut %} (newest {{ grid.csv_limit }}){% endif %}</a>{% endif %}
+</div>
+{% if grid.rows %}
+<div class="tablewrap gridstack" tabindex="0" aria-label="Table">
+<table class="snug">
+  <thead><tr>{% for title in grid.columns %}<th>{{ title }}</th>{% endfor %}{% if retry %}<th>Action</th>{% endif %}</tr></thead>
+  <tbody>{% for row in grid.rows %}
+    <tr>{% for c in row %}<td data-label="{{ c.label }}" class="{% if forloop.first %}main{% elif c.num %}num{% else %}pub{% endif %}{% if c.mail %} mail{% endif %}">{% if c.bar is not None %}<span class="usage"><progress class="usebar {{ c.colour }}" max="100" value="{{ c.bar }}" aria-hidden="true"></progress><span class="{% if c.colour %}state {{ c.colour }}{% endif %}">{{ c.text }}</span></span>{% elif c.colour %}<span class="state {{ c.colour }}">{{ c.text }}</span>{% elif c.url %}<a href="{{ c.url }}">{{ c.text }}</a>{% else %}{{ c.text }}{% endif %}</td>{% endfor %}
+    {% if retry %}<td data-label="Action">{% with first=row.0 %}<form method="post" action="{{ first.url }}retry/" data-confirm="Put this e-mail back in the queue? The engine will send it.">{% csrf_token %}<input type="hidden" name="next" value="{{ request.get_full_path }}"><button type="submit" class="btn">Retry</button></form>{% endwith %}</td>{% endif %}</tr>
+  {% endfor %}</tbody>
+</table>
+</div>
+{% endif %}
+{% include "portal/_pager.html" with page=grid.page previous_url=grid.previous_url next_url=grid.next_url %}

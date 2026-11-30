@@ -1,0 +1,32 @@
+{% extends "portal/base.html" %}
+{% block title %}Sync & Import{% endblock %}
+{% block headextra %}{% if job and not job.finished %}<meta http-equiv="refresh" content="5">{% endif %}{% endblock %}
+{% block content %}
+<div class="pagehead"><div><h1>Sync &amp; Import</h1><p class="sub"><b>{{ stored }}</b> calls stored{% if first %}, from {{ first }} to {{ last }}{% endif %}.</p></div></div>
+{% include "portal/_job.html" %}
+<section class="card block narrowcard">
+  <h2>1. Load history from Ringba</h2>
+  <p class="muted small">Loading history never sends alerts. It is safe to run again: calls are updated, never doubled. It waits between requests so Ringba does not block you, so 90 days takes several minutes. For long ranges the GitHub way is safest (Actions → “Load history from Ringba (run by hand)” → Run workflow), because it does not depend on this web app staying awake.</p>
+  <form method="post" action="{% url 'sync_history' %}" data-confirm="Load the history from Ringba now?">
+    {% csrf_token %}
+    <label for="days">How many days back?</label><input type="text" id="days" name="days" value="7" inputmode="numeric" maxlength="3">
+    <p><button type="submit" class="btn primary"{% if not ringba %} disabled{% endif %}>Load history now</button></p>
+  </form>
+  {% if not ringba %}<p class="muted small">This button needs RINGBA_API_TOKEN and RINGBA_ACCOUNT_ID in this web app.</p>{% endif %}
+</section>
+<section class="card block narrowcard">
+  <h2>2. Or import a CSV you exported from Ringba</h2>
+  <form method="post" action="{% url 'sync_csv' %}" enctype="multipart/form-data">
+    {% csrf_token %}
+    <label for="file">Ringba call log CSV (at most 20 MB)</label><input type="file" id="file" name="file" accept=".csv,text/csv" required>
+    <p><button type="submit" class="btn primary">Import this CSV</button></p>
+  </form>
+</section>
+<section class="card block narrowcard">
+  <h2>3. Run the engine right now</h2>
+  <p>The engine runs by itself every 5 minutes on GitHub. To run it at once: open your repository on GitHub → <b>Actions</b> → <b>Alert engine (every 5 minutes)</b> → <b>Run workflow</b>.</p>
+  <p class="muted small">This web app does not run the engine itself: the engine also upgrades the database and sends e-mail, which is left to GitHub.</p>
+</section>
+<h2>Recent sync runs</h2>
+{% include "portal/_grid.html" %}
+{% endblock %}

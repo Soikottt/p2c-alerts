@@ -1,0 +1,7 @@
+{% extends "portal/bare.html" %}
+{% block content %}
+<h1>{{ title }}</h1>
+<p>{{ message }}</p>
+{% if back %}<p><a class="btn primary" href="{{ back }}">Open the answer page again</a></p>
+{% else %}<p><a class="btn primary" href="/">Go to the start page</a></p>{% endif %}
+{% endblock %}

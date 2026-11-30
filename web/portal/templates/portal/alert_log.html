@@ -1,0 +1,64 @@
+{% extends "portal/base.html" %}
+{% block title %}Alert Log{% endblock %}
+{% block content %}
+<div class="pagehead"><div><h1>Alert Log</h1><p class="sub">Every alert, what happened to it and what still needs you. Open a code to see the whole conversation, change the team status or add a note.</p></div></div>
+{% if dry_run %}<p class="alertbox warn">Test mode (dry run) is ON: alerts are made, but e-mails are not really sent.</p>{% endif %}
+<div class="chips">{% for name, n in totals %}<span class="chip gray">{{ name }}: {{ n }}</span>{% empty %}<span class="chip gray">No alerts yet</span>{% endfor %}</div>
+<p class="muted small">E-mail replies from affiliate managers are read by the engine.{% if mail_problem %} Problem reading the mailbox: {{ mail_problem }}{% elif mail_ok %} Last checked: {{ mail_ok }}.{% endif %}</p>
+<div class="actions wrap">
+  <form method="post" action="{% url 'log_send' %}" data-confirm="Send the waiting e-mails now?">{% csrf_token %}<button type="submit" class="btn">Send waiting e-mails now</button></form>
+  <form method="post" action="{% url 'log_retry' %}" data-confirm="Put every failed e-mail back in the queue?">{% csrf_token %}<button type="submit" class="btn">Retry all failed</button></form>
+  {% if is_admin %}<form method="post" action="{% url 'log_backup' %}">{% csrf_token %}<button type="submit" class="btn" formtarget="_blank">Download backup (ZIP)</button></form>{% endif %}
+</div>
+<form method="get" action="{% url 'alert_log' %}" class="card block spaced">
+  <div class="grid3">
+    <div><label for="q">Search or code</label><input type="search" id="q" name="q" value="{{ words }}" maxlength="100" placeholder="#A306 · word · address"></div>
+    <div><label for="email">E-mail status</label><select id="email" name="email"><option value="">All except skipped</option>{% for value, text in email_states %}<option value="{{ value }}"{% if value == email %} selected{% endif %}>{{ text }}</option>{% endfor %}</select></div>
+    <div><label for="team">Team status</label><select id="team" name="team"><option value="">All</option>{% for value, text in team_states %}<option value="{{ value }}"{% if value == team %} selected{% endif %}>{{ text }}</option>{% endfor %}</select></div>
+  </div>
+  {% if category %}<input type="hidden" name="show" value="{{ category }}">{% endif %}
+  <div class="actions wrap spaced"><button type="submit" class="btn primary">Show</button><a class="btn" href="{% url 'alert_log' %}">Clear</a></div>
+</form>
+<div class="kpis">{% for name, n, colour, url, on in kpis %}<a class="kpi{% if on %} chosen{% endif %}" href="{{ url }}"{% if on %} aria-current="true"{% endif %}><span class="kpi-value {% if n %}{{ colour }}-text{% endif %}">{{ n }}</span> <span class="kpi-label">{{ name }}</span></a>{% endfor %}</div>
+{% if category %}<p class="small"><a href="{{ all_url }}">Show all groups</a></p>{% endif %}
+{% if cut %}<p class="muted small">Only the newest 20,000 alerts are looked at.</p>{% endif %}
+{% include "portal/_grid.html" %}
+
+<section class="card block spaced" id="paused">
+  <h2>Paused (snoozed) alerts</h2>
+  {% if not paused %}<p class="muted">Nothing is paused.</p>{% else %}
+  <form method="post" action="{% url 'log_resume' %}" data-confirm="Resume alerts for the ticked rows?">
+    {% csrf_token %}
+    <ul class="list scrolly">{% for p in paused %}<li><div><label class="check"><input type="checkbox" name="key" value="{{ p.key }}"> <span><b>{{ p.what }}</b></span></label>
+      <div class="muted small">{% if p.publisher %}{{ p.publisher }} · {% endif %}{% if p.campaign %}{{ p.campaign }} · {% endif %}until {{ p.until }}{% if p.reason %} · {{ p.reason }}{% endif %}</div></div></li>{% endfor %}</ul>
+    <p><button type="submit" class="btn primary">Resume now</button></p>
+  </form>
+  {% endif %}
+</section>
+
+{% if is_admin %}
+<details class="card block filters" id="cleanup">
+  <summary>Delete test alerts (do this before you go live)</summary>
+  <p class="muted small">A DID that already has an alert (even a test one) gets no new alert for the same idle period. Delete the test alerts and the engine makes fresh ones. Deleting cannot be undone.</p>
+  <form method="post" action="{% url 'log_delete' %}" data-confirm="Delete these alerts for good?">
+    {% csrf_token %}<input type="hidden" name="how" value="pick">
+    <label for="codes">1. Delete single alerts: their numbers, e.g. 306 or A307 (for a follow-up, use the number after the dot)</label>
+    <input type="text" id="codes" name="codes" maxlength="5000" placeholder="306, 307">
+    <label class="check"><input type="checkbox" name="resume" value="1" checked> Also resume paused DIDs / caps of the deleted alerts</label>
+    <p><button type="submit" class="btn danger">Delete these alerts</button></p>
+  </form>
+  <form method="post" action="{% url 'log_delete' %}" data-confirm="Delete all {{ dry_count }} dry-run alerts for good?">
+    {% csrf_token %}<input type="hidden" name="how" value="dry"><input type="hidden" name="resume" value="1">
+    <p>2. <button type="submit" class="btn danger"{% if not dry_count %} disabled{% endif %}>Delete all {{ dry_count }} dry-run alerts (never sent)</button></p>
+  </form>
+  <form method="post" action="{% url 'log_delete' %}" data-confirm="Really delete ALL alerts of the chosen type? This cannot be undone.">
+    {% csrf_token %}<input type="hidden" name="how" value="all">
+    <label for="type">3. Start fresh: delete ALL alerts of one type</label>
+    <select id="type" name="type"><option value="">Choose …</option>{% for value, text in types %}<option value="{{ value }}">{{ text }}</option>{% endfor %}<option value="(all)">ALL types</option></select>
+    <label for="word">Type DELETE to confirm</label><input type="text" id="word" name="word" maxlength="10" autocomplete="off">
+    <label class="check"><input type="checkbox" name="resume" value="1" checked> Also resume paused DIDs / caps of the deleted alerts</label>
+    <p><button type="submit" class="btn danger">Delete them</button></p>
+  </form>
+</details>
+{% endif %}
+{% endblock %}

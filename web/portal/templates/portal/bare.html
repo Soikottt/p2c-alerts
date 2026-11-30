@@ -1,0 +1,12 @@
+<!doctype html>
+<html lang="en">
+<head>
+{% include "portal/head.html" %}
+<title>{% block title %}P2C Alert Center{% endblock %}</title>
+</head>
+<body class="centered">
+<main class="card narrow {% block width %}{% endblock %}">
+{% block content %}{% endblock %}
+</main>
+</body>
+</html>

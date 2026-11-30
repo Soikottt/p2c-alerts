@@ -1,0 +1,18 @@
+{% extends "portal/base.html" %}
+{% block title %}Schedule{% endblock %}
+{% block content %}
+<div class="pagehead"><div><h1>Schedule</h1><p class="sub">Everything that will be e-mailed to you. It is {{ now_text }} now ({{ zone }}).{% if every %} Task follow-ups come every {{ every }} minutes until you tick Done.{% endif %}</p></div></div>
+<nav class="views" aria-label="Part">
+  <a class="view{% if tab == "upcoming" %} on{% endif %}" href="{% url 'schedule' %}?days={{ days }}"{% if tab == "upcoming" %} aria-current="true"{% endif %}>Upcoming alerts</a>
+  <a class="view{% if tab == "previous" %} on{% endif %}" href="{% url 'schedule' %}?tab=previous"{% if tab == "previous" %} aria-current="true"{% endif %}>Previous (what already happened)</a>
+</nav>
+{% if problem %}<p class="alertbox warn">{{ problem }}</p>{% endif %}
+{% if tab == "upcoming" %}
+<form method="get" action="{% url 'schedule' %}" class="actionrow narrowcard">
+  <div><label for="days">Look ahead</label><select id="days" name="days">{% for d in choices %}<option value="{{ d }}"{% if d == days %} selected{% endif %}>{{ d }} day{{ d|pluralize }}</option>{% endfor %}</select></div>
+  <button type="submit" class="btn primary">Show</button>
+</form>
+<div class="kpis">{% for label, value in kpis %}<div class="kpi"><span class="kpi-value">{{ value }}</span> <span class="kpi-label">{{ label }}</span></div>{% endfor %}</div>
+{% endif %}
+{% include "portal/_grid.html" %}
+{% endblock %}

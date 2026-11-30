@@ -1,0 +1,96 @@
+{% extends "portal/base.html" %}
+{% block title %}{{ title }}{% endblock %}
+{% block content %}
+<p class="crumb"><a href="{% url 'numbers' %}">&larr; DIDs</a> · <a href="{% url 'dids' %}">DID lifecycle</a> · <a href="{% url 'follow_ups' %}">Follow-ups</a></p>
+<div class="pagehead"><div><h1>{{ title }}</h1></div><a class="btn primary" href="{% url 'did_edit' did.id %}">Edit</a></div>
+<div class="chips"><span class="chip {{ state.cls }}">{{ state.label }}</span></div>
+
+<div class="columns">
+<div>
+  <section class="card block" id="followups">
+    <h2>Follow-ups</h2>
+    {% if broken %}<p class="alertbox bad">The follow-up schedule could not be built just now.</p>{% endif %}
+    {% if pause and pause.kind %}<p class="alertbox warn">{% if pause.kind == "cancelled" %}<b>Cancelled.</b> {{ pause.reason }}{% else %}<b>Paused until {{ pause.until }}.</b> {{ pause.reason }}{% endif %}</p>{% endif %}
+    {% for r in schedule %}
+      <dl class="facts">
+        <div><dt>Kind</dt><dd>{{ r.kind }} · <a href="{{ r.alert_url }}">{{ r.code }}</a></dd></div>
+        <div><dt>Next follow-up</dt><dd>{{ r.next }}</dd></div>
+        <div><dt>Status</dt><dd><span class="state {{ r.colour }}">{{ r.status }}</span></dd></div>
+        <div><dt>Will send</dt><dd>{{ r.will }}</dd></div>
+        <div><dt>Why</dt><dd>{{ r.why|default:"-" }}</dd></div>
+        <div><dt>Sent so far</dt><dd>{{ r.sent }}</dd></div>
+        <div><dt>Last answer</dt><dd>{{ r.answer|default:"-" }}</dd></div>
+      </dl>
+    {% empty %}
+      {% if not broken %}<p class="muted">No follow-up is being tracked for this number now.</p>{% endif %}
+    {% endfor %}
+    {% if queued %}<p class="alertbox warn">An e-mail for this number is waiting to be sent ({% for q in queued %}<a href="{{ q.url }}">A{{ q.id }}</a>{% if not forloop.last %}, {% endif %}{% endfor %}). If you pause or cancel now, the engine does not send it.</p>{% endif %}
+    {% if schedule %}
+      {% if not preview_asked %}<p><a href="{{ here }}?preview=1#followups">Show the next e-mail</a></p>{% endif %}
+      {% for p in previews %}
+        <details class="msg out" open><summary>Next e-mail ({{ p.kind }}), built from today’s data</summary>
+          <dl class="mailfacts"><div><dt>Subject</dt><dd>{{ p.subject }}</dd></div></dl>
+          <div class="mailbody">{{ p.text }}</div></details>
+      {% empty %}{% if preview_asked %}<p class="muted">Nothing is scheduled, so there is no next e-mail.</p>{% endif %}{% endfor %}
+    {% endif %}
+  </section>
+
+  <section class="card block">
+    <h2>Change</h2>
+    <form method="post" action="{% url 'did_follow_up' did.id 'pause' %}" class="actionrow">
+      {% csrf_token %}<input type="hidden" name="next" value="{{ here }}">
+      <div><label for="p-days">Pause for (days)</label><input type="text" inputmode="numeric" id="p-days" name="days" value="7" maxlength="3"></div>
+      <button type="submit" class="btn primary">Pause</button>
+    </form>
+    <form method="post" action="{% url 'did_follow_up' did.id 'move' %}" class="actionrow">
+      {% csrf_token %}<input type="hidden" name="next" value="{{ here }}">
+      <div><label for="p-date">Move to date <span class="muted">(09:00 UTC)</span></label><input type="date" id="p-date" name="date" value="{{ default_date }}" min="{{ min_date }}" max="{{ max_date }}"></div>
+      <button type="submit" class="btn">Move</button>
+    </form>
+    <div class="actions wrap">
+      <form method="post" action="{% url 'did_follow_up' did.id 'resume' %}" data-confirm="Resume now? A follow-up that is due can be sent within 5 minutes.">
+        {% csrf_token %}<input type="hidden" name="next" value="{{ here }}"><button type="submit" class="btn">Resume now</button></form>
+      <form method="post" action="{% url 'did_follow_up' did.id 'cancel' %}" data-confirm="Cancel all follow-ups of this number until somebody presses Resume?">
+        {% csrf_token %}<input type="hidden" name="next" value="{{ here }}"><button type="submit" class="btn danger">Cancel follow-ups</button></form>
+    </div>
+    <p class="muted small">After Resume, a number that was paused by a manager’s answer can show “Nothing scheduled”.</p>
+  </section>
+</div>
+<div>
+  <section class="card block">
+    <h2>Details</h2>
+    <dl class="facts">{% for label, value in facts %}<div><dt>{{ label }}</dt><dd>{{ value }}</dd></div>{% endfor %}</dl>
+  </section>
+  <section class="card block" id="note">
+    <h2>Write a note</h2>
+    {% if note_alert %}
+    <form method="post" action="{% url 'did_note' did.id %}">
+      {% csrf_token %}
+      <p class="muted small">It is saved on the newest inactive-DID alert, <a href="{% url 'alert_detail' note_alert.id %}">A{{ note_alert.id }}</a>.</p>
+      <label for="n-status">Mark that alert as</label>
+      <select id="n-status" name="status">{% for value, text in statuses %}<option value="{{ value }}"{% if value == "follow_up" %} selected{% endif %}>{{ text }}</option>{% endfor %}</select>
+      <label for="n-text">Follow-up or done note</label>
+      <textarea id="n-text" name="text" rows="3" maxlength="5000" required></textarea>
+      <p><button type="submit" class="btn primary">Save note</button></p>
+    </form>
+    {% else %}<p class="muted">This number has no inactive-DID alert yet.</p>{% endif %}
+  </section>
+  <section class="card block">
+    <div class="cardhead"><h2>Alerts</h2><a href="{% url 'did_alerts_csv' did.id %}" download>CSV</a></div>
+    <ul class="list">
+      {% for a in alerts %}<li><div><a class="rowtitle" href="{{ a.url }}"><b>A{{ a.id }}</b> {{ a.subject }}</a><div class="muted small">{{ a.type }} · {{ a.created }} · E-mail: {{ a.email.label }} · Team: {{ a.team.label }}</div></div></li>
+      {% empty %}<li class="muted">No alerts yet.</li>{% endfor %}
+    </ul>
+    {% if alerts|length == 100 %}<p class="muted small">The newest 100 are shown. The CSV has more.</p>{% endif %}
+  </section>
+  <section class="card block">
+    <div class="cardhead"><h2>Changes</h2><a href="{% url 'did_history_csv' did.id %}" download>CSV</a></div>
+    <ul class="list">
+      {% for r in history %}<li><div><b>{{ r.action }}</b>{% if r.before or r.after %}: {{ r.before|default:"-" }} → {{ r.after|default:"-" }}{% endif %}<div class="muted small">{{ r.when }} · {{ r.who }}{% if r.detail %} · {{ r.detail }}{% endif %}</div></div></li>
+      {% empty %}<li class="muted">No recorded changes.</li>{% endfor %}
+    </ul>
+    {% if history|length == 100 %}<p class="muted small">The newest 100 are shown. The CSV has more.</p>{% endif %}
+  </section>
+</div>
+</div>
+{% endblock %}

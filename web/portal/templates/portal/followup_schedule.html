@@ -1,0 +1,63 @@
+{% extends "portal/base.html" %}
+{% block title %}Follow-up schedule{% endblock %}
+{% block content %}
+<div class="pagehead">
+  <div><h1>Follow-up schedule</h1><p class="sub">Every DID alert that will send another e-mail. A deleted or retired DID gets no e-mail.</p></div>
+  <a class="btn" href="{% url 'follow_ups' %}">Pause or move follow-ups</a>
+</div>
+<nav class="views" aria-label="Part">
+  <a class="view{% if tab == "upcoming" %} on{% endif %}" href="{% url 'followup_schedule' %}"{% if tab == "upcoming" %} aria-current="true"{% endif %}>Upcoming</a>
+  <a class="view{% if tab == "history" %} on{% endif %}" href="{% url 'followup_schedule' %}?tab=history"{% if tab == "history" %} aria-current="true"{% endif %}>Previous</a>
+</nav>
+{% if tab == "history" %}
+{% include "portal/_grid.html" %}
+{% else %}
+<details class="card block"{% if bad %} open{% endif %}>
+  <summary><b>Checks:</b> {% if bad %}<span class="state bad">{{ bad }} problem(s) need your attention</span>{% elif warn %}<span class="state warn">{{ warn }} thing(s) to look at</span>{% else %}<span class="state ok">All checks are fine</span>{% endif %}</summary>
+  <ul class="healthlist">{% for c in checks %}<li><span class="chip {{ c.level }}">{% if c.level == "bad" %}Problem{% elif c.level == "warn" %}Look{% else %}OK{% endif %}</span> <b>{{ c.title }}</b>{% if c.detail %}<br><span class="muted small">{{ c.detail }}</span>{% endif %}</li>{% endfor %}</ul>
+</details>
+<div class="kpis">{% for label, value in kpis %}<div class="kpi"><span class="kpi-value">{{ value }}</span> <span class="kpi-label">{{ label }}</span></div>{% endfor %}</div>
+<p class="muted small">Last live check of Ringba: {{ live }}. Times are shown in {{ zone }}.</p>
+{% if preview %}
+<section class="card block" id="preview">
+  <h2>Preview of the next e-mail</h2>
+  {% if preview.problem %}<p class="alertbox warn">{{ preview.problem }}</p>{% else %}
+  <p class="muted small">{{ preview.did }} · {{ preview.status }}</p>
+  <p><b>Subject:</b> {{ preview.subject }}</p>
+  <pre class="mailbody" tabindex="0">{{ preview.body }}</pre>
+  <p class="muted small">The preview uses today’s data. The real e-mail is made when it is due, with the numbers of that day.</p>
+  {% if preview.root %}<a class="btn" href="{% url 'alert_detail' preview.root %}">Open the conversation history</a>{% endif %}
+  {% endif %}
+</section>
+{% endif %}
+<nav class="views" aria-label="Show">
+  {% for v in views %}<a class="view{% if v.on %} on{% endif %}" href="{% url 'followup_schedule' %}?view={{ v.key }}"{% if v.on %} aria-current="true"{% endif %}>{{ v.name }} <span class="viewkind">{{ v.count }}</span></a>{% endfor %}
+</nav>
+<div class="gridhead">
+  <p class="muted small" role="status">{% if page.total %}Showing {{ page.first }}–{{ page.last }} of {{ page.total }}{% else %}Nothing in this list right now.{% endif %}</p>
+  {% if page.total %}<a class="btn" href="{{ csv_url }}" download>Download CSV</a>{% endif %}
+</div>
+{% for r in rows %}
+<article class="sendcard">
+  <div><b>{{ r.status }}</b></div>
+  <div><a class="rowlink" href="{% url 'did_detail' r.did_id %}">{{ r.did }}</a>{% if r.label %} <span class="muted">{{ r.label }}</span>{% endif %}</div>
+  <div class="muted small">{{ r.publisher|default:"no publisher" }}{% if r.campaign %} · {{ r.campaign }}{% endif %} · {{ r.kind }} {{ r.code }}</div>
+  <dl class="mini">
+    <div><dt>Next e-mail</dt><dd>{{ r.next_text }}</dd></div>
+    <div><dt>Last e-mail</dt><dd>{{ r.last_text }}</dd></div>
+    <div><dt>Follow-ups so far</dt><dd>{{ r.followups_sent }}</dd></div>
+    <div><dt>DID status</dt><dd>{{ r.did_status }}</dd></div>
+    {% if r.snoozed_days %}<div><dt>Paused for (days)</dt><dd>{{ r.snoozed_days }}</dd></div>{% endif %}
+  </dl>
+  <div class="small"><b>What happens:</b> {{ r.why }}</div>
+  {% if r.previous_response %}<div class="small"><b>Previous answer:</b> {{ r.previous_response }}{% if r.responded_by %} · {{ r.responded_by }}{% endif %}{% if r.answered_text %} · {{ r.answered_text }}{% endif %}</div>{% endif %}
+  {% if r.response_note %}<div class="small"><b>Note:</b> {{ r.response_note|truncatechars:300 }}</div>{% endif %}
+  <div class="actions wrap">
+    <a class="btn" href="{{ r.preview_url }}" aria-label="Preview the next e-mail of {{ r.did }}">Preview next e-mail</a>
+    {% if r.root %}<a class="btn" href="{% url 'alert_detail' r.root %}" aria-label="Conversation history of {{ r.did }}">History</a>{% endif %}
+  </div>
+</article>
+{% endfor %}
+{% include "portal/_pager.html" %}
+{% endif %}
+{% endblock %}

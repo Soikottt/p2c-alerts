@@ -1,0 +1,23 @@
+{% extends "portal/base.html" %}
+{% block title %}Add or import DIDs{% endblock %}
+{% block content %}
+<p class="crumb"><a href="{% url 'numbers' %}">&larr; DIDs</a></p>
+<h1>Add or import DIDs</h1>
+<p class="sub">Also for numbers that never got a call. A number that exists already only gets its missing date or label.</p>
+<form method="post" action="{% url 'numbers_import' %}" class="card block narrowcard">
+  {% csrf_token %}<input type="hidden" name="kind" value="paste">
+  <h2>Paste numbers</h2>
+  <label for="numbers">One number per line (at most {{ limit }})</label>
+  <textarea id="numbers" name="numbers" rows="7" placeholder="+16143505503, Rehab line, 2026-06-12 09:30">{{ text }}</textarea>
+  <p class="muted small">After the number you can add a label and the creation date, with commas. A date without a timezone means New York time.</p>
+  <button type="submit" class="btn primary">Import pasted numbers</button>
+</form>
+<form method="post" action="{% url 'numbers_import' %}" class="card block narrowcard" enctype="multipart/form-data">
+  {% csrf_token %}<input type="hidden" name="kind" value="file">
+  <h2>Upload the Ringba list</h2>
+  <label for="file">CSV file exported from Ringba (Numbers page → export, at most 2 MB)</label>
+  <input type="file" id="file" name="file" accept=".csv,text/csv" required>
+  <p class="muted small">The number, created date and name columns are found by themselves.</p>
+  <button type="submit" class="btn primary">Import this file</button>
+</form>
+{% endblock %}

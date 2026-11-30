@@ -1,0 +1,59 @@
+{% extends "portal/base.html" %}
+{% block title %}Emails{% endblock %}
+{% block content %}
+<div class="pagehead"><div><h1>Emails</h1><p class="sub">Who gets the alerts, who they come from, and who is copied. The wording is on <a href="{% url 'email_templates' %}">Email templates</a>.</p></div></div>
+{% if dry_run %}<p class="alertbox warn">Test mode (dry run) is ON: alerts are made, but e-mails are not really sent.</p>{% endif %}
+
+<section class="card block narrowcard">
+  <h2>1. Who always gets the alerts (To)</h2>
+  <form method="post" action="{% url 'emails_admins' %}">
+    {% csrf_token %}
+    <label for="admins">Admin e-mails, one per line</label>
+    <textarea id="admins" name="admins" rows="4" maxlength="3000">
+{{ admin_text }}</textarea>
+    <p><button type="submit" class="btn primary">Save admin e-mails</button></p>
+  </form>
+  <form method="post" action="{% url 'emails_test' %}">{% csrf_token %}<button type="submit" class="btn">Send a test e-mail now</button></form>
+  <p class="muted small">The test is sent by this web app. {% if not smtp %}It needs SMTP_USER and SMTP_PASSWORD here (the engine has its own).{% else %}Render’s free plan blocks e-mail, so the test fails there even when the engine can send.{% endif %}</p>
+</section>
+
+<section class="card block narrowcard" id="sender">
+  <h2>2. Sender</h2>
+  <p class="muted small">E-mails go out through the mail account in your secrets (SMTP_USER). A different From address only works if your mail provider allows it.</p>
+  <form method="post" action="{% url 'emails_sender' %}" novalidate>
+    {% csrf_token %}{% include "portal/_fields.html" %}
+    <p><button type="submit" class="btn primary">Save sender</button></p>
+  </form>
+  <p class="muted small">From this web app, e-mails would go out as: <code>{{ goes_out_as }}</code></p>
+  {% if reply_set %}<p class="alertbox warn">A reply-to address is set, so replies go to that mailbox and are not saved as notes.</p>{% endif %}
+</section>
+
+<section class="card block" id="managers">
+  <div class="cardhead"><h2>3. Affiliate managers</h2><a class="btn primary" href="{% url 'manager_add' %}">Add a manager</a></div>
+  <p class="muted small">A manager gets copies in two ways: <b>Gets ALL alerts</b> (every alert), or being given to publishers (<a href="{% url 'publisher_managers' %}">Publishers → Affiliate managers</a>), which counts only for alert types with “CC affiliate managers” on. A manager with neither gets nothing.</p>
+  {% for name in silent %}<p class="alertbox warn">{{ name }} is active but has no publishers and “Gets ALL alerts” is off, so no e-mail goes to this manager.</p>{% endfor %}
+  <ul class="list">{% for m in managers %}
+    <li><div><a class="rowtitle" href="{% url 'manager_edit' m.id %}"><b>{{ m.name }}</b></a><div class="muted small">{{ m.email }} · {{ m.publishers }} publisher{{ m.publishers|pluralize }}</div></div>
+      <div class="actions">{% if not m.active %}<span class="chip gray">Off</span>{% elif m.all_alerts %}<span class="chip info">All alerts</span>{% endif %}<a class="btn" href="{% url 'manager_edit' m.id %}">Edit</a></div></li>
+  {% empty %}<li class="muted">No manager yet.</li>{% endfor %}</ul>
+</section>
+
+<section class="card block" id="types">
+  <h2>4. Each alert type: on or off, numbers, and who is copied</h2>
+  <ul class="list">{% for r in rules %}
+    <li><div><a class="rowtitle" href="{% url 'rule_edit' r.alert_type %}"><b>{{ r.label }}</b></a>
+      <div class="small">{{ r.description|default:"" }}</div>
+      <div class="muted small">{% if r.param_days is not None %}Days: {{ r.param_days }} · {% endif %}{% if r.param_count is not None %}Count: {{ r.param_count }} · {% endif %}CC: {% if r.cc_manager %}managers; {% endif %}{% if r.cc_entity_email %}own e-mail; {% endif %}{% if r.cc_entity_extra %}their extra e-mails; {% endif %}{% if r.extra_cc %}always {{ r.extra_cc }}{% endif %}{% if not r.cc_manager and not r.cc_entity_email and not r.cc_entity_extra and not r.extra_cc %}nobody{% endif %}</div></div>
+      <div class="actions"><span class="chip {% if r.enabled %}ok{% else %}gray{% endif %}">{% if r.enabled %}On{% else %}Off{% endif %}</span><a class="btn" href="{% url 'rule_edit' r.alert_type %}">Edit</a></div></li>
+  {% empty %}<li class="muted">No alert type yet: run the engine once.</li>{% endfor %}</ul>
+  <details><summary>How CC works</summary>
+    <ul class="small">
+      <li><b>To:</b> always the admin e-mails above.</li>
+      <li><b>CC affiliate managers:</b> all active managers given to that publisher (publisher alerts only).</li>
+      <li><b>Managers with “Gets ALL alerts”:</b> copied on every alert, except your own task and system e-mails.</li>
+      <li><b>Own e-mail:</b> only if the switch here is on and “CC the publisher/buyer” is ticked on their page.</li>
+      <li><b>Changes</b> count for alerts made from now on.</li>
+    </ul>
+  </details>
+</section>
+{% endblock %}

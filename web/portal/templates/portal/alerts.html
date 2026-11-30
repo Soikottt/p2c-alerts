@@ -1,0 +1,47 @@
+{% extends "portal/base.html" %}
+{% block title %}{% if panel_open %}A{{ alert.id }}{% else %}Alerts{% endif %}{% endblock %}
+{% block bodyclass %}{% if panel_open %}panel-open{% endif %}{% endblock %}
+{% block content %}
+<div class="pagehead">
+  <div><h1>Alerts</h1><p class="sub">Click a row to read the whole conversation.</p></div>
+  <a class="btn" href="{{ csv_url }}" download>Download CSV</a>
+</div>
+
+{% include "portal/_filters.html" %}
+
+<p class="muted small" role="status">
+  {% if page.total %}Showing {{ page.first }}–{{ page.last }} of {{ page.total }}{% if too_many %}+ (only the newest {{ limit }} are listed; use search or filters to narrow it){% endif %}{% else %}No alerts match. Change the search or the filters.{% endif %}
+</p>
+{% if rows %}
+<div class="tablewrap stack" tabindex="0" aria-label="Alert list">
+<table class="alerttable">
+  <thead><tr><th>Alert</th><th>DID</th><th>Publisher</th><th>E-mail</th><th>Team</th><th>Assigned</th><th>Due</th></tr></thead>
+  <tbody>
+  {% for r in rows %}
+    <tr data-alert="{{ r.id }}"{% if r.selected %} class="selected"{% endif %}>
+      <td class="main"><a class="rowlink" data-open="{{ r.id }}" href="{{ r.url }}"><b>A{{ r.id }}</b> <span>{{ r.subject }}</span></a>
+        <div class="muted small">{{ r.type }} · {{ r.created }}</div></td>
+      <td data-label="DID" class="nowrap">{{ r.did }}</td>
+      <td data-label="Publisher" class="pub">{{ r.publisher }}</td>
+      <td data-label="E-mail">{% include "portal/_chip.html" with chip=r.email %}</td>
+      <td data-label="Team">{% include "portal/_chip.html" with chip=r.team %}</td>
+      <td data-label="Assigned">{{ r.assigned|default:"-" }}</td>
+      <td data-label="Due">{{ r.due|default:"-" }}{% if r.overdue %} <span class="chip bad">overdue</span>{% endif %}</td>
+    </tr>
+  {% endfor %}
+  </tbody>
+</table>
+</div>
+{% endif %}
+{% if page.pages > 1 %}
+<nav class="pager" aria-label="Pages">
+  {% if previous_url %}<a class="btn" href="{{ previous_url }}">&larr; Newer</a>{% else %}<span class="btn off">&larr; Newer</span>{% endif %}
+  <span class="muted">Page {{ page.page }} of {{ page.pages }}</span>
+  {% if next_url %}<a class="btn" href="{{ next_url }}">Older &rarr;</a>{% else %}<span class="btn off">Older &rarr;</span>{% endif %}
+</nav>
+{% endif %}
+
+<div id="panelhost" data-query="{{ list_query }}" data-close-url="{{ list_url }}">
+  {% if panel_open %}{% include "portal/_panel.html" %}{% endif %}
+</div>
+{% endblock %}

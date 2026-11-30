@@ -1,0 +1,18 @@
+{% extends "portal/base.html" %}
+{% block title %}Audit log{% endblock %}
+{% block content %}
+<div class="pagehead"><div><h1>Audit log</h1><p class="sub">Who changed what, when, and what it was before and after.</p></div></div>
+<nav class="views" aria-label="Lists">
+  {% for t in tabs %}<a class="view{% if t.on %} on{% endif %}" href="{{ t.url }}"{% if t.on %} aria-current="true"{% endif %}>{{ t.name }}</a>{% endfor %}
+</nav>
+<form method="get" action="{% url 'audit_log' %}">
+  {% if tab == "older" %}<input type="hidden" name="tab" value="older">{% endif %}
+  <div class="searchrow">
+    <label class="sr" for="q">Filter the log</label>
+    <input type="search" id="q" name="q" value="{{ words }}" maxlength="100" placeholder="{% if tab == 'older' %}Person · event · word{% else %}A325 · DID number · person · action · word{% endif %}">
+    <button type="submit" class="btn primary">Filter</button>
+    {% if words %}<a class="btn" href="{% url 'audit_log' %}{% if tab == 'older' %}?tab=older{% endif %}">Clear</a>{% endif %}
+  </div>
+</form>
+{% include "portal/_grid.html" %}
+{% endblock %}

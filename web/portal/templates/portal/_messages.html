@@ -1,0 +1,5 @@
+{% if messages %}
+<div class="messages" role="status">
+  {% for message in messages %}<p class="alertbox {% if message.level_tag == 'error' %}bad{% elif message.level_tag == 'success' %}ok{% else %}info{% endif %}"{% if message.extra_tags %} data-tags="{{ message.extra_tags }}"{% endif %}>{{ message.message }}</p>{% endfor %}
+</div>
+{% endif %}

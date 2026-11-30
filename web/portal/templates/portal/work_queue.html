@@ -1,0 +1,71 @@
+{% extends "portal/base.html" %}
+{% block title %}Work queue{% endblock %}
+{% block content %}
+<div class="pagehead">
+  <div><h1>Work queue</h1><p class="sub">Tick alerts, then change many at once.</p></div>
+  <a class="btn" href="{{ csv_url }}" download>Download CSV</a>
+</div>
+
+{% include "portal/_filters.html" %}
+
+<p class="muted small" role="status">
+  {% if rows %}{{ rows|length }} alert{{ rows|length|pluralize }}{% if more %} (only the newest {{ limit }} are listed; use search or filters to narrow it){% endif %}{% else %}No alerts match. Change the search or the filters.{% endif %}
+</p>
+{% if rows %}
+<form method="post" action="{{ action_url }}" class="bulkform" data-bulk data-confirm-above="{{ confirm_above }}">
+  {% csrf_token %}
+  <p class="selectline"><label class="check" data-needs-js hidden><input type="checkbox" data-selectall> Select all shown</label> <b data-count role="status"></b></p>
+  <div class="tablewrap stack scrolly" tabindex="0" aria-label="Alerts to choose from">
+  <table class="alerttable">
+    <thead><tr><th><span class="sr">Choose</span></th><th>Alert</th><th>DID</th><th>Publisher</th><th>E-mail</th><th>Team</th><th>Assigned</th><th>Due</th></tr></thead>
+    <tbody>
+    {% for r in rows %}
+      <tr>
+        <td data-label="Choose" class="pick"><input type="checkbox" name="id" value="{{ r.id }}" id="pick{{ r.id }}" aria-label="Choose A{{ r.id }}"{% if r.checked %} checked{% endif %}></td>
+        <td class="main"><label for="pick{{ r.id }}" class="picklabel"><b>A{{ r.id }}</b> <span>{{ r.subject }}</span></label>
+          <div class="muted small">{{ r.type }} · {{ r.created }} · <a href="{% url 'alert_detail' r.id %}">Open</a></div></td>
+        <td data-label="DID" class="nowrap">{{ r.did }}</td>
+        <td data-label="Publisher" class="pub">{{ r.publisher }}</td>
+        <td data-label="E-mail">{% include "portal/_chip.html" with chip=r.email %}</td>
+        <td data-label="Team">{% include "portal/_chip.html" with chip=r.team %}</td>
+        <td data-label="Assigned">{{ r.assigned|default:"-" }}</td>
+        <td data-label="Due">{{ r.due|default:"-" }}{% if r.overdue %} <span class="chip bad">overdue</span>{% endif %}</td>
+      </tr>
+    {% endfor %}
+    </tbody>
+  </table>
+  </div>
+
+  <section class="card bulk" aria-label="Bulk action">
+    <h2>Change the ticked alerts</h2>
+    <label for="b-action">What to do</label>
+    <select id="b-action" name="action">{% for value, label in actions %}<option value="{{ value }}"{% if value == form.action %} selected{% endif %}>{{ label }}</option>{% endfor %}</select>
+    <div data-for="status">
+      <label for="b-status">New team status</label>
+      <select id="b-status" name="status">{% for value, label in team_options %}<option value="{{ value }}"{% if value == form.status %} selected{% endif %}>{{ label }}</option>{% endfor %}</select>
+    </div>
+    <div data-for="assign">
+      <label for="b-person">Person</label>
+      <select id="b-person" name="person"><option value="">Nobody</option>{% for p in assignees %}<option value="{{ p }}"{% if p == form.person %} selected{% endif %}>{{ p }}</option>{% endfor %}</select>
+    </div>
+    <div data-for="assign due">
+      <label for="b-duemode">Due time</label>
+      <select id="b-duemode" name="due_mode">{% for value, label in due_modes %}<option value="{{ value }}"{% if value == form.due_mode %} selected{% endif %}>{{ label }}</option>{% endfor %}</select>
+      <label for="b-due">Due date and time <span class="muted">({{ zone }}; used with “Set this time”)</span></label>
+      <input type="datetime-local" id="b-due" name="due" value="{{ form.due }}">
+    </div>
+    <div data-for="status note">
+      <label for="b-note">Note <span class="muted">(needed for “Add a note”, optional for a status change)</span></label>
+      <textarea id="b-note" name="note" rows="3" maxlength="{{ max_note }}">{{ form.note }}</textarea>
+    </div>
+    <div data-for="template">
+      <label for="b-template">Reply template</label>
+      <select id="b-template" name="template">{% for t in replies %}<option value="{{ t.name }}"{% if t.name == form.template %} selected{% endif %}>{{ t.name }}</option>{% endfor %}</select>
+      <p class="muted small">{did}, {publisher} and {alert} are filled in for each alert. It is saved as an internal note; no e-mail is sent.</p>
+    </div>
+    <p data-sure><label class="check"><input type="checkbox" name="sure" value="1"> Yes, apply to all selected (needed for more than {{ confirm_above }})</label></p>
+    <div class="formrow"><button type="submit" class="btn primary" data-apply>Apply to ticked alerts</button></div>
+  </section>
+</form>
+{% endif %}
+{% endblock %}

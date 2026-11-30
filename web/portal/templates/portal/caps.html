@@ -1,0 +1,24 @@
+{% extends "portal/base.html" %}
+{% block title %}Caps{% endblock %}
+{% block content %}
+<div class="pagehead">
+  <div><h1>Caps</h1><p class="sub">The engine e-mails you when usage reaches the % you choose. Today’s window started {{ day_start }}.</p></div>
+  {% if add_url %}<a class="btn primary" href="{{ add_url }}">Add a cap</a>{% endif %}
+</div>
+<nav class="views" aria-label="Kinds of cap">
+  {% for t in tabs %}<a class="view{% if t.on %} on{% endif %}" href="{{ t.url }}"{% if t.on %} aria-current="true"{% endif %}>{{ t.name }}</a>{% endfor %}
+</nav>
+{% if tab == "targets" %}<p class="muted small">Read from Ringba by itself, every {{ sync.minutes }} minutes; usage on every 5-minute run. Open a target to switch its alerts or change the levels.</p>{% endif %}
+{% if tab == "publishers" %}<p class="muted small">Read from Ringba by itself, every {{ sync.minutes }} minutes. Usage is counted from your call data. A cap you type for the same publisher, campaign and period is never replaced by Ringba. Open a name to change or delete a cap.</p>{% endif %}
+{% if tab == "buyers" %}<p class="muted small">Only for a cap on a buyer as a whole. Caps on a buyer’s targets are in the first list. Open a name to change or delete a cap.</p>{% endif %}
+{% if sync %}
+<div class="actions wrap syncline">
+  <form method="post" action="{{ sync.url }}">{% csrf_token %}<button type="submit" class="btn"{% if not ringba %} disabled{% endif %}>Read from Ringba now</button></form>
+  <span class="muted small">{% if sync.last_ok %}Last good read: {{ sync.last_ok }}.{% else %}Not read yet.{% endif %}{% if sync.last_error %} Last problem: {{ sync.last_error }}{% endif %}{% if not ringba %} The button needs the Ringba secrets in this web app; the engine does not.{% else %} It can take a few minutes; wait for the message.{% endif %}</span>
+</div>
+{% endif %}
+{% if tab == "publishers" %}
+<p class="small">{% if show_all %}Showing all publisher caps. <a href="?tab=publishers">Show only publishers with an active DID</a>{% else %}{% if hidden %}{{ hidden }} cap(s) are hidden: that publisher has no active DID in that campaign. {% endif %}<a href="?tab=publishers&amp;all=1">Show all publisher caps</a>{% endif %}</p>
+{% endif %}
+{% include "portal/_grid.html" %}
+{% endblock %}

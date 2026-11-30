@@ -1,0 +1,16 @@
+{% extends "portal/base.html" %}
+{% block title %}Dashboard{% endblock %}
+{% block content %}
+<div class="pagehead"><div><h1>Dashboard</h1><p class="sub">Operations at a glance.</p></div></div>
+<div class="chips" aria-label="Health">{% for chip in health %}{% include "portal/_chip.html" %}{% endfor %}</div>
+<div class="kpis">{% for label, value, url in tiles %}<a class="kpi" href="{{ url }}"><span class="kpi-value">{{ value }}</span> <span class="kpi-label">{{ label }}</span></a>{% endfor %}</div>
+{% for cls, text in problems %}<p class="alertbox {{ cls }}">{{ text }}</p>{% endfor %}
+<p class="muted small">Last good sync: <b>{{ last_sync }}</b> · Calls stored: <b>{{ stored }}</b> · History starts: <b>{{ since }}</b></p>
+<h2>Calls</h2>
+<div class="kpis calltiles">{% for t in call_tiles %}<div class="kpi"><span class="kpi-label">{{ t.label }}</span><span class="kpi-value">{{ t.calls }}</span><span class="muted small">{{ t.extra }}</span></div>{% endfor %}</div>
+<p class="muted small">{% if official %}Official numbers from the Ringba insights report.{% else %}Counted from the calls stored here (the official Ringba numbers are not all loaded yet).{% endif %}</p>
+{% for section in sections %}
+<h2>{{ section.title }}</h2>
+{% include "portal/_grid.html" with grid=section.grid %}
+{% endfor %}
+{% endblock %}

@@ -1,0 +1,27 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex, nofollow">
+<title>E-mail preview · P2C Alert Center</title>
+<style>
+body { margin: 0; padding: 16px; background: #f1f3f4; color: #202124; font: 14px/1.5 Arial, Helvetica, sans-serif; }
+.wrap { max-width: 760px; margin: 0 auto; }
+.mail, pre { background: #fff; color: #202124; border: 1px solid #dadce0; border-radius: 8px; padding: 16px 18px; overflow-x: auto; overflow-wrap: anywhere; }
+pre { white-space: pre-wrap; font: 13px/1.5 Consolas, Menlo, monospace; }
+.note { background: #fff3dc; border-radius: 8px; padding: 10px 12px; }
+h1 { font-size: 17px; overflow-wrap: anywhere; }
+summary { cursor: pointer; font-weight: bold; margin: 14px 0 8px; }
+</style>
+</head>
+<body>
+<div class="wrap">
+<p><b>Preview only.</b> Nothing is saved and nothing is sent. Close this tab to go back.</p>
+{% for text in notes %}<p class="note">{{ text }}</p>{% endfor %}
+<h1>Subject: {{ subject }}</h1>
+<div class="mail">{{ html|safe }}</div>
+<details><summary>Plain-text version (for mail apps that do not show formatting)</summary><pre>{{ plain }}</pre></details>
+</div>
+</body>
+</html>

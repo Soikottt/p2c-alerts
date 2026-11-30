@@ -1,0 +1,75 @@
+{% extends "portal/base.html" %}
+{% block title %}Follow-ups{% endblock %}
+{% block content %}
+<div class="pagehead">
+  <div><h1>Follow-ups</h1><p class="sub">Which number gets another e-mail, and when. Open a number to pause, move, cancel or resume.</p></div>
+  <a class="btn" href="{{ csv_url }}" download>Download CSV</a>
+</div>
+{% if broken %}<p class="alertbox bad">The follow-up list could not be built just now. Reload the page, or open System check.</p>{% endif %}
+<div class="kpis">
+  {% for k in kpis %}<a class="kpi" href="{{ k.url }}"><span class="kpi-value {% if k.cls and k.value %}{{ k.cls }}-text{% endif %}">{{ k.value }}</span> <span class="kpi-label">{{ k.label }}</span></a>{% endfor %}
+</div>
+<nav class="views" aria-label="Lists">
+  {% for t in tabs %}<a class="view{% if t.on %} on{% endif %}" href="{{ t.url }}"{% if t.on %} aria-current="true"{% endif %}>{{ t.name }} <span class="viewkind">{{ t.count }}</span></a>{% endfor %}
+</nav>
+<form method="get" action="{% url 'follow_ups' %}">
+  <input type="hidden" name="tab" value="{{ tab }}">
+  <div class="searchrow">
+    <label class="sr" for="q">Search in this list</label>
+    <input type="search" id="q" name="q" value="{{ words }}" maxlength="100" placeholder="DID · publisher · #A code">
+    <button type="submit" class="btn primary">Search</button>
+    {% if words %}<a class="btn" href="{% url 'follow_ups' %}?tab={{ tab }}">Clear</a>{% endif %}
+  </div>
+</form>
+{% if tab == "overdue" %}<p class="muted small">The date has passed. The engine sends these on its next run unless the number is paused, retired or answered.</p>{% endif %}
+<p class="muted small" role="status">{% if page.total %}Showing {{ page.first }}–{{ page.last }} of {{ page.total }}{% else %}Nothing in this list.{% endif %}</p>
+
+{% if rows %}
+<div class="tablewrap stack" tabindex="0" aria-label="Follow-up list">
+{% if tab == "completed" %}
+<table class="widetable">
+  <thead><tr><th>Follow-up</th><th>DID</th><th>Publisher</th><th>E-mail</th><th>Answer</th><th>Team</th></tr></thead>
+  <tbody>{% for r in rows %}
+    <tr><td class="main"><a class="rowlink" href="{{ r.alert_url }}"><b>{{ r.code }}</b> <span>{{ r.kind }}</span></a><div class="muted small">{{ r.when }}</div></td>
+      <td data-label="DID" class="nowrap">{{ r.did }}</td><td data-label="Publisher" class="pub">{{ r.publisher }}</td>
+      <td data-label="E-mail">{% include "portal/_chip.html" with chip=r.email %}</td>
+      <td data-label="Answer">{{ r.answer|default:"-" }}</td>
+      <td data-label="Team">{% include "portal/_chip.html" with chip=r.team %}</td></tr>
+  {% endfor %}</tbody>
+</table>
+{% elif tab == "cancelled" %}
+<table>
+  <thead><tr><th>DID</th><th>Publisher</th><th>Why</th><th>Manage</th></tr></thead>
+  <tbody>{% for r in rows %}
+    <tr><td class="main nowrap"><b>{{ r.did }}</b></td><td data-label="Publisher" class="pub">{{ r.publisher|default:"-" }}</td>
+      <td data-label="Why">{{ r.reason|default:"-" }}</td><td data-label="Manage"><a href="{{ r.url }}">Resume or manage</a></td></tr>
+  {% endfor %}</tbody>
+</table>
+{% else %}
+<table class="widetable">
+  <thead><tr><th>Number</th><th>Publisher</th><th>Next follow-up</th><th>Status</th><th>Will send</th><th>Last answer</th></tr></thead>
+  <tbody>{% for r in rows %}
+    <tr><td class="main"><a class="rowlink" href="{{ r.url }}"><b>{{ r.did }}</b></a>
+        <div class="muted small">{{ r.kind }} · <a href="{{ r.alert_url }}">{{ r.code }}</a> · <a href="{{ r.url }}">Manage</a></div></td>
+      <td data-label="Publisher" class="pub">{{ r.publisher }}</td>
+      <td data-label="Next" class="nowrap">{{ r.next }}</td>
+      <td data-label="Status"><span class="state {{ r.colour }}">{{ r.status }}</span></td>
+      <td data-label="Will send">{{ r.will }}</td>
+      <td data-label="Last answer">{{ r.answer|default:"-" }}</td></tr>
+  {% endfor %}</tbody>
+</table>
+{% endif %}
+</div>
+{% endif %}
+{% include "portal/_pager.html" %}
+
+{% if automatic %}
+<section class="card spaced">
+  <h2>Cancelled automatically (number retired or deleted)</h2>
+  <ul class="list">
+    {% for r in automatic %}<li><div><a class="rowtitle" href="{{ r.alert_url }}"><b>{{ r.code }}</b> {{ r.did }} · {{ r.publisher }}</a><div class="muted small">{{ r.when }}{% if r.note %} · {{ r.note }}{% endif %}</div></div></li>{% endfor %}
+  </ul>
+  {% if automatic_total > automatic|length %}<p class="muted small">Showing the newest {{ automatic|length }} of {{ automatic_total }}. The CSV has all.</p>{% endif %}
+</section>
+{% endif %}
+{% endblock %}

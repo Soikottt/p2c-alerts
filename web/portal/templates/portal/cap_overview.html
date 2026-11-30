@@ -1,0 +1,40 @@
+{% extends "portal/base.html" %}
+{% block title %}Cap overview{% endblock %}
+{% block content %}
+<div class="pagehead">
+  <div><h1>Cap overview</h1><p class="sub">Every publisher cap and every buyer target cap, with how much is used.</p></div>
+  <a class="btn" href="{% url 'caps' %}">Change caps</a>
+</div>
+<nav class="views" aria-label="Kind">
+  <a class="view{% if tab == "publishers" %} on{% endif %}" href="{% url 'cap_overview' %}"{% if tab == "publishers" %} aria-current="true"{% endif %}>Publishers (active DID)</a>
+  <a class="view{% if tab == "targets" %} on{% endif %}" href="{% url 'cap_overview' %}?tab=targets"{% if tab == "targets" %} aria-current="true"{% endif %}>Buyer targets</a>
+</nav>
+<div class="kpis">{% for label, value in kpis %}<div class="kpi"><span class="kpi-value">{{ value }}</span> <span class="kpi-label">{{ label }}</span></div>{% endfor %}</div>
+{% if tab == "targets" %}
+<div class="actions wrap syncline">
+  <form method="post" action="{% url 'targets_sync' %}">{% csrf_token %}<input type="hidden" name="next" value="{{ here }}"><button type="submit" class="btn"{% if not ringba %} disabled{% endif %}>Read targets from Ringba now</button></form>
+  <span class="muted small">{% if last_ok %}Last good read: {{ last_ok }}.{% else %}Not read yet.{% endif %}{% if last_error %} Last problem: {{ last_error }}{% endif %}{% if not ringba %} The button needs the Ringba secrets in this web app; the engine does not.{% endif %}</span>
+</div>
+<details class="card block"{% if check_id %} open{% endif %}>
+  <summary>Check one target (shows what Ringba returns for its caps)</summary>
+  <form method="post" action="{% url 'cap_overview' %}?tab=targets" class="actionrow">
+    {% csrf_token %}
+    <div><label for="target_id">Target ID</label><input type="text" id="target_id" name="target_id" value="{{ check_id }}" maxlength="80" autocomplete="off" required></div>
+    <button type="submit" class="btn primary"{% if not ringba %} disabled{% endif %}>Check</button>
+  </form>
+  {% if check_problem %}<p class="alertbox bad" role="alert">{{ check_problem }}</p>{% endif %}
+  {% if check_result %}<pre class="mailbody" tabindex="0">{{ check_result }}</pre>{% endif %}
+</details>
+{% endif %}
+<form method="get" action="{% url 'cap_overview' %}" class="actions wrap spaced">
+  <input type="hidden" name="tab" value="{{ tab }}">
+  <label class="check"><input type="checkbox" name="nocap" value="1"{% if include_all %} checked{% endif %}> Also show those without a cap</label>
+  {% if tab == "targets" %}<label class="check"><input type="checkbox" name="off" value="1"{% if include_off %} checked{% endif %}> Also show disabled targets</label>{% endif %}
+  <button type="submit" class="btn">Show</button>
+</form>
+<h2>{{ main_title }}</h2>
+{% include "portal/_grid.html" %}
+<details class="block"><summary><b>{{ extra_title }}</b></summary>
+  {% include "portal/_grid.html" with grid=extra %}
+</details>
+{% endblock %}

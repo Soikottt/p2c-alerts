@@ -1,0 +1,26 @@
+{% extends "portal/base.html" %}
+{% block title %}Affiliate managers on CC{% endblock %}
+{% block content %}
+<p class="crumb"><a href="{% url 'publishers' %}">&larr; Publishers</a></p>
+<h1>Affiliate managers on CC</h1>
+<p class="sub">Give a publisher one or more affiliate managers. You can tick many publishers at once.</p>
+{% if not people %}<p class="alertbox warn">There is no active affiliate manager yet. Add them on the <a href="{% url 'emails' %}#managers">Emails</a> page.</p>{% endif %}
+<form method="post" action="{% url 'publisher_managers' %}">
+  {% csrf_token %}
+  <div class="columns">
+    <fieldset class="card block"><legend><b>1. Publishers</b></legend>
+      <div class="picks">{% for p in publishers %}<label class="check"><input type="checkbox" name="publisher" value="{{ p.id }}"{% if p.on %} checked{% endif %}> <span>{{ p.name|default:"(no name)" }}{% if not p.dids %} <span class="muted small">(no active DID)</span>{% endif %}<span class="muted small block-line">{{ p.managers|default:"no manager" }}</span></span></label>{% empty %}<p class="muted">No publisher yet.</p>{% endfor %}</div>
+    </fieldset>
+    <div>
+      <fieldset class="card block"><legend><b>2. Affiliate managers</b></legend>
+        <div class="picks">{% for m in people %}<label class="check"><input type="checkbox" name="manager" value="{{ m.id }}"{% if m.id in picked_m %} checked{% endif %}> <span>{{ m.name }}<span class="muted small block-line">{{ m.email }}</span></span></label>{% empty %}<p class="muted">None.</p>{% endfor %}</div>
+      </fieldset>
+      <fieldset class="card block"><legend><b>3. What to do</b></legend>
+        <div class="picks">{% for value, text in modes %}<label class="check"><input type="radio" name="mode" value="{{ value }}"{% if value == mode %} checked{% endif %}> <span>{{ text }}</span></label>{% endfor %}
+        <label class="check"><input type="checkbox" name="empty" value="1"> <span>Yes, leave them without a manager <span class="muted small">(only for “Replace” with no manager ticked)</span></span></label></div>
+        <p><button type="submit" class="btn primary">Apply</button></p>
+      </fieldset>
+    </div>
+  </div>
+</form>
+{% endblock %}

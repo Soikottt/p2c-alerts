@@ -1,0 +1,50 @@
+{% extends "portal/base.html" %}
+{% block title %}Settings{% endblock %}
+{% block content %}
+<div class="pagehead"><div><h1>Settings</h1><p class="sub">The 5-minute engine uses what you save here (Streamlit reads the same settings).</p></div></div>
+<form method="post" action="{% url 'general_save' %}" class="card block narrowcard" novalidate>
+  {% csrf_token %}
+  <h2>General {% if dry_run %}<span class="chip warn">Test mode: no real e-mails</span>{% else %}<span class="chip ok">Real e-mails are sent</span>{% endif %}</h2>
+  {% include "portal/_fields.html" with items=general %}
+  {% if dry_run %}<label class="check"><input type="checkbox" name="confirm_real" value="1"> Yes, start sending real e-mails <span class="muted small">(only needed when you tick “Send REAL e-mails”)</span></label>{% endif %}
+  <p><button type="submit" class="btn primary">Save settings</button></p>
+</form>
+<form method="post" action="{% url 'settings_save' %}" class="card block narrowcard">
+  {% csrf_token %}
+  <h2>Telegram {% if telegram %}<span class="chip ok">Connected here</span>{% else %}<span class="chip warn">Not connected here</span>{% endif %}</h2>
+  {% if not telegram %}<p class="muted small">This web app has no <code>TELEGRAM_BOT_TOKEN</code> and <code>TELEGRAM_CHAT_ID</code>. The 5-minute engine uses its own GitHub secrets. To test from here, add both to your <code>.env</code> file. Never put them in code or in a chat.</p>{% endif %}
+  <fieldset><legend>Send a Telegram message for</legend>
+    <div class="checks">{% for f in flags %}<label class="check"><input type="checkbox" name="{{ f.key }}" value="1"{% if f.on %} checked{% endif %}> {{ f.name }}</label>{% endfor %}</div>
+  </fieldset>
+  <h2>Daily summary e-mail</h2>
+  <label class="check"><input type="checkbox" name="summary_on" value="1"{% if summary_on %} checked{% endif %}> Send every day</label>
+  <label for="summary_hour">At this hour ({{ timezone }})</label>
+  <select id="summary_hour" name="summary_hour">{% for h in hours %}<option value="{{ h }}"{% if h == hour %} selected{% endif %}>{{ h }}:00</option>{% endfor %}</select>
+  <label for="summary_to">Send to (comma separated; empty means the admin e-mails)</label>
+  <input type="text" id="summary_to" name="summary_to" value="{{ recipients }}" maxlength="2000" autocomplete="off">
+  <p><button type="submit" class="btn primary">Save</button></p>
+</form>
+<section class="card block narrowcard">
+  <h2>Test</h2>
+  <p class="muted small">Tests use the saved settings. Save first.{% if dry_run %} Test mode (dry run) is ON, so no summary e-mail is really sent.{% endif %}</p>
+  {% if on_render %}<p class="alertbox warn">A free Render service cannot send e-mail, so “Send the summary now” will fail here. The daily summary from the 5-minute engine is not affected.</p>{% endif %}
+  <div class="actions wrap">
+    <form method="post" action="{% url 'telegram_test' %}">{% csrf_token %}<button type="submit" class="btn"{% if not telegram %} disabled{% endif %}>Send a Telegram test</button></form>
+    <form method="post" action="{% url 'summary_now' %}" data-confirm="Send the summary now? It goes to the saved addresses.">{% csrf_token %}<button type="submit" class="btn">Send the summary now</button></form>
+  </div>
+</section>
+<section class="card block narrowcard">
+  <h2>Connections of this web app</h2>
+  <p class="muted small">Only “is it there?” is shown. The engine has its own secrets in GitHub.</p>
+  <dl class="facts"><div><dt>Database</dt><dd><span class="chip ok">Connected</span></dd></div>{% for label, set in connections %}<div><dt>{{ label }}</dt><dd>{% if set %}<span class="chip ok">Set</span>{% else %}<span class="chip gray">Not set here</span>{% endif %}</dd></div>{% endfor %}</dl>
+  <form method="post" action="{% url 'ringba_test' %}">{% csrf_token %}<button type="submit" class="btn"{% if not ringba %} disabled{% endif %}>Test the Ringba connection</button></form>
+</section>
+<section class="card block narrowcard">
+  <h2>Database size</h2>
+  <dl class="facts">{% for name, rows in sizes %}<div><dt>{{ name }}</dt><dd>{{ rows }} rows</dd></div>{% endfor %}</dl>
+</section>
+<details class="card narrowcard">
+  <summary><b>Preview of the summary</b></summary>
+  {% if preview %}<div class="mailbody">{{ preview }}</div>{% else %}<p class="muted">The preview could not be made just now.</p>{% endif %}
+</details>
+{% endblock %}

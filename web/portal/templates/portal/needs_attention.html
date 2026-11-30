@@ -1,0 +1,107 @@
+{% extends "portal/base.html" %}
+{% block title %}Needs attention{% endblock %}
+{% block content %}
+<h1>Needs attention</h1>
+<p class="sub">Everything that is waiting for you, in one place.</p>
+<div class="chips" aria-label="Health">
+  {% for chip in health %}{% include "portal/_chip.html" %}{% endfor %}
+</div>
+<div class="kpis">
+  {% for k in kpis %}
+  <a class="kpi" href="#{{ k.anchor }}">
+    <span class="kpi-value{% if k.value %} {{ k.cls }}-text{% endif %}">{{ k.value }}</span>
+    <span class="kpi-label">{{ k.label }}</span>
+  </a>
+  {% endfor %}
+</div>
+
+{% if mine %}
+<section class="card block">
+  <div class="cardhead"><h2>Assigned to me</h2><span class="chip info">{{ mine_total }}</span></div>
+  <ul class="list">
+    {% for r in mine %}
+    <li>
+      <div><a class="rowtitle" href="{% url 'alert_detail' r.id %}{{ mine_all }}"><b>A{{ r.id }}</b> {{ r.title }}</a>
+        <div class="muted small">{{ r.note }}{% if r.overdue %} <span class="chip bad">overdue</span>{% endif %}</div></div>
+      <a class="btn" href="{% url 'alert_detail' r.id %}{{ mine_all }}" aria-label="Open A{{ r.id }}">Open</a>
+    </li>
+    {% endfor %}
+  </ul>
+  {% if mine_total > shown_mine %}<p><a href="{% url 'alerts' %}{{ mine_all }}">See all {{ mine_total }}</a></p>{% endif %}
+</section>
+{% endif %}
+
+<div class="columns">
+  <div>
+    <section class="card block" id="failed">
+      <div class="cardhead"><h2>Failed e-mails</h2><span class="chip {% if failed_total %}bad{% else %}ok{% endif %}">{{ failed_total }}</span></div>
+      {% if not failed %}<p class="muted">No failed e-mail in the last 7 days.</p>{% endif %}
+      <ul class="list">
+        {% for r in failed %}
+        <li>
+          <div><a class="rowtitle" href="{% url 'alert_detail' r.id %}"><b>A{{ r.id }}</b> {{ r.title }}</a>
+            <div class="muted small">{{ r.note }}</div></div>
+          <div class="actions">
+            <form method="post" action="{% url 'alert_retry' r.id %}">
+              {% csrf_token %}<input type="hidden" name="next" value="{% url 'needs_attention' %}">
+              <button type="submit" class="btn primary" aria-label="Retry A{{ r.id }}">Retry</button>
+            </form>
+            <a class="btn" href="{% url 'alert_detail' r.id %}" aria-label="Open A{{ r.id }}">Open</a>
+          </div>
+        </li>
+        {% endfor %}
+      </ul>
+      {% if failed_total > shown %}<p><a href="{% url 'alerts' %}{{ failed_all }}">See all failed e-mails</a></p>{% endif %}
+    </section>
+
+    <section class="card block" id="followups">
+      <div class="cardhead"><h2>Overdue follow-ups</h2>
+        {% if overdue_failed %}<span class="chip bad">?</span>{% else %}<span class="chip {% if overdue_total %}warn{% else %}ok{% endif %}">{{ overdue_total }}</span>{% endif %}</div>
+      {% if overdue_failed %}<p class="alertbox bad">The follow-up list could not be checked right now. Reload the page, or open System check.</p>
+      {% elif not overdue %}<p class="muted">Nothing is late.</p>{% endif %}
+      <ul class="list">
+        {% for r in overdue %}
+        <li>
+          <div><a class="rowtitle" href="{% url 'alert_detail' r.id %}"><b>{{ r.code }}</b> {{ r.title }}</a>
+            <div class="muted small">{{ r.note }}</div></div>
+          <a class="btn" href="{% url 'alert_detail' r.id %}" aria-label="Open {{ r.code }}">Open</a>
+        </li>
+        {% endfor %}
+      </ul>
+      {% if overdue_total > shown %}<p class="muted">Showing {{ shown }} of {{ overdue_total }}.</p>{% endif %}
+      <p><a href="{% url 'follow_ups' %}">Manage follow-ups</a></p>
+    </section>
+  </div>
+  <div>
+    <section class="card block" id="replies">
+      <div class="cardhead"><h2>New replies to read</h2><span class="chip {% if reply_total %}info{% else %}ok{% endif %}">{{ reply_total }}</span></div>
+      {% if not replies %}<p class="muted">No new replies in the last 3 days.</p>{% endif %}
+      <ul class="list">
+        {% for r in replies %}
+        <li>
+          <div><a class="rowtitle" href="{% url 'alert_detail' r.id %}"><b>A{{ r.id }}</b> {{ r.title }}</a>
+            <div class="muted small">{{ r.note }}</div></div>
+          <a class="btn" href="{% url 'alert_detail' r.id %}" aria-label="Open A{{ r.id }}">Open</a>
+        </li>
+        {% endfor %}
+      </ul>
+      {% if reply_total > shown %}<p class="muted">Showing {{ shown }} of {{ reply_total }}.</p>{% endif %}
+    </section>
+
+    <section class="card block" id="silent">
+      <div class="cardhead"><h2>DID alerts without an answer</h2><span class="chip {% if silent_total %}warn{% else %}ok{% endif %}">{{ silent_total }}</span></div>
+      {% if not silent %}<p class="muted">All DID alerts have an answer.</p>{% endif %}
+      <ul class="list">
+        {% for r in silent %}
+        <li>
+          <div><a class="rowtitle" href="{% url 'alert_detail' r.id %}"><b>A{{ r.id }}</b> {{ r.title }}</a>
+            <div class="muted small">{{ r.note }}</div></div>
+          <a class="btn" href="{% url 'alert_detail' r.id %}" aria-label="Open A{{ r.id }}">Open</a>
+        </li>
+        {% endfor %}
+      </ul>
+      {% if silent_total > shown %}<p class="muted">Showing the newest {{ shown }} of {{ silent_total }}.</p>{% endif %}
+    </section>
+  </div>
+</div>
+{% endblock %}

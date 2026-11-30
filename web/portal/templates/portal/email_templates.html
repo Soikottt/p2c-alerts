@@ -1,0 +1,59 @@
+{% extends "portal/base.html" %}
+{% load static %}
+{% block title %}Email templates{% endblock %}
+{% block headextra %}<link rel="stylesheet" href="{% static 'portal/editor.css' %}">
+<script src="{% static 'portal/editor.js' %}" defer></script>{% endblock %}
+{% block content %}
+<div class="pagehead"><div><h1>Email templates</h1><p class="sub">The wording of every alert e-mail and the answer buttons inside it.</p></div></div>
+{% if not types %}<p class="muted">No alert type yet: run the engine once.</p>{% else %}
+<form method="get" action="{% url 'email_templates' %}" class="actionrow narrowcard">
+  <div><label for="type">Alert type</label><select id="type" name="type">{% for r in types %}<option value="{{ r.alert_type }}"{% if r.alert_type == rule.alert_type %} selected{% endif %}>{{ r.label }}</option>{% endfor %}</select></div>
+  <button type="submit" class="btn primary">Open</button>
+</form>
+<p class="muted">{{ rule.description|default:"" }}</p>
+{% if no_link %}<p class="alertbox warn">Answer buttons are not added to e-mails yet: put your app link in Settings → “Your app link”.</p>{% endif %}
+
+{% if not template %}
+<section class="card block narrowcard">
+  <p>No saved template for this alert type yet, so the built-in wording is used.</p>
+  <form method="post" action="{% url 'mailtpl_standard' %}">{% csrf_token %}<input type="hidden" name="type" value="{{ rule.alert_type }}"><button type="submit" class="btn primary">Create an editable copy of the built-in template</button></form>
+</section>
+{% else %}
+<nav class="views" aria-label="Templates">{% for t in list %}<a class="view{% if t.on %} on{% endif %}" href="?type={{ rule.alert_type }}&amp;t={{ t.id }}"{% if t.on %} aria-current="true"{% endif %}>{{ t.name }}{% if t.used %} <span class="viewkind">in use</span>{% endif %}</a>{% endfor %}</nav>
+<details class="card block filters widecard"><summary>Placeholders you can type in the subject and the message</summary>
+  <ul class="small">{% for key, text in placeholders %}<li><code>{{ key }}</code>: {{ text }}</li>{% endfor %}</ul></details>
+<form method="post" action="{% url 'mailtpl_save' template.id %}" class="card block widecard" novalidate>
+  {% csrf_token %}
+  {% for key, value in was.items %}<input type="hidden" name="was_{{ key }}" value="{{ value }}">{% endfor %}
+  <button type="submit" class="sr" tabindex="-1" aria-hidden="true" name="do" value="save">Save</button>
+  <div class="field{% if errors.name %} wrong{% endif %}"><label for="f-name">Template name</label><input type="text" id="f-name" name="name" value="{{ v.name }}" maxlength="100">
+    {% if errors.name %}<p class="fielderror" role="alert">{{ errors.name }}</p>{% endif %}</div>
+  <div class="field{% if errors.subject %} wrong{% endif %}"><label for="f-subject">Subject</label><input type="text" id="f-subject" name="subject" value="{{ v.subject }}" maxlength="300">
+    {% if errors.subject %}<p class="fielderror" role="alert">{{ errors.subject }}</p>{% endif %}</div>
+  <div class="field{% if errors.body %} wrong{% endif %}"><label for="f-body">Message (write it like an e-mail; type placeholders such as {campaign} where the real value belongs)</label>
+    <textarea id="f-body" name="body" rows="14" data-rich data-shown="body-shown">
+{{ v.body }}</textarea>
+    <template id="body-shown">{{ editor_html|safe }}</template>
+    {% if errors.body %}<p class="fielderror" role="alert">{{ errors.body }}</p>{% endif %}</div>
+  <div class="actions wrap spaced">
+    <button type="submit" class="btn primary" name="do" value="save">Save changes</button>
+    <button type="submit" class="btn" name="do" value="new">Save as NEW template</button>
+    <button type="submit" class="btn" formaction="{% url 'mailtpl_preview' template.id %}" formtarget="_blank">Preview</button>
+  </div>
+</form>
+<div class="actions wrap">
+  {% if not is_used %}<form method="post" action="{% url 'mailtpl_use' template.id %}">{% csrf_token %}<button type="submit" class="btn">Use this template</button></form>{% else %}<span class="muted small">This template is the one in use.</span>{% endif %}
+  {% if can_delete %}<form method="post" action="{% url 'mailtpl_delete' template.id %}" data-confirm="Delete the template “{{ template.name }}”?">{% csrf_token %}<button type="submit" class="btn danger">Delete this template</button></form>{% endif %}
+</div>
+{% endif %}
+
+<section class="card block" id="buttons">
+  <div class="cardhead"><h2>Answer buttons inside this e-mail</h2><a class="btn primary" href="{% url 'button_add' rule.alert_type %}">Add a button</a></div>
+  <p class="muted small">Each button is a secret link in the e-mail. When someone clicks it and confirms, the answer is saved, shown in the Alert Log, and your admin e-mails are told.</p>
+  <ul class="list">{% for b in buttons %}
+    <li><div><a class="rowtitle" href="{% url 'button_edit' b.id %}"><b>{{ b.label }}</b></a><div class="muted small">{{ b.effect_text }}{% if b.effect_days %} · {{ b.effect_days }} days{% endif %} · order {{ b.sort_order }}</div></div>
+      <div class="actions">{% if not b.active %}<span class="chip gray">Hidden</span>{% endif %}<a class="btn" href="{% url 'button_edit' b.id %}">Edit</a></div></li>
+  {% empty %}<li class="muted">No button: this e-mail is sent without answer buttons.</li>{% endfor %}</ul>
+</section>
+{% endif %}
+{% endblock %}

@@ -1,0 +1,56 @@
+{% extends "portal/base.html" %}
+{% block title %}Email center{% endblock %}
+{% block content %}
+<div class="pagehead"><div><h1>Email center</h1><p class="sub">Everything that waits, was sent, failed or came back.</p></div></div>
+{% if dry_run %}<p class="alertbox warn">Test mode (dry run) is ON (see Settings): e-mails are not really sent.</p>{% endif %}
+<nav class="views" aria-label="Lists">
+  {% for t in tabs %}<a class="view{% if t.on %} on{% endif %}" href="{{ t.url }}"{% if t.on %} aria-current="true"{% endif %}>{{ t.name }} <span class="viewkind">{{ t.count }}</span></a>{% endfor %}
+</nav>
+{% if tab == "templates" %}
+<p class="muted">Used in alert notes and in the Work queue. <code>{did}</code>, <code>{publisher}</code> and <code>{alert}</code> are filled in automatically.</p>
+{% if not templates %}
+<section class="card block narrowcard">
+  <p>No saved templates yet. These {{ standard|length }} standard ones are offered: {{ standard|join:", " }}.</p>
+  <form method="post" action="{% url 'template_standard' %}">{% csrf_token %}<button type="submit" class="btn primary">Save the standard templates so I can edit them</button></form>
+</section>
+{% endif %}
+{% for t in templates %}
+<details class="card block narrowcard">
+  <summary><b>{{ t.name }}</b></summary>
+  <form method="post" action="{% url 'template_save' %}">
+    {% csrf_token %}<input type="hidden" name="id" value="{{ t.id }}">
+    <label for="n{{ t.id }}">Name</label><input type="text" id="n{{ t.id }}" name="name" value="{{ t.name }}" maxlength="100" required>
+    <label for="b{{ t.id }}">Text</label><textarea id="b{{ t.id }}" name="body" rows="4" maxlength="5000" required>{{ t.body }}</textarea>
+    <label for="s{{ t.id }}">Also set team status to</label>
+    <select id="s{{ t.id }}" name="status"><option value="">Do not change</option>{% for value, text in statuses %}<option value="{{ value }}"{% if value == t.set_status %} selected{% endif %}>{{ text }}</option>{% endfor %}</select>
+    <p><button type="submit" class="btn primary">Save</button></p>
+  </form>
+  <form method="post" action="{% url 'template_delete' t.id %}" data-confirm="Delete the template “{{ t.name }}”?">{% csrf_token %}<button type="submit" class="btn danger">Delete</button></form>
+</details>
+{% endfor %}
+<section class="card narrowcard">
+  <h2>New template</h2>
+  <form method="post" action="{% url 'template_save' %}">
+    {% csrf_token %}
+    <label for="new-name">Name</label><input type="text" id="new-name" name="name" maxlength="100" required>
+    <label for="new-body">Text</label><textarea id="new-body" name="body" rows="4" maxlength="5000" required></textarea>
+    <label for="new-status">Also set team status to</label>
+    <select id="new-status" name="status"><option value="">Do not change</option>{% for value, text in statuses %}<option value="{{ value }}">{{ text }}</option>{% endfor %}</select>
+    <p><button type="submit" class="btn primary">Add template</button></p>
+  </form>
+</section>
+{% else %}
+<form method="get" action="{% url 'email_center' %}">
+  <input type="hidden" name="tab" value="{{ tab }}">
+  <div class="searchrow">
+    <label class="sr" for="q">Search in this list</label>
+    <input type="search" id="q" name="q" value="{{ words }}" maxlength="100" placeholder="Subject · address · #A code">
+    <button type="submit" class="btn primary">Search</button>
+    {% if words %}<a class="btn" href="{% url 'email_center' %}?tab={{ tab }}">Clear</a>{% endif %}
+  </div>
+</form>
+{% if tab == "outbox" %}<p class="muted small">The engine sends these on its next run (about every 5 minutes).</p>{% endif %}
+{% if tab == "failed" %}<p class="muted small">Retry puts a failed e-mail back in the queue. A sent e-mail can never be retried, so nobody gets it twice.</p>{% endif %}
+{% include "portal/_grid.html" %}
+{% endif %}
+{% endblock %}

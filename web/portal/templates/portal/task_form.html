@@ -1,0 +1,89 @@
+{% extends "portal/base.html" %}
+{% load static %}
+{% block title %}{% if task %}Edit task{% else %}New task{% endif %}{% endblock %}
+{% block headextra %}<link rel="stylesheet" href="{% static 'portal/editor.css' %}">
+<script src="{% static 'portal/editor.js' %}" defer></script>{% endblock %}
+{% block content %}
+<p class="crumb"><a href="{% url 'tasks' %}">&larr; My Tasks</a></p>
+<h1>{% if task %}Edit task{% else %}New task{% endif %}</h1>
+{% if task %}<p class="sub">Created {{ created }} · {% if task.status == "open" %}Next e-mail: {{ next|default:"-" }}{% else %}This task is done.{% endif %}</p>{% endif %}
+<form method="post" action="" class="card block widecard" novalidate>
+  {% csrf_token %}
+  {% for key, value in was.items %}<input type="hidden" name="was_{{ key }}" value="{{ value }}">{% endfor %}
+  <button type="submit" class="sr" tabindex="-1" aria-hidden="true">Save</button>
+  <div class="field{% if errors.title %} wrong{% endif %}">
+    <label for="f-title">Task (this is the e-mail subject) <span class="muted">(needed)</span></label>
+    <input type="text" id="f-title" name="title" value="{{ v.title }}" maxlength="300" autocomplete="off" required>
+    {% if errors.title %}<p class="fielderror" role="alert">{{ errors.title }}</p>{% endif %}
+  </div>
+  <div class="field{% if errors.notes %} wrong{% endif %}">
+    <label for="f-notes">Details (write it like an e-mail)</label>
+    <textarea id="f-notes" name="notes" rows="10" data-rich data-shown="notes-shown" data-placeholder="Write the details here …">
+{{ v.notes }}</textarea>
+    <template id="notes-shown">{{ shown|safe }}</template>
+    {% if errors.notes %}<p class="fielderror" role="alert">{{ errors.notes }}</p>{% endif %}
+  </div>
+  <div class="field{% if errors.cc_emails %} wrong{% endif %}">
+    <label for="f-cc">CC e-mails (also get this task’s e-mails)</label>
+    <input type="text" id="f-cc" name="cc_emails" value="{{ v.cc_emails }}" maxlength="1000" autocomplete="off" placeholder="name@company.com, second@company.com">
+    {% if errors.cc_emails %}<p class="fielderror" role="alert">{{ errors.cc_emails }}</p>{% endif %}
+  </div>
+  <div class="grid3">
+    <div class="field{% if errors.work_date %} wrong{% endif %}"><label for="f-work">Work date</label><input type="date" id="f-work" name="work_date" value="{{ v.work_date }}" required>
+      {% if errors.work_date %}<p class="fielderror" role="alert">{{ errors.work_date }}</p>{% endif %}</div>
+    <div class="field{% if errors.alert_date %} wrong{% endif %}"><label for="f-alert">Alert date (first e-mail)</label><input type="date" id="f-alert" name="alert_date" value="{{ v.alert_date }}" required>
+      {% if errors.alert_date %}<p class="fielderror" role="alert">{{ errors.alert_date }}</p>{% endif %}</div>
+    <div class="field{% if errors.alert_time %} wrong{% endif %}"><label for="f-time">Alert time</label><select id="f-time" name="alert_time">{% for value, text in times %}<option value="{{ value }}"{% if value == v.alert_time %} selected{% endif %}>{{ text }}</option>{% endfor %}</select>
+      {% if errors.alert_time %}<p class="fielderror" role="alert">{{ errors.alert_time }}</p>{% endif %}</div>
+  </div>
+  <div class="field{% if errors.repeat %} wrong{% endif %}">
+    <label for="f-repeat">Repeat</label>
+    <select id="f-repeat" name="repeat" data-repeat>{% for value, text in repeats %}<option value="{{ value }}"{% if value == v.repeat %} selected{% endif %}>{{ text }}</option>{% endfor %}</select>
+    {% if errors.repeat %}<p class="fielderror" role="alert">{{ errors.repeat }}</p>{% endif %}
+  </div>
+  <div class="field{% if errors.slots %} wrong{% endif %}" data-when="slots">
+    <label for="f-slots">Alert times, one per line (only for “several times”)</label>
+    <textarea id="f-slots" name="slots" rows="4" maxlength="2000">
+{{ v.slots }}</textarea>
+    <p class="muted small help">A weekday or a day of the month, then the time: <code>Mon 10:00 AM</code>, <code>15 03:00 PM</code>, <code>last 9pm</code>. For this repeat the dates above are set from these times.</p>
+    {% if errors.slots %}<p class="fielderror" role="alert">{{ errors.slots }}</p>{% endif %}
+  </div>
+  <div class="field{% if errors.every %} wrong{% endif %}" data-when="custom">
+    <label for="f-every">Every how many days? (only for “every N days”)</label>
+    <input type="text" id="f-every" name="every" value="{{ v.every }}" inputmode="numeric" maxlength="4">
+    {% if errors.every %}<p class="fielderror" role="alert">{{ errors.every }}</p>{% endif %}
+  </div>
+  <fieldset class="field{% if errors.weekdays %} wrong{% endif %}" data-when="pick_weekdays">
+    <legend>Which weekdays? (only for “chosen weekdays”)</legend>
+    <div class="checks">{% for day, on in weekdays %}<label class="check"><input type="checkbox" name="weekdays" value="{{ day }}"{% if on %} checked{% endif %}> {{ day }}</label>{% endfor %}</div>
+    {% if errors.weekdays %}<p class="fielderror" role="alert">{{ errors.weekdays }}</p>{% endif %}
+  </fieldset>
+  <fieldset class="field{% if errors.monthdays %} wrong{% endif %}" data-when="pick_monthdays">
+    <legend>Which days of the month? (only for “chosen month days”)</legend>
+    <div class="checks monthdays">{% for day, on in monthdays %}<label class="check"><input type="checkbox" name="monthdays" value="{{ day }}"{% if on %} checked{% endif %}> {{ day }}</label>{% endfor %}</div>
+    {% if errors.monthdays %}<p class="fielderror" role="alert">{{ errors.monthdays }}</p>{% endif %}
+  </fieldset>
+  <div class="field{% if errors.dates %} wrong{% endif %}" data-when="pick_dates">
+    <label for="f-dates">Which dates? (only for “chosen dates”)</label>
+    <input type="text" id="f-dates" name="dates" value="{{ v.dates }}" maxlength="2000" placeholder="2026-12-15, 2027-01-05">
+    {% if errors.dates %}<p class="fielderror" role="alert">{{ errors.dates }}</p>{% endif %}
+  </div>
+  <div class="actions wrap spaced">
+    <button type="submit" class="btn primary">{% if task %}Save changes{% else %}Add task{% endif %}</button>
+    <button type="submit" class="btn" formaction="{% url 'task_preview' %}" formtarget="_blank">Preview e-mail</button>
+    <a class="btn" href="{% url 'tasks' %}">Cancel</a>
+  </div>
+</form>
+{% if task %}
+<div class="actions wrap">
+  {% if task.status == "open" %}
+  <form method="post" action="{% url 'task_apply' %}">{% csrf_token %}<input type="hidden" name="id" value="{{ task.id }}"><input type="hidden" name="was_{{ task.id }}" value="{{ marker }}"><input type="hidden" name="next" value="edit"><button type="submit" class="btn" name="do" value="done">Mark as done</button></form>
+  {% else %}
+  <form method="post" action="{% url 'task_reopen' task.id %}">{% csrf_token %}<button type="submit" class="btn">Open again</button></form>
+  {% endif %}
+  <form method="post" action="{% url 'task_apply' %}" data-confirm="Remove this task for good?">{% csrf_token %}<input type="hidden" name="id" value="{{ task.id }}"><input type="hidden" name="next" value="edit"><button type="submit" class="btn danger" name="do" value="remove">Remove task</button></form>
+</div>
+{% if history %}<h2>History of this task</h2>
+<ul class="list card widecard">{% for h in history %}<li><div><b>{{ h.event }}</b> <span class="muted small">{{ h.at }}</span>{% if h.detail %}<div class="small">{{ h.detail }}</div>{% endif %}</div></li>{% endfor %}</ul>{% endif %}
+{% endif %}
+{% endblock %}

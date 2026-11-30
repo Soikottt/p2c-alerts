@@ -1,0 +1,7 @@
+{% extends "portal/bare.html" %}
+{% block content %}
+<h1>The database did not answer</h1>
+<p>It may be waking up (this can take a few seconds). Please try again.</p>
+<p>If it keeps happening, check the <code>DATABASE_URL</code> secret.</p>
+<p><a class="btn primary" href="{{ retry }}">Try again</a></p>
+{% endblock %}

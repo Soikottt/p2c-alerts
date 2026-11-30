@@ -1,0 +1,17 @@
+{% extends "portal/base.html" %}
+{% block title %}Search{% endblock %}
+{% block content %}
+<h1>Search</h1>
+<p class="sub">{% if words %}Results for “{{ words }}”{% else %}Type in the box above: an alert code (A325), a phone number, a publisher, a buyer or words from an e-mail.{% endif %}</p>
+{% if short %}<p class="muted">Type at least 2 characters (or an alert code such as A5).</p>
+{% elif words and not groups %}<section class="card empty"><p>Nothing found. Try fewer words or part of the phone number.</p></section>{% endif %}
+{% for g in groups %}
+<section class="card block">
+  <div class="cardhead"><h2>{{ g.title }}</h2><span class="chip gray">{{ g.items|length }}</span></div>
+  <ul class="list">
+    {% for item in g.items %}<li><div><a class="rowtitle" href="{{ item.url }}"><b>{{ item.title }}</b></a>{% if item.sub %}<div class="muted small">{{ item.sub }}</div>{% endif %}</div></li>{% endfor %}
+  </ul>
+  {% if g.more %}<p><a href="{{ g.more_url }}">See all matching alerts</a></p>{% endif %}
+</section>
+{% endfor %}
+{% endblock %}

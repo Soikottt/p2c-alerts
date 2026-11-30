@@ -1,0 +1,19 @@
+{% for item in items %}{% with f=item.f %}
+<div class="field{% if item.error %} wrong{% endif %}">
+  {% if item.was is not None %}<input type="hidden" name="was_{{ f.name }}" value="{{ item.was }}">{% endif %}
+  {% if f.kind == "check" %}
+    <label class="check"><input type="checkbox" name="{{ f.name }}" id="f-{{ f.name }}" value="1"{% if item.value == "1" %} checked{% endif %}{% if f.readonly %} disabled{% endif %}> {{ f.label }}</label>
+  {% else %}
+    <label for="f-{{ f.name }}">{{ f.label }}{% if f.required %} <span class="muted">(needed)</span>{% endif %}</label>
+    {% if f.kind == "area" %}
+      <textarea id="f-{{ f.name }}" name="{{ f.name }}" rows="4" maxlength="{{ f.max }}"{% if f.readonly %} disabled{% endif %}>{{ item.value }}</textarea>
+    {% elif f.kind == "select" %}
+      <select id="f-{{ f.name }}" name="{{ f.name }}"{% if f.readonly %} disabled{% endif %}>{% for value, text in f.choices %}<option value="{{ value }}"{% if value == item.value %} selected{% endif %}>{{ text }}</option>{% endfor %}</select>
+    {% else %}
+      <input type="text" id="f-{{ f.name }}" name="{{ f.name }}" value="{{ item.value }}" maxlength="{{ f.max }}" autocomplete="off"{% if f.kind == "int" %} inputmode="numeric"{% elif f.kind == "money" %} inputmode="decimal"{% endif %}{% if f.required %} required{% endif %}{% if f.readonly %} disabled{% endif %}>
+    {% endif %}
+  {% endif %}
+  {% if item.error %}<p class="fielderror" role="alert">{{ item.error }}</p>{% endif %}
+  {% if f.help %}<p class="muted small help">{{ f.help }}</p>{% endif %}
+</div>
+{% endwith %}{% endfor %}

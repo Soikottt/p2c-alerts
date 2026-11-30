@@ -1,0 +1,18 @@
+{% extends "portal/base.html" %}
+{% block title %}{{ title }}{% endblock %}
+{% block content %}
+<p class="crumb"><a href="{{ back_url }}">&larr; {{ back_title }}</a></p>
+<div class="pagehead"><div><h1>{{ title }}</h1></div>
+  <div class="actions wrap">{% if managers_url %}<a class="btn" href="{{ managers_url }}">Managers on CC</a>{% endif %}<a class="btn primary" href="{{ edit_url }}">Edit</a></div></div>
+<div class="kpis">
+  {% for label, value in tiles %}<div class="kpi"><span class="kpi-value">{{ value }}</span> <span class="kpi-label">{{ label }}</span></div>{% endfor %}
+</div>
+<section class="card block">
+  <dl class="facts">{% for label, value in facts %}<div><dt>{{ label }}</dt><dd>{{ value }}</dd></div>{% endfor %}</dl>
+</section>
+<nav class="views" aria-label="Lists">
+  {% for t in tabs %}<a class="view{% if t.on %} on{% endif %}" href="{{ t.url }}"{% if t.on %} aria-current="true"{% endif %}>{{ t.name }} <span class="viewkind">{{ t.count }}</span></a>{% endfor %}
+</nav>
+{% if kind == "buyer" %}<p class="muted small">Alerts here are the ones whose subject or text contains this buyer's name.</p>{% endif %}
+{% include "portal/_grid.html" %}
+{% endblock %}

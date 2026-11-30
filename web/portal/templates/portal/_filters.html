@@ -1,0 +1,58 @@
+<nav class="views" aria-label="Views">
+  {% for c in chips %}
+    <a class="view{% if c.on %} on{% endif %}" href="{{ c.url }}"{% if c.on %} aria-current="true"{% endif %}>{{ c.name }}{% if c.saved %}<span class="viewkind">{% if c.shared %}shared{% else %}saved{% endif %}</span>{% endif %}</a>
+  {% endfor %}
+  {% if not no_save %}<details class="saveview">
+    <summary class="view">+ Save view</summary>
+    <form method="post" action="{% url 'view_save' %}" class="popover">
+      {% csrf_token %}
+      {% for key, value in view_fields %}<input type="hidden" name="{{ key }}" value="{{ value }}">{% endfor %}
+      {% if search %}<input type="hidden" name="q" value="{{ search }}">{% endif %}
+      <input type="hidden" name="next" value="{{ list_url }}">
+      <label for="viewname">Name of this view</label>
+      <input type="text" id="viewname" name="name" maxlength="60" required placeholder="For example: Rehab overdue">
+      <label class="check"><input type="checkbox" name="shared" value="1"> Everyone can use it</label>
+      <p class="muted small">It saves the filters (not the search words).</p>
+      <button type="submit" class="btn primary">Save view</button>
+    </form>
+  </details>{% endif %}
+</nav>
+{% if not no_save and current_view and current_view.can_delete %}
+<form method="post" action="{% url 'view_delete' current_view.id %}" class="inline" data-confirm="Delete the view “{{ current_view.name }}”?">
+  {% csrf_token %}<button type="submit" class="linkbtn">Delete the view “{{ current_view.name }}”</button>
+</form>
+{% endif %}
+
+<form method="get" action="{{ list_base }}" class="filterform">
+  <div class="searchrow">
+    <label class="sr" for="q">Search in alerts</label>
+    <input type="search" id="q" name="q" value="{{ search }}" maxlength="200" placeholder="A325 · DID · publisher · e-mail · words in an e-mail">
+    <button type="submit" class="btn primary">Search</button>
+    {% if filtered or search %}<a class="btn" href="{{ list_base }}">Clear</a>{% endif %}
+  </div>
+  <details class="filters card">
+    <summary>Filters{% if filter_count %} <span class="chip info">{{ filter_count }} on</span>{% endif %}</summary>
+    <fieldset>
+      <legend>Team status</legend>
+      <div class="checks">
+        {% for value, label in team_options %}<label class="check"><input type="checkbox" name="case" value="{{ value }}"{% if value in filters.case %} checked{% endif %}> {{ label }}</label>{% endfor %}
+      </div>
+    </fieldset>
+    <div class="grid3">
+      <div><label for="f-email">E-mail status</label>
+        <select id="f-email" name="email"><option value="">Any</option>
+          {% for value, label in email_options %}<option value="{{ value }}"{% if value == filters.email %} selected{% endif %}>{{ label }}</option>{% endfor %}</select></div>
+      <div><label for="f-asg">Assigned to</label>
+        <select id="f-asg" name="asg">{% for p in people %}<option value="{{ p }}"{% if p == filters.asg %} selected{% endif %}>{{ p }}</option>{% endfor %}</select></div>
+      <div><label for="f-days">Created</label>
+        <select id="f-days" name="days"><option value="">Any time</option>
+          {% for value, label in day_options %}<option value="{{ value }}"{% if value == filters.days %} selected{% endif %}>{{ label }}</option>{% endfor %}</select></div>
+    </div>
+    <div class="checks">
+      <label class="check"><input type="checkbox" name="ovd" value="1"{% if filters.ovd %} checked{% endif %}> Overdue only</label>
+      <label class="check"><input type="checkbox" name="open" value="1"{% if filters.open_only %} checked{% endif %}> Hide closed (done / no action)</label>
+    </div>
+    <button type="submit" class="btn primary">Apply filters</button>
+  </details>
+</form>
+

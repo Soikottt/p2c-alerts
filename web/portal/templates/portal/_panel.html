@@ -1,0 +1,86 @@
+<a class="backdrop" data-close href="{{ close_url }}" tabindex="-1" aria-hidden="true"></a>
+<aside class="panel" role="dialog" aria-labelledby="paneltitle" data-id="{{ alert.id }}">
+  <div class="panelhead">
+    <div>
+      <h2 id="paneltitle" tabindex="-1">A{{ alert.id }} · {{ alert.name }}</h2>
+      <div class="muted">{{ alert.did|default:"No DID" }}</div>
+    </div>
+    <a class="btn" data-close href="{{ close_url }}" aria-label="Close the panel">Close</a>
+  </div>
+  <div class="panelbody">
+    {% include "portal/_messages.html" %}
+    <p class="subject">{{ alert.subject }}</p>
+    <div class="chips">
+      <span class="chip {{ alert.email.cls }}">E-mail: {{ alert.email.label }}</span>
+      <span class="chip {{ alert.team.cls }}">Team: {{ alert.team.label }}</span>
+      {% if alert.assigned %}<span class="chip gray">{{ alert.assigned }}</span>{% else %}<span class="chip gray">Not assigned</span>{% endif %}
+      {% if alert.due %}<span class="chip {% if alert.overdue %}bad{% else %}gray{% endif %}">Due {{ alert.due }}{% if alert.overdue %} (overdue){% endif %}</span>{% endif %}
+    </div>
+    {% if alert.failed %}
+    <div class="alertbox bad">
+      <div><b>This e-mail could not be sent.</b> {{ alert.error }}</div>
+      <form method="post" action="{% url 'alert_retry' alert.id %}">
+        {% csrf_token %}<input type="hidden" name="next" value="{{ here }}">
+        <button type="submit" class="btn primary">Retry this e-mail</button>
+      </form>
+    </div>
+    {% elif alert.error %}<p class="alertbox warn">{{ alert.error }}</p>{% endif %}
+
+    <details class="section">
+      <summary>Details</summary>
+      <dl class="facts">{% for label, value in facts %}<div><dt>{{ label }}</dt><dd>{{ value }}</dd></div>{% endfor %}</dl>
+    </details>
+
+    {% if follow_url %}<p><a class="btn" href="{{ follow_url }}">Follow-ups of this number: pause or move</a></p>{% endif %}
+
+    <details class="section">
+      <summary>Assign and due time</summary>
+      <form method="post" action="{% url 'alert_assign' alert.id %}">
+        {% csrf_token %}<input type="hidden" name="next" value="{{ here }}">
+        <label for="a-person">Assign to</label>
+        <select id="a-person" name="person"><option value="">Nobody</option>
+          {% for p in people %}<option value="{{ p }}"{% if p == alert.assigned %} selected{% endif %}>{{ p }}</option>{% endfor %}</select>
+        <label for="a-due">Due date and time <span class="muted">({{ zone }}; empty = no due time)</span></label>
+        <input type="datetime-local" id="a-due" name="due" value="{{ due_value }}">
+        <div class="formrow"><button type="submit" class="btn primary">Save assignment</button></div>
+      </form>
+    </details>
+
+    <h3>Add a note</h3>
+    <form method="post" action="{% url 'alert_note' alert.id %}" data-noteform>
+      {% csrf_token %}<input type="hidden" name="next" value="{{ here }}"><input type="hidden" name="was" value="{{ status_value }}">
+      <label for="n-template">Reply template <span class="muted">(fills the note)</span></label>
+      <select id="n-template" data-templates>
+        <option value="">No template</option>
+        {% for t in replies %}<option value="{{ forloop.counter }}" data-body="{{ t.body }}" data-status="{{ t.status }}">{{ t.name }}</option>{% endfor %}
+      </select>
+      <label for="n-text">Internal note</label>
+      <textarea id="n-text" name="text" rows="3" maxlength="{{ max_note }}" data-draft="{{ alert.id }}" placeholder="Only your team sees this. No e-mail is sent."></textarea>
+      <label for="n-status">Team status</label>
+      <select id="n-status" name="status">{% for value, label in team_options %}<option value="{{ value }}"{% if value == status_value %} selected{% endif %}>{{ label }}</option>{% endfor %}</select>
+      <div class="formrow"><button type="submit" class="btn primary">Save note</button></div>
+    </form>
+
+    <h3>Conversation <span class="muted">· {{ history.emails }} e-mail{{ history.emails|pluralize }} · {{ history.total }} entr{{ history.total|pluralize:"y,ies" }} · newest first</span></h3>
+    {% if not history.items %}<p class="muted">Nothing has happened yet.</p>{% endif %}
+    <ol class="timeline">
+      {% for item in history.items %}
+      <li class="msg {{ item.css }}">
+        <div class="msghead"><b>{{ item.title }}</b>{% if item.alert_id != alert.id %} <span class="muted">A{{ item.alert_id }}</span>{% endif %}
+          {% if item.status %}<span class="chip {{ item.status.cls }}">{{ item.status.label }}</span>{% endif %}</div>
+        <div class="muted small">{{ item.when }}{% if item.who %} · {{ item.who }}{% endif %}</div>
+        {% if item.text %}<div class="msgtext">{{ item.text }}</div>{% endif %}
+        {% if item.mail %}
+        <details{% if item.open %} open{% endif %}>
+          <summary>Full e-mail</summary>
+          <dl class="mailfacts">{% for label, value in item.mail.facts %}<div><dt>{{ label }}</dt><dd>{{ value }}</dd></div>{% endfor %}</dl>
+          {% if item.mail.error %}<p class="alertbox bad">{{ item.mail.error }}</p>{% endif %}
+          <div class="mailbody">{{ item.mail.body|default:"(no readable text)" }}</div>
+        </details>
+        {% endif %}
+      </li>
+      {% endfor %}
+    </ol>
+    {% if history.hidden %}<p><a href="{{ all_url }}">Show {{ history.hidden }} older entr{{ history.hidden|pluralize:"y,ies" }}</a></p>{% endif %}
+  </div>
+</aside>

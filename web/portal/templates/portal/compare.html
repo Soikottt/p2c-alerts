@@ -1,0 +1,9 @@
+{% extends "portal/base.html" %}
+{% block title %}Comparison with Ringba{% endblock %}
+{% block content %}
+<p class="crumb"><a href="{% url 'reports' %}?{{ c.query }}#compare">&larr; Reports</a></p>
+<h1>Comparison with Ringba</h1>
+<p class="alertbox {% if same %}ok{% else %}warn{% endif %}">Dates {{ c.first|date:"Y-m-d" }} → {{ c.last|date:"Y-m-d" }}. Ringba says <b>{{ theirs }}</b> calls, this tool has <b>{{ ours }}</b> (difference {% if difference > 0 %}+{% endif %}{{ difference }}).</p>
+<p class="muted small">{{ matching }} publisher{{ matching|pluralize }} match{{ matching|pluralize:"es," }}, {{ differing }} differ{{ differing|pluralize:"s," }}. If the tool is lower, load the missing days (on the Reports page). If day totals look shifted, check the timezone in Settings. To get this table as a file, go back and press “Compare and download CSV”.</p>
+{% include "portal/_grid.html" %}
+{% endblock %}

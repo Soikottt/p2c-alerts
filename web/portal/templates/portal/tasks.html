@@ -1,0 +1,63 @@
+{% extends "portal/base.html" %}
+{% block title %}My Tasks{% endblock %}
+{% block content %}
+<div class="pagehead">
+  <div><h1>My Tasks</h1><p class="sub">It is {{ now_text }} ({{ zone }}). You get an e-mail at the alert time{% if every %}, and follow-ups every {{ every }} minutes until you tick Done{% endif %}.</p></div>
+  <a class="btn primary" href="{% url 'task_new' %}">New task</a>
+</div>
+{% if kpis %}<div class="kpis">{% for label, value, colour in kpis %}<div class="kpi"><span class="kpi-value {% if value %}{{ colour }}{% endif %}">{{ value }}</span> <span class="kpi-label">{{ label }}</span></div>{% endfor %}</div>{% endif %}
+<nav class="views" aria-label="Part">
+  <a class="view{% if not tab %} on{% endif %}" href="{% url 'tasks' %}"{% if not tab %} aria-current="true"{% endif %}>Open tasks</a>
+  {% for key, name in tabs %}<a class="view{% if tab == key %} on{% endif %}" href="{% url 'tasks' %}?tab={{ key }}"{% if tab == key %} aria-current="true"{% endif %}>{{ name }}</a>{% endfor %}
+</nav>
+{% if tab == "done" %}
+  {% if not done %}<p class="muted">No finished task yet.</p>{% else %}
+  <ul class="list card">{% for t in done %}<li><div><a class="rowtitle" href="{% url 'task_edit' t.id %}"><b>{{ t.title }}</b></a><div class="muted small">Work date {{ t.work }} · done {{ t.at }}</div></div>
+    <form method="post" action="{% url 'task_reopen' t.id %}" class="actions">{% csrf_token %}<button type="submit" class="btn">Open again</button></form></li>{% endfor %}</ul>
+  {% endif %}
+{% elif tab == "history" %}
+  {% include "portal/_grid.html" %}
+{% elif tab == "settings" %}
+  <form method="post" action="{% url 'task_settings' %}" class="card block narrowcard" novalidate>
+    {% csrf_token %}
+    {% include "portal/_fields.html" %}
+    <p><button type="submit" class="btn primary">Save</button></p>
+  </form>
+  <section class="card block narrowcard">
+    <h2>Send due task e-mails now</h2>
+    <p class="muted small">The engine does this by itself every 5 minutes. E-mails go to the admin addresses on the <a href="{% url 'emails' %}">Emails</a> page. The wording is on <a href="{% url 'email_templates' %}?type=task_alert">Email templates</a>. First alerts are sent at their time; only follow-ups wait for the quiet hours to end.</p>
+    <form method="post" action="{% url 'task_send' %}" data-confirm="Check for due tasks and send their e-mails now?">{% csrf_token %}<button type="submit" class="btn">Check and send now</button></form>
+  </section>
+{% else %}
+  <nav class="views" aria-label="Lists">
+    {% for v in views %}<a class="view{% if v.on %} on{% endif %}" href="{% url 'tasks' %}?view={{ v.key }}"{% if v.on %} aria-current="true"{% endif %}>{{ v.name }} <span class="viewkind">{{ v.count }}</span></a>{% endfor %}
+  </nav>
+  {% if not rows %}
+    <p class="muted">{% if not total_open %}No open task. Press “New task” to add your first one.{% elif view == "now" %}Nothing needs you right now.{% else %}Nothing in this list.{% endif %}</p>
+  {% else %}
+  <form method="post" action="{% url 'task_apply' %}">
+    {% csrf_token %}<input type="hidden" name="view" value="{{ view }}">
+    <div class="gridhead">
+      <div class="actions wrap">
+        <button type="submit" class="btn primary" name="do" value="done">Mark ticked as done</button>
+        <button type="submit" class="btn danger" name="do" value="remove" data-confirm="Remove the ticked tasks for good?">Remove ticked</button>
+      </div>
+      <a class="btn" href="?view={{ view }}&amp;download=1" download>Download CSV</a>
+    </div>
+    {% if cut %}<p class="muted small">Only the first 500 are shown.</p>{% endif %}
+    <ul class="list card tasklist">{% for t in rows %}
+      <li>
+        <label class="check pickbox"><input type="checkbox" name="id" value="{{ t.id }}"> <span class="sr">Tick “{{ t.title }}”</span></label>
+        <input type="hidden" name="was_{{ t.id }}" value="{{ t.marker }}">
+        <div class="taskbody">
+          <a class="rowtitle" href="{% url 'task_edit' t.id %}"><b>{{ t.title }}</b></a> <span class="chip {{ t.colour }}">{{ t.state }}</span>
+          {% if t.details %}<div class="small">{{ t.details }}</div>{% endif %}
+          <div class="muted small">Work date {{ t.work }} · Alert {{ t.alert }}{% if t.repeat %} · {{ t.repeat }}{% endif %}</div>
+          <div class="muted small">Next e-mail: {{ t.next|default:"-" }} · Created {{ t.created }}{% if t.cc %} · CC {{ t.cc }}{% endif %}</div>
+        </div>
+      </li>{% endfor %}
+    </ul>
+  </form>
+  {% endif %}
+{% endif %}
+{% endblock %}

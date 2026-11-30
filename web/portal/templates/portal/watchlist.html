@@ -1,0 +1,27 @@
+{% extends "portal/base.html" %}
+{% block title %}Target watchlist{% endblock %}
+{% block content %}
+<p class="crumb"><a href="{% url 'buyers' %}">&larr; Buyers</a></p>
+<div class="pagehead">
+  <div><h1>Target watchlist</h1><p class="sub">Tick a target to get an e-mail every time a call connects to it. Only active targets of active buyers are listed.</p></div>
+  {% if rows %}<a class="btn" href="?download=1" download>Download CSV</a>{% endif %}
+</div>
+{% if doubles %}<p class="alertbox warn">Two active targets share the same name ({{ doubles|join:", " }}). Calls only carry the target name, so both are matched by it. Give them different names in Ringba.</p>{% endif %}
+{% if rows %}
+<p class="muted small">{{ on }} of {{ rows|length }} active targets are on the watchlist.</p>
+<form method="post" action="{% url 'target_watchlist' %}">
+  {% csrf_token %}
+  <div class="tablewrap gridstack" tabindex="0" aria-label="Targets">
+  <table class="snug">
+    <thead><tr><th>Watchlist / target</th><th>Buyer</th><th>Target ID</th><th>Calls (30 days)</th><th>Converted (30 days)</th><th>Last call</th></tr></thead>
+    <tbody>{% for r in rows %}
+      <tr><td class="main"><input type="hidden" name="shown" value="{{ r.id }}">{% if r.watchlist %}<input type="hidden" name="was_on" value="{{ r.id }}">{% endif %}<label class="check"><input type="checkbox" name="on" value="{{ r.id }}"{% if r.watchlist %} checked{% endif %}> <span>{{ r.name|default:"(no name)" }}</span></label></td>
+        <td data-label="Buyer" class="pub">{{ r.buyer|default:"-" }}</td><td data-label="Target ID" class="pub"><code>{{ r.target_id }}</code></td>
+        <td data-label="Calls (30 days)" class="num">{{ r.calls }}</td><td data-label="Converted (30 days)" class="num">{{ r.converted }}</td><td data-label="Last call" class="num">{{ r.last }}</td></tr>
+    {% endfor %}</tbody>
+  </table>
+  </div>
+  <p><button type="submit" class="btn primary">Save changes</button></p>
+</form>
+{% else %}<p class="muted">No active targets yet. They appear after the engine reads your Ringba targets.</p>{% endif %}
+{% endblock %}

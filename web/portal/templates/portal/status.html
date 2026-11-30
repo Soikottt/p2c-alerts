@@ -1,0 +1,35 @@
+{% extends "portal/base.html" %}
+{% block title %}System check{% endblock %}
+{% block content %}
+<h1>System check</h1>
+<p class="sub">Read only. Nothing in your database is changed.</p>
+<p>{% if healthy %}<span class="chip ok">Database check passed</span>{% else %}<span class="chip bad">Database check found problems</span>{% endif %}</p>
+<h2>Database tables</h2>
+<div class="tablewrap" tabindex="0">
+<table>
+  <thead><tr><th>Table</th><th>Result</th><th>Details</th><th>Columns not used yet</th></tr></thead>
+  <tbody>
+  {% for r in results %}
+    <tr>
+      <td>{{ r.table }}</td>
+      <td>{% if r.state == "ok" %}<span class="chip ok">OK</span>{% elif r.state == "missing" and r.optional %}<span class="chip warn">Not there (optional)</span>{% elif r.state == "missing" %}<span class="chip bad">Missing</span>{% else %}<span class="chip bad">Problem</span>{% endif %}</td>
+      <td class="wrap">{{ r.problems|join:", " }}</td>
+      <td class="wrap">{{ r.extra|join:", " }}</td>
+    </tr>
+  {% endfor %}
+  </tbody>
+</table>
+</div>
+{% if unknown %}<p class="muted">Other tables not used yet: {{ unknown|join:", " }}</p>{% endif %}
+<h2>Secrets (only whether they are set)</h2>
+<div class="tablewrap" tabindex="0">
+<table>
+  <thead><tr><th>Name</th><th>Used for</th><th>Set?</th></tr></thead>
+  <tbody>
+  {% for name, note, found in secrets %}
+    <tr><td><code>{{ name }}</code></td><td>{{ note }}</td><td>{% if found %}<span class="chip ok">Set</span>{% else %}<span class="chip gray">Not set</span>{% endif %}</td></tr>
+  {% endfor %}
+  </tbody>
+</table>
+</div>
+{% endblock %}

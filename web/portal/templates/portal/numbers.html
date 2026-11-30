@@ -1,0 +1,62 @@
+{% extends "portal/base.html" %}
+{% block title %}DIDs{% endblock %}
+{% block content %}
+<div class="pagehead">
+  <div><h1>DIDs</h1><p class="sub">The engine reads your Ringba numbers by itself. A number deleted in Ringba is marked retired.</p></div>
+  <div class="actions wrap"><a class="btn" href="{% url 'numbers_import' %}">Add or import</a><a class="btn" href="{{ csv_url }}" download>Download CSV</a></div>
+</div>
+<div class="actions wrap syncline">
+  <form method="post" action="{% url 'numbers_sync' %}">{% csrf_token %}<button type="submit" class="btn"{% if not ringba %} disabled{% endif %}>Read DIDs from Ringba now</button></form>
+  <span class="muted small">{% if last_ok %}Last good read: {{ last_ok }}.{% else %}Not read yet.{% endif %}{% if last_error %} Last problem: {{ last_error }}{% endif %}{% if not ringba %} The button needs the Ringba secrets in this web app; the engine does not.{% endif %}</span>
+</div>
+<nav class="views" aria-label="Show">
+  {% for c in chips %}<a class="view{% if c.on %} on{% endif %}" href="{{ c.url }}"{% if c.on %} aria-current="true"{% endif %}>{{ c.name }} <span class="viewkind">{{ c.count }}</span></a>{% endfor %}
+</nav>
+<form method="get" action="{% url 'numbers' %}">
+  <input type="hidden" name="show" value="{{ show }}">
+  <div class="searchrow">
+    <label class="sr" for="q">Find a number</label>
+    <input type="search" id="q" name="q" value="{{ words }}" maxlength="100" placeholder="DID · publisher · campaign · label · note">
+    <button type="submit" class="btn primary">Search</button>
+    {% if words %}<a class="btn" href="{% url 'numbers' %}?show={{ show }}">Clear</a>{% endif %}
+  </div>
+</form>
+<p class="muted small" role="status">{% if page.total %}Showing {{ page.first }}–{{ page.last }} of {{ page.total }}{% else %}No numbers here.{% endif %}</p>
+{% if rows %}
+<form method="post" action="{% url 'numbers_bulk' %}" data-confirm="Change all the ticked numbers?">
+  {% csrf_token %}<input type="hidden" name="next" value="{{ here }}">
+  <div class="numberlist">
+  {% for r in rows %}
+    <article class="numbercard">
+      <label class="check"><input type="checkbox" name="id" value="{{ r.id }}"><span class="sr">Tick {{ r.number }}</span></label>
+      <div class="numbermain">
+        <div><a class="rowlink" href="{% url 'did_detail' r.id %}"><b>{{ r.number }}</b></a>
+          {% if r.status == "retired" %}<span class="chip gray">retired</span>{% endif %}{% if r.never_alert %}<span class="chip warn">Never alert</span>{% endif %}{% if r.case %}<span class="chip info">{{ r.case }}</span>{% endif %}
+          {% if r.label %}<span class="muted">{{ r.label }}</span>{% endif %}</div>
+        <div class="muted small">{{ r.publisher|default:"no publisher" }}{% if r.campaign %} · {{ r.campaign }}{% endif %}</div>
+        <dl class="mini">
+          <div><dt>Idle days</dt><dd>{{ r.idle|default_if_none:"-" }}</dd></div>
+          <div><dt>Last call</dt><dd>{{ r.last_text }}</dd></div>
+          <div><dt>Calls / connected, 30 days</dt><dd>{{ r.calls }} / {{ r.connected }}</dd></div>
+          <div><dt>Created</dt><dd>{{ r.added_text }}</dd></div>
+          <div><dt>Next charge</dt><dd>{{ r.next_text }}</dd></div>
+          <div><dt>Monthly cost</dt><dd>{{ r.cost }}</dd></div>
+        </dl>
+        {% if r.note %}<div class="small"><b>AM note:</b> {{ r.note }}</div>{% endif %}
+        {% if r.notes %}<div class="small"><b>Team notes:</b> {{ r.notes|truncatechars:300 }}</div>{% endif %}
+      </div>
+      <a class="btn" href="{% url 'did_edit' r.id %}" aria-label="Edit {{ r.number }}">Edit</a>
+    </article>
+  {% endfor %}
+  </div>
+  <div class="card bulk">
+    <label for="action">With the ticked numbers</label>
+    <div class="actionrow">
+      <div><select id="action" name="action"><option value="">Choose…</option><option value="never_on">Never alert: on</option><option value="never_off">Never alert: off</option><option value="retire">Mark as retired</option><option value="activate">Set to active</option></select></div>
+      <button type="submit" class="btn primary">Apply</button>
+    </div>
+  </div>
+</form>
+{% endif %}
+{% include "portal/_pager.html" %}
+{% endblock %}

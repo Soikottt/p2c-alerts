@@ -1,0 +1,20 @@
+{% extends "portal/base.html" %}
+{% block title %}Analytics{% endblock %}
+{% block content %}
+<div class="pagehead"><div><h1>Analytics</h1><p class="sub">Numbers about calls, alerts, answers and cost.</p></div></div>
+<form method="get" action="{% url 'analytics' %}" class="actionrow narrowcard">
+  <input type="hidden" name="tab" value="{{ tab }}">
+  <div><label for="period">Period</label><select id="period" name="period">{% for value, text in periods %}<option value="{{ value }}"{% if value == period %} selected{% endif %}>{{ text }}</option>{% endfor %}</select></div>
+  <div><label for="publisher">Publisher</label><select id="publisher" name="publisher"><option value="">All publishers</option>{% for p in publishers %}<option value="{{ p.id }}"{% if p.id == publisher %} selected{% endif %}>{{ p.name }}</option>{% endfor %}</select></div>
+  <button type="submit" class="btn primary">Show</button>
+</form>
+<nav class="views" aria-label="Reports">
+  {% for t in tabs %}<a class="view{% if t.on %} on{% endif %}" href="{{ t.url }}"{% if t.on %} aria-current="true"{% endif %}>{{ t.name }}</a>{% endfor %}
+</nav>
+{% if ignored %}<p class="alertbox warn">The publisher choice does not change this report. It shows all publishers.</p>{% endif %}
+{% if not uses_period %}<p class="muted small">This report shows the situation now, so the period does not change it.</p>{% endif %}
+{% if tab == "recovery" %}<p class="muted small">Recovered means the number had a call after the alert. It does not prove the alert caused it.</p>{% endif %}
+{% if tab == "followups" %}<p class="muted small">Closed means Done or No action. A thread is an alert with its follow-ups and replies.</p>{% endif %}
+{% if tiles %}<div class="kpis">{% for label, value in tiles %}<div class="kpi"><span class="kpi-value">{{ value }}</span> <span class="kpi-label">{{ label }}</span></div>{% endfor %}</div>{% endif %}
+{% include "portal/_grid.html" %}
+{% endblock %}

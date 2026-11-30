@@ -1,0 +1,41 @@
+{% extends "portal/base.html" %}
+{% block title %}DID lifecycle{% endblock %}
+{% block content %}
+<div class="pagehead">
+  <div><h1>DID lifecycle</h1><p class="sub">Where each number is: worked out from its calls, alerts and pauses.</p></div>
+  <a class="btn" href="{{ csv_url }}" download>Download CSV</a>
+</div>
+<nav class="views" aria-label="States">
+  {% for c in chips %}<a class="view{% if c.on %} on{% endif %}" href="{{ c.url }}"{% if c.on %} aria-current="true"{% endif %}>{{ c.name }} <span class="viewkind">{{ c.count }}</span></a>{% endfor %}
+</nav>
+<form method="get" action="{% url 'dids' %}">
+  {% if state %}<input type="hidden" name="state" value="{{ state }}">{% endif %}
+  <div class="searchrow">
+    <label class="sr" for="q">Find a number</label>
+    <input type="search" id="q" name="q" value="{{ words }}" maxlength="100" placeholder="DID · publisher · label">
+    <button type="submit" class="btn primary">Search</button>
+    {% if words or state %}<a class="btn" href="{% url 'dids' %}">Clear</a>{% endif %}
+  </div>
+</form>
+<p class="muted small" role="status">{% if page.total %}Showing {{ page.first }}–{{ page.last }} of {{ page.total }}{% else %}No numbers match.{% endif %}</p>
+{% if rows %}
+<div class="tablewrap stack" tabindex="0" aria-label="Numbers">
+<table class="snug">
+  <thead><tr><th>DID</th><th>Publisher</th><th>State</th><th>Last call</th><th>Last alert</th></tr></thead>
+  <tbody>{% for r in rows %}
+    <tr><td class="main"><a class="rowlink" href="{{ r.url }}"><b>{{ r.number }}</b></a>{% if r.label %}<div class="muted small">{{ r.label }}</div>{% endif %}</td>
+      <td data-label="Publisher" class="pub">{{ r.publisher }}</td>
+      <td data-label="State"><span class="chip {{ r.colour }}">{{ r.state }}</span></td>
+      <td data-label="Last call">{{ r.last_call }}</td><td data-label="Last alert">{{ r.last_alert }}</td></tr>
+  {% endfor %}</tbody>
+</table>
+</div>
+{% endif %}
+{% include "portal/_pager.html" %}
+{% if deleted %}
+<details class="card spaced">
+  <summary><b>Deleted numbers on record ({{ deleted|length }})</b></summary>
+  <ul class="list">{% for r in deleted %}<li><div>{{ r.detail|default:"(no details)" }}<div class="muted small">{{ r.when }} · {{ r.who }} · DID id {{ r.id }}</div></div></li>{% endfor %}</ul>
+</details>
+{% endif %}
+{% endblock %}

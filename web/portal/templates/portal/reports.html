@@ -1,0 +1,68 @@
+{% extends "portal/base.html" %}
+{% block title %}Reports{% endblock %}
+{% block headextra %}{% if job and not job.finished %}<meta http-equiv="refresh" content="5">{% endif %}{% endblock %}
+{% block content %}
+<div class="pagehead"><div><h1>Reports</h1><p class="sub">Dates and times are in your timezone (Settings).</p></div></div>
+<form method="get" action="{% url 'reports' %}" class="card block">
+  <div class="grid3">
+    <div><label for="preset">Date range</label><select id="preset" name="preset">{% for p in presets %}<option value="{{ p }}"{% if p == c.preset %} selected{% endif %}>{{ p }}</option>{% endfor %}</select></div>
+    <div><label for="from">From <span class="muted small">(only for “Custom range”)</span></label><input type="date" id="from" name="from" value="{{ c.first|date:'Y-m-d' }}"></div>
+    <div><label for="to">To</label><input type="date" id="to" name="to" value="{{ c.last|date:'Y-m-d' }}"></div>
+    <div><label for="pub">Publisher</label><select id="pub" name="pub"><option value="">All</option>{% for p in c.publishers %}<option value="{{ p.id }}"{% if p.id == c.publisher.id %} selected{% endif %}>{{ p.name|default:"(no name)" }}</option>{% endfor %}</select></div>
+    <div><label for="buy">Buyer</label><select id="buy" name="buy"><option value="">All</option>{% for b in c.buyers %}<option value="{{ b.id }}"{% if b.id == c.buyer.id %} selected{% endif %}>{{ b.name|default:"(no name)" }}</option>{% endfor %}</select></div>
+  </div>
+  <p><button type="submit" class="btn primary">Show report</button></p>
+</form>
+{% include "portal/_job.html" %}
+{% if c.problem %}<p class="alertbox warn">{{ c.problem }}</p>
+{% else %}
+<p><b>{{ c.preset }}: {{ c.first|date:"M d, Y" }} → {{ c.last|date:"M d, Y" }}</b>{% if help %} <span class="muted">· {{ help }}</span>{% endif %}</p>
+{% if missing %}
+<div class="alertbox warn">{{ missing }} Part of this range is not in your database.
+  <form method="post" action="{% url 'reports_load_missing' %}" data-confirm="Load the missing calls from Ringba? A long range takes several minutes.">{% csrf_token %}{% for name, value in c.pairs %}<input type="hidden" name="{{ name }}" value="{{ value }}">{% endfor %}<button type="submit" class="btn"{% if not ringba %} disabled{% endif %}>Load the missing part from Ringba</button></form>
+</div>
+{% endif %}
+
+<h2>Official numbers (Ringba insights report)</h2>
+<p class="muted small">Straight from Ringba, one day at a time, cut at midnight in your timezone. Cap alerts use these numbers.</p>
+{% if official_tiles is None %}
+  <div class="alertbox warn">The official numbers for these dates are not all loaded yet (the engine loads them by itself, a few days per run).
+  {% if days <= max_official %}<form method="post" action="{% url 'reports_load_official' %}">{% csrf_token %}{% for name, value in c.pairs %}<input type="hidden" name="{{ name }}" value="{{ value }}">{% endfor %}<button type="submit" class="btn"{% if not ringba %} disabled{% endif %}>Load official numbers from Ringba now</button></form>{% else %} The button for loading them works for up to {{ max_official }} days.{% endif %}</div>
+{% else %}
+  <div class="kpis reporttiles">{% for label, value in official_tiles %}<div class="kpi"><span class="kpi-value">{{ value }}</span> <span class="kpi-label">{{ label }}</span></div>{% endfor %}</div>
+  <nav class="views" aria-label="Official numbers by">{% for t in official_tabs %}<a class="view{% if t.on %} on{% endif %}" href="{{ t.url }}"{% if t.on %} aria-current="true"{% endif %}>{{ t.name }}</a>{% endfor %}</nav>
+  {% if c.publisher or c.buyer %}<p class="muted small">The totals above are for your publisher / buyer choice. This table is for everybody.</p>{% endif %}
+  {% include "portal/_grid.html" with grid=official_grid %}
+{% endif %}
+
+<h2 id="stored">From the stored calls</h2>
+<p class="muted small">Built from the single calls saved in the database. If this differs from the official numbers, the stored calls are out of date: load the days again (see “Check for missing or incomplete days” below).</p>
+<div class="kpis reporttiles">{% for label, value in stored_tiles %}<div class="kpi"><span class="kpi-value">{{ value }}</span> <span class="kpi-label">{{ label }}</span></div>{% endfor %}</div>
+<nav class="views" aria-label="Stored calls by">{% for t in tabs %}<a class="view{% if t.on %} on{% endif %}" href="{{ t.url }}"{% if t.on %} aria-current="true"{% endif %}>{{ t.name }}</a>{% endfor %}</nav>
+{% include "portal/_grid.html" with grid=stored_grid %}
+
+<details class="card block filters" id="compare">
+  <summary>Compare with a Ringba report (check that the numbers match)</summary>
+  <p class="muted small">In Ringba, download <b>Report by publisher</b> for the same dates ({{ c.first|date:"Y-m-d" }} → {{ c.last|date:"Y-m-d" }}) and choose it here. Ringba must use your timezone. A difference of 0 means this tool matches Ringba.</p>
+  <form method="post" action="{% url 'reports_compare' %}" enctype="multipart/form-data">
+    {% csrf_token %}{% for name, value in c.pairs %}<input type="hidden" name="{{ name }}" value="{{ value }}">{% endfor %}
+    <label for="file">Ringba report (CSV)</label><input type="file" id="file" name="file" accept=".csv,text/csv" required>
+    <div class="actions wrap spaced"><button type="submit" class="btn primary" name="do" value="show">Compare</button><button type="submit" class="btn" name="do" value="csv" formtarget="_blank">Compare and download CSV</button></div>
+  </form>
+</details>
+<details class="card block filters" id="check"{% if checked %} open{% endif %}>
+  <summary>Check for missing or incomplete days</summary>
+  <p class="muted small">Looks for days with no calls, 25 calls or fewer, or far fewer than a normal day. You can then load exactly those days again.</p>
+  <p><a class="btn" href="?{{ c.query }}&amp;check=1#check">Check my stored history</a></p>
+  {% if checked %}
+    {% if not bad_days %}<p class="alertbox ok">Every stored day looks complete.</p>
+    {% else %}
+      <p class="alertbox warn">{{ bad_days|length }} day{{ bad_days|length|pluralize }} look{{ bad_days|length|pluralize:"s," }} incomplete.</p>
+      <ul class="list scrolly">{% for day, count in bad_days %}<li><div>{{ day|date:"D d M Y" }}</div><div class="muted">{{ count }} call{{ count|pluralize }} stored</div></li>{% endfor %}</ul>
+      <form method="post" action="{% url 'reports_reload_days' %}" data-confirm="Load these {{ bad_days|length }} days from Ringba again?">{% csrf_token %}{% for name, value in c.pairs %}<input type="hidden" name="{{ name }}" value="{{ value }}">{% endfor %}<p><button type="submit" class="btn primary"{% if not ringba %} disabled{% endif %}>Reload these days from Ringba</button></p></form>
+    {% endif %}
+  {% endif %}
+</details>
+{% if not ringba %}<p class="muted small">The loading buttons need RINGBA_API_TOKEN and RINGBA_ACCOUNT_ID in this web app.</p>{% endif %}
+{% endif %}
+{% endblock %}

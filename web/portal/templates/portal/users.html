@@ -1,0 +1,37 @@
+{% extends "portal/base.html" %}
+{% block title %}Users{% endblock %}
+{% block content %}
+<div class="pagehead"><div><h1>Users</h1><p class="sub">Sign in is by name and PIN. These users also work in Streamlit. PINs are stored scrambled: nobody can read them.</p></div></div>
+{% if env_pin %}<p class="muted small">The secret <code>ADMIN_PIN</code> is set here: the name <code>admin</code> with that PIN always works in this web app.</p>{% endif %}
+<section class="card block narrowcard">
+  <h2>Add a user</h2>
+  <form method="post" action="{% url 'user_add' %}">
+    {% csrf_token %}
+    <label for="u-name">Name</label><input type="text" id="u-name" name="name" maxlength="100" autocomplete="off" required>
+    <label for="u-pin">PIN (at least {{ min_pin }} characters; 8 or more is safer online)</label><input type="password" id="u-pin" name="pin" maxlength="100" autocomplete="new-password" required>
+    <label for="u-again">PIN again</label><input type="password" id="u-again" name="again" maxlength="100" autocomplete="new-password" required>
+    <label for="u-role">Role</label><select id="u-role" name="role"><option value="user">user</option><option value="admin">admin</option></select>
+    <p><button type="submit" class="btn primary">Add user</button></p>
+  </form>
+</section>
+{% for u in users %}
+<section class="card block narrowcard">
+  <div class="cardhead"><h2>{{ u.name }}</h2><span class="chip gray">{{ u.role }}</span>{% if u.active %}<span class="chip ok">On</span>{% else %}<span class="chip bad">Off</span>{% endif %}{% if u.me %}<span class="chip info">You</span>{% endif %}</div>
+  <p class="muted small">Added {{ u.created }}</p>
+  <details><summary>Change PIN</summary>
+    <form method="post" action="{% url 'user_pin' u.id %}">
+      {% csrf_token %}
+      <label for="p-{{ u.id }}">New PIN</label><input type="password" id="p-{{ u.id }}" name="pin" maxlength="100" autocomplete="new-password" required>
+      <label for="a-{{ u.id }}">New PIN again</label><input type="password" id="a-{{ u.id }}" name="again" maxlength="100" autocomplete="new-password" required>
+      <p><button type="submit" class="btn">Change PIN</button></p>
+    </form>
+  </details>
+  {% if not u.me %}
+  <div class="actions wrap spaced">
+    <form method="post" action="{% url 'user_active' u.id %}" data-confirm="{% if u.active %}Switch off {{ u.name }}? That person can no longer sign in.{% else %}Switch on {{ u.name }}?{% endif %}">{% csrf_token %}<input type="hidden" name="active" value="{% if u.active %}0{% else %}1{% endif %}"><button type="submit" class="btn">{% if u.active %}Switch off{% else %}Switch on{% endif %}</button></form>
+    <form method="post" action="{% url 'user_delete' u.id %}" data-confirm="Delete {{ u.name }} for good?">{% csrf_token %}<button type="submit" class="btn danger">Delete</button></form>
+  </div>
+  {% endif %}
+</section>
+{% empty %}<p class="muted">No users yet.</p>{% endfor %}
+{% endblock %}

@@ -1,0 +1,16 @@
+{% extends "portal/base.html" %}
+{% block title %}{{ title }}{% endblock %}
+{% block content %}
+<div class="pagehead"><div><h1>{{ title }}</h1><p class="sub">Open a name to see its profile and to change it.</p></div>
+  <div class="actions wrap">{% if kind == "publisher" %}<a class="btn" href="{% url 'publisher_managers' %}">Managers on CC</a>{% else %}<a class="btn" href="{% url 'target_watchlist' %}">Target watchlist</a>{% endif %}<a class="btn primary" href="{{ add_url }}">Add a {{ kind }}</a></div>
+</div>
+<form method="get" action="">
+  <div class="searchrow">
+    <label class="sr" for="q">Find by name or e-mail</label>
+    <input type="search" id="q" name="q" value="{{ words }}" maxlength="100" placeholder="Name · e-mail">
+    <button type="submit" class="btn primary">Search</button>
+    {% if words %}<a class="btn" href="{{ request.path }}">Clear</a>{% endif %}
+  </div>
+</form>
+{% include "portal/_grid.html" %}
+{% endblock %}
