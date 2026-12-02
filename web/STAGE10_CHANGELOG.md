@@ -1,0 +1,17 @@
+# Stage 10 changelog
+
+## New
+- **Affiliate Manager Portal** at `/manager/`: e-mail + password login (Django password hashers) linked to the existing affiliate managers. Set / reset password by a one-time link (72 hours), activate / deactivate, last login, session expiry, logout, login throttling.
+- **Dashboard, Publishers, Calls, DIDs, Follow-ups, E-mail alerts, Reports** for each manager, limited in the SQL itself to the publishers assigned to that manager. Read-only. Period, filters, latest source-data time, generated time and time zone are shown and written into every CSV / XLSX.
+- **Rights**: deny by default, 20+ separate rights, money columns individually. Every change is audited with old and new value.
+- **Change Request & Approval Center**: managers send requests; admins approve, decline (reason needed), ask for more information, write internal notes, answer, amend (the original is kept), record execution and complete (only after execution), reopen or cancel (reason needed). Requests are never deleted. The timeline is append-only.
+- **Admin pages** (menu group "Affiliate portal"): Manager logins, Manager requests, Request categories (fields can be edited), Portal settings, Buyer-name check.
+- **Notifications**: in-app plus e-mail through the existing alerts queue. No buyer data inside. Shown as "queued", never as "delivered".
+- **Buyer-name confidentiality**: the manager queries never select buyer, target or campaign columns. Free text written by the admin to a manager is checked against all known buyer, target and campaign names.
+- Four SQL files: `web/sql/stage10_preflight.sql`, `stage10_apply.sql`, `stage10_verify.sql`, `stage10_rollback.sql`.
+
+## Changed in Stage 9 files (small, all additive)
+`settings.py`, `urls.py`, `context.py` (unread badge), `dbcheck.py` (new tables not listed as unknown), `middleware.py` (manager gate, upload limit, 503 page), `nav.py` and `base.html` (menu group), `views.py` (manager 404/500/CSRF pages; the client address now uses the proxy's own entry of `X-Forwarded-For`), `requirements.txt` (openpyxl), `run_local.py`.
+
+## Not changed
+All old tables, the Streamlit app, the 5-minute engine, the alert rules and templates.

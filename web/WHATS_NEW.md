@@ -1,5 +1,30 @@
 # Django web app: what's new
 
+## 🆕 Web Stage 10 (2 Dec): Affiliate Manager Portal + Change Requests
+**Files to upload:** the whole `web/` folder (replace the old one). Then run the 3 SQL files from `web/sql/` in Neon (read `STAGE10_MIGRATION.md`; make a Neon branch first). Nothing was run on your real database.
+
+| # | New | What it does |
+|---|-----|--------------|
+| W10a | Manager login | `/manager/` with e-mail + password. You make a one-time link in **Affiliate portal → Manager logins**. |
+| W10b | Manager pages | Dashboard, Publishers, Calls, DIDs, Follow-ups, E-mail alerts, Reports + CSV/Excel. Only their own publishers. Read only. |
+| W10c | Rights | Everything is off until you turn it on. Money columns are separate. |
+| W10d | Requests | Managers ask (pause DID, add DID, ...). You approve, decline, ask questions, answer, record the work, complete. Nothing is deleted. |
+| W10e | Buyer names | A manager never sees buyer, target or campaign names in the portal. **Affiliate portal → Buyer-name check** shows where they may still leak. |
+
+**Things you must know**
+- **Old alert e-mails still go to managers** (rules with "Gets ALL alerts" or "CC manager") and some contain the buyer name. I did not change your old rules without asking. Open **Buyer-name check**, then remove the manager CC from those alert types or the {buyer} word from the template.
+- Assigning publishers to a manager also decides which e-mail alerts he gets in CC.
+- Request e-mails are queued in the normal alert list. On Render free they are sent only when the engine sends them.
+- Set the time zone (for example `Asia/Dhaka`) in **Portal settings**. Without it the portal uses the app time zone (America/New_York).
+- Uploaded files are stored in Neon (max 3 files of 2 MB; 40 MB per manager per day; 30 requests per manager per day). The weekly backup ZIP does not include the new tables.
+- A manager who types a wrong password 25 times in an hour is locked for up to an hour.
+- The password link shows once in Render's request log (single use, 72 hours).
+- The buyer-name check works on names it knows; nicknames and names under 3 letters are not caught.
+- Per-call money, if you give that right, is shown without buyer info, but profit may be worked out from other amounts. Keep the right off if that matters.
+- Test status: 136 tests pass on a test database. Not tested: real Neon/Render/e-mail. See `STAGE10_TEST_REPORT.md`.
+
+---
+
 ## 🆕 Web Stage 9 (30 Nov): My Tasks, Reports, e-mail pages, Alert Log, Sync & Import
 This is the last stage of the plan. Only files inside `web/` changed. Streamlit, the engine and the database tables are the same.
 

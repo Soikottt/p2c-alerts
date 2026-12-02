@@ -114,6 +114,20 @@ Good to know:
 - If the free web app is asleep, a manager waits about 1 minute after the click. Step 5 makes this less likely. A paid plan removes it.
 - To go back, write the old link in the same box and save.
 
+## Stage 10: the affiliate manager portal (only when you want it)
+
+The web app works exactly as before until you do this. Nothing here changes your old tables.
+
+1. Read `STAGE10_MIGRATION.md`. Make a **Neon branch** (or backup) first.
+2. In Neon → **SQL Editor**, run `web/sql/stage10_preflight.sql`. Every line must say `OK`.
+3. Run `web/sql/stage10_apply.sql`, then `web/sql/stage10_verify.sql`. Every line must say `OK`.
+4. Upload the new `web` folder to GitHub. Render redeploys by itself. No new Render variable is needed. The Build Command is the same (`pip install -r web/requirements.txt && python web/manage.py collectstatic --noinput`).
+5. Sign in as admin → **Affiliate portal** → **Manager logins** → pick a manager → give rights and publishers → **Make a password link** and send it to the manager yourself.
+6. Managers sign in at `https://YOUR-NAME.onrender.com/manager/`.
+7. **Portal settings**: choose the time zone (for example `Asia/Dhaka`) and who gets e-mail about new requests.
+
+Before the SQL is run, `/manager/` shows "not set up yet" and the admin pages say what to run. The old pages are not affected.
+
 ## If something is wrong
 
 Look at Render → your service → **Logs**.
