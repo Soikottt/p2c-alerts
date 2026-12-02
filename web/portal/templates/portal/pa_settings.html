@@ -1,0 +1,17 @@
+{% extends "portal/pa_base.html" %}
+{% block title %}Portal settings{% endblock %}
+{% block content %}
+<h1>Portal settings</h1>
+<p class="sub">Manager sign-in page: <code>{{ login_url }}</code> · <a href="{% url 'pa_exposure' %}">Buyer name check</a></p>
+<form method="post" action="{% url 'pa_settings' %}" class="card block narrowcard">
+  {% csrf_token %}
+  <label for="recipients">E-mail addresses told about manager requests (at most {{ most }})</label>
+  <textarea id="recipients" name="recipients" rows="3" maxlength="2000">
+{{ recipients }}</textarea>
+  <p class="muted small">Empty = the admin e-mails of the Emails page{% if fallback %} ({{ fallback }}){% else %}. <b>None is set there, so no e-mail would be sent.</b>{% endif %}</p>
+  <label for="zone">Time zone shown to managers</label>
+  <select id="zone" name="zone"><option value="">Same as the app ({{ app_zone }})</option>{% for z in zones %}<option{% if z == zone %} selected{% endif %}>{{ z }}</option>{% endfor %}</select>
+  <p class="muted small">Only how times are shown. Days of a report are always counted in the app's time zone ({{ app_zone }}), like Ringba.</p>
+  <p><button type="submit" class="btn primary">Save</button></p>
+</form>
+{% endblock %}

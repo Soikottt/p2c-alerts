@@ -116,3 +116,8 @@ urlpatterns = [
     path("sync/history/", views_sync.load_history, name="sync_history"),
     path("sync/csv/", views_sync.import_csv, name="sync_csv"),
 ]
+
+# The admin's pages for the affiliate manager portal. Imported here, after the "rid" converter is registered.
+from .managerportal import admin_urls  # noqa: E402
+
+urlpatterns += admin_urls.urlpatterns

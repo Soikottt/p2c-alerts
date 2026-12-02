@@ -1,0 +1,6 @@
+{% extends "manager/bare.html" %}
+{% block content %}
+<h1>{{ title }}</h1>
+<p>{{ message }}</p>
+{% if link.0 %}<p><a class="btn primary" href="{{ link.0 }}">{{ link.1 }}</a></p>{% endif %}
+{% endblock %}

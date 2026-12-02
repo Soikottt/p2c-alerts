@@ -1,0 +1,27 @@
+{% extends "manager/base.html" %}
+{% block title %}My requests{% endblock %}
+{% block content %}
+<div class="pagehead">
+  <h1>My requests</h1>
+  {% for item in menu %}{% if item.key == "request_new" %}<a class="btn primary" href="{{ item.url }}">New request</a>{% endif %}{% endfor %}
+</div>
+<nav class="views" aria-label="Status">{% for value, text in tabs %}<a class="view{% if value == status %} on{% endif %}" href="{% url 'manager:requests' %}{% if value %}?status={{ value }}{% endif %}"{% if value == status %} aria-current="page"{% endif %}>{{ text }}</a>{% endfor %}</nav>
+<p class="muted small" role="status">{% if total %}{{ total }} request{{ total|pluralize }}{% else %}No request here.{% endif %}</p>
+{% if rows %}
+<div class="tablewrap gridstack" tabindex="0" aria-label="Requests">
+  <table class="snug">
+    <thead><tr><th>Reference</th><th>Category</th><th>Publisher</th><th>DID</th><th>Status</th><th>Sent</th><th>Last change</th></tr></thead>
+    <tbody>{% for r in rows %}<tr>
+      <td data-label="Reference" class="main"><a href="{{ r.url }}">{{ r.reference }}</a></td>
+      <td data-label="Category" class="pub">{{ r.category }}</td>
+      <td data-label="Publisher" class="pub">{{ r.publisher }}</td>
+      <td data-label="DID" class="num">{{ r.did }}</td>
+      <td data-label="Status" class="pub"><span class="chip {{ r.colour }}">{{ r.status }}</span></td>
+      <td data-label="Sent" class="num">{{ r.created }}</td>
+      <td data-label="Last change" class="num">{{ r.updated }}</td>
+    </tr>{% endfor %}</tbody>
+  </table>
+</div>
+{% endif %}
+{% include "portal/_pager.html" with page=page previous_url=previous_url next_url=next_url %}
+{% endblock %}

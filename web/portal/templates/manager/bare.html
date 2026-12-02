@@ -1,0 +1,13 @@
+{% load static %}<!doctype html>
+<html lang="en">
+<head>
+{% include "portal/head.html" %}
+<link rel="stylesheet" href="{% static 'portal/manager.css' %}">
+<title>{% block title %}P2C Manager Portal{% endblock %}</title>
+</head>
+<body class="centered">
+<main class="card narrow">
+{% block content %}{% endblock %}
+</main>
+</body>
+</html>

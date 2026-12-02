@@ -1,0 +1,118 @@
+{% extends "portal/pa_base.html" %}
+{% block title %}{{ r.reference }}{% endblock %}
+{% block content %}
+<p class="crumb"><a href="{% url 'pa_requests' %}">&larr; Requests</a></p>
+<div class="pagehead"><h1>{{ r.reference }}</h1><span class="chip {{ colour }}">{{ state }}</span></div>
+{% if problem %}<p class="alertbox bad" role="alert">{{ problem }}</p>{% endif %}
+{% if not access %}<p class="alertbox warn">The manager no longer has access to this request (login off, or the publisher is not assigned any more). Notices are not sent to the manager.</p>{% endif %}
+{% if r.status == "approved" %}<p class="alertbox warn">Approved is not done. Make the real change (this page does not change anything by itself), record the work, check it, then complete the request.</p>{% endif %}
+<div class="columns">
+<div>
+  <section class="card block">
+    <h2>What was asked</h2>
+    <dl class="facts">
+      <div><dt>Manager</dt><dd><a href="{% url 'pa_manager' r.account_id %}">{{ r.manager_name }}</a> ({{ r.manager_email }})</dd></div>
+      <div><dt>Category</dt><dd>{{ r.category_name }}</dd></div>
+      <div><dt>Publisher</dt><dd>{% if r.publisher_id %}<a href="{% url 'publisher_detail' r.publisher_id %}">{{ r.publisher_name }}</a>{% else %}-{% endif %}</dd></div>
+      <div><dt>DID</dt><dd>{% if r.did_id %}<a href="{% url 'did_detail' r.did_id %}">{{ r.did_number }}</a>{% else %}-{% endif %}</dd></div>
+      {% for a in answers %}<div><dt>{{ a.label }}</dt><dd class="pre">{{ a.sent }}{% if a.now != a.sent %}<div class="changed">Now: <b>{{ a.now }}</b></div>{% endif %}</dd></div>{% endfor %}
+      <div><dt>Manager's note</dt><dd class="pre">{{ r.original_note }}</dd></div>
+      {% if r.current_action %}<div><dt>Action to be taken</dt><dd class="pre">{{ r.current_action }}</dd></div>{% endif %}
+      <div><dt>Sent</dt><dd>{{ created }}</dd></div>
+      <div><dt>Last change</dt><dd>{{ updated }}</dd></div>
+      {% if completed %}<div><dt>Completed</dt><dd>{{ completed }}</dd></div>{% endif %}
+    </dl>
+    <p class="muted small">The original submission can never be changed or deleted. Times: {{ zone }}.</p>
+  </section>
+  <section class="card block">
+    <h2>Actions</h2>
+    {% if "approve" in allowed %}<details class="actionbox"{% if open_action == "approve" %} open{% endif %}><summary>Approve</summary>
+      <form method="post" action="{% url 'pa_request_action' r.reference 'approve' %}">{% csrf_token %}<input type="hidden" name="version" value="{{ r.version }}">
+        <label for="m_approve">Message to the manager (if you want)</label><textarea id="m_approve" name="message" rows="2" maxlength="4000">
+{% if open_action == "approve" %}{{ typed.message }}{% endif %}</textarea>
+        <p><button type="submit" class="btn primary">Approve</button></p></form></details>{% endif %}
+    {% if "need_info" in allowed %}<details class="actionbox"{% if open_action == "need_info" %} open{% endif %}><summary>Ask for more information</summary>
+      <form method="post" action="{% url 'pa_request_action' r.reference 'need_info' %}">{% csrf_token %}<input type="hidden" name="version" value="{{ r.version }}">
+        <label for="m_info">Your question (the manager sees it)</label><textarea id="m_info" name="message" rows="3" maxlength="4000" required>
+{% if open_action == "need_info" %}{{ typed.message }}{% endif %}</textarea>
+        <p><button type="submit" class="btn primary">Send question</button></p></form></details>{% endif %}
+    {% if "decline" in allowed %}<details class="actionbox"{% if open_action == "decline" %} open{% endif %}><summary>Decline</summary>
+      <form method="post" action="{% url 'pa_request_action' r.reference 'decline' %}">{% csrf_token %}<input type="hidden" name="version" value="{{ r.version }}">
+        <label for="m_decline">Reason (the manager sees it)</label><textarea id="m_decline" name="message" rows="3" maxlength="4000" required>
+{% if open_action == "decline" %}{{ typed.message }}{% endif %}</textarea>
+        <p><button type="submit" class="btn danger">Decline</button></p></form></details>{% endif %}
+    {% if "execute" in allowed %}<details class="actionbox"{% if open_action == "execute" or r.status == "approved" and not executed %} open{% endif %}><summary>Record the work that was done</summary>
+      <form method="post" action="{% url 'pa_request_action' r.reference 'execute' %}">{% csrf_token %}<input type="hidden" name="version" value="{{ r.version }}">
+        <label for="internal">What was done (internal, the manager does not see it)</label><textarea id="internal" name="internal" rows="3" maxlength="4000" required>
+{% if open_action == "execute" %}{{ typed.internal }}{% endif %}</textarea>
+        <label for="performed_at">When it was done ({{ zone }})</label><input id="performed_at" name="performed_at" type="datetime-local" value="{{ now_local }}" required>
+        <label for="performed_by">Done by</label><input id="performed_by" name="performed_by" type="text" maxlength="120" value="{{ me }}">
+        <label for="summary">Short update for the manager (if you want)</label><textarea id="summary" name="summary" rows="2" maxlength="4000">
+{% if open_action == "execute" %}{{ typed.summary }}{% endif %}</textarea>
+        <p><button type="submit" class="btn primary">Record work</button></p></form></details>{% endif %}
+    {% if "complete" in allowed %}<details class="actionbox"{% if open_action == "complete" or executed %} open{% endif %}><summary>Complete</summary>
+      {% if executed %}<form method="post" action="{% url 'pa_request_action' r.reference 'complete' %}">{% csrf_token %}<input type="hidden" name="version" value="{{ r.version }}">
+        <label class="check"><input type="checkbox" name="verified" value="1" required> <span>I checked that the change was really made.</span></label>
+        <label for="m_complete">Message to the manager (if you want)</label><textarea id="m_complete" name="message" rows="2" maxlength="4000">
+{% if open_action == "complete" %}{{ typed.message }}{% endif %}</textarea>
+        <p><button type="submit" class="btn primary">Complete request</button></p></form>
+      {% else %}<p class="muted">First record the work that was done.</p>{% endif %}</details>{% endif %}
+    {% if "amend" in allowed %}<details class="actionbox"{% if open_action == "amend" %} open{% endif %}><summary>Change the values or the action</summary>
+      <form method="post" action="{% url 'pa_request_action' r.reference 'amend' %}" novalidate>{% csrf_token %}<input type="hidden" name="version" value="{{ r.version }}">
+        {% for f in inputs %}<div class="field">
+          {% if f.type == "checkbox" %}<label class="check"><input type="checkbox" name="{{ f.name }}" value="1"{% if f.value %} checked{% endif %}> <span>{{ f.label }}</span></label>
+          {% else %}<label for="a_{{ f.key }}">{{ f.label }}</label>
+          {% if f.type == "textarea" %}<textarea id="a_{{ f.key }}" name="{{ f.name }}" rows="3">
+{{ f.value }}</textarea>{% elif f.type == "select" %}<select id="a_{{ f.key }}" name="{{ f.name }}"><option value="">-</option>{% for o in f.options %}<option{% if o == f.value %} selected{% endif %}>{{ o }}</option>{% endfor %}</select>
+          {% elif f.type == "date" %}<input id="a_{{ f.key }}" name="{{ f.name }}" type="date" value="{{ f.value }}">{% else %}<input id="a_{{ f.key }}" name="{{ f.name }}" type="text" value="{{ f.value }}">{% endif %}{% endif %}
+        </div>{% endfor %}
+        <label for="action_text">Action to be taken (the manager sees it)</label><textarea id="action_text" name="action_text" rows="2" maxlength="4000">
+{{ action_text }}</textarea>
+        <label for="m_amend">Reason for the change (the manager sees it)</label><textarea id="m_amend" name="message" rows="2" maxlength="4000" required>
+{% if open_action == "amend" %}{{ typed.message }}{% endif %}</textarea>
+        <p><button type="submit" class="btn primary">Save change</button></p></form></details>{% endif %}
+    <details class="actionbox"{% if open_action == "respond" %} open{% endif %}><summary>Send a message to the manager</summary>
+      <form method="post" action="{% url 'pa_request_action' r.reference 'respond' %}">{% csrf_token %}
+        <label for="m_respond">Message</label><textarea id="m_respond" name="message" rows="3" maxlength="4000" required>
+{% if open_action == "respond" %}{{ typed.message }}{% endif %}</textarea>
+        <p><button type="submit" class="btn">Send message</button></p></form></details>
+    <details class="actionbox"{% if open_action == "note" %} open{% endif %}><summary>Add an internal note</summary>
+      <form method="post" action="{% url 'pa_request_action' r.reference 'note' %}">{% csrf_token %}
+        <label for="m_note">Note (managers never see it)</label><textarea id="m_note" name="message" rows="3" maxlength="4000" required>
+{% if open_action == "note" %}{{ typed.message }}{% endif %}</textarea>
+        <p><button type="submit" class="btn">Save note</button></p></form></details>
+    {% if "cancel" in allowed %}<details class="actionbox"{% if open_action == "cancel" %} open{% endif %}><summary>Cancel the request</summary>
+      <form method="post" action="{% url 'pa_request_action' r.reference 'cancel' %}">{% csrf_token %}<input type="hidden" name="version" value="{{ r.version }}">
+        <label for="m_cancel">Reason (the manager sees it)</label><textarea id="m_cancel" name="message" rows="2" maxlength="4000" required>
+{% if open_action == "cancel" %}{{ typed.message }}{% endif %}</textarea>
+        <p><button type="submit" class="btn danger">Cancel request</button></p></form></details>{% endif %}
+    {% if "reopen" in allowed %}<details class="actionbox"{% if open_action == "reopen" %} open{% endif %}><summary>Open again</summary>
+      <form method="post" action="{% url 'pa_request_action' r.reference 'reopen' %}">{% csrf_token %}<input type="hidden" name="version" value="{{ r.version }}">
+        <label for="m_reopen">Reason (the manager sees it)</label><textarea id="m_reopen" name="message" rows="2" maxlength="4000" required>
+{% if open_action == "reopen" %}{{ typed.message }}{% endif %}</textarea>
+        <p><button type="submit" class="btn">Open again</button></p></form></details>{% endif %}
+  </section>
+</div>
+<div>
+  <section class="card block">
+    <h2>History</h2>
+    <ol class="timeline">{% for e in timeline %}<li class="msg{% if e.internal %} note{% elif e.role == "manager" %} in{% else %} out{% endif %}">
+      <div class="msghead"><b>{{ e.title }}</b>{% if e.internal %} <span class="chip warn">internal</span>{% endif %} <span class="muted small">{{ e.who }} · {{ e.when }}</span></div>
+      {% if e.done_at %}<div class="small">Done {{ e.done_at }} by {{ e.done_by }}</div>{% endif %}
+      {% if e.message %}<div class="msgtext">{{ e.message }}</div>{% endif %}
+      {% for c in e.changes %}<div class="small">{{ c.label }}: <s>{{ c.old }}</s> → <b>{{ c.new }}</b></div>{% endfor %}
+      {% for f in e.files %}<div class="small"><a href="{% url 'pa_request_file' r.reference f.id %}" download>{{ f.file_name }}</a> <span class="muted">({{ f.size_bytes|filesizeformat }})</span></div>{% endfor %}
+    </li>{% endfor %}</ol>
+  </section>
+  <section class="card block">
+    <h2>Notices and e-mails</h2>
+    <p class="muted small">“Queued” is not “delivered”: the 5-minute engine sends the e-mail later. “Sent” means the mail server accepted it.</p>
+    <ul class="list">{% for n in notices %}<li><div><b>{{ n.title }}</b> <span class="muted small">to {% if n.audience == "admin" %}the admin team{% else %}the manager{% endif %} · {{ n.when }}</span>
+      <div class="small">E-mail: <b>{{ n.words }}</b>{% if n.delivered %} {{ n.delivered }}{% endif %}{% if n.delivery_attempts %} · tries: {{ n.delivery_attempts }}{% endif %}{% if n.email_alert_id %} · <a href="{% url 'alert_detail' n.email_alert_id %}">A{{ n.email_alert_id }}</a>{% endif %} · in the app: {% if n.read %}read {{ n.read }}{% else %}not read{% endif %}</div>
+      {% if n.error %}<div class="small bad-text">{{ n.error }}</div>{% endif %}</div>
+      {% if n.can_retry %}<div class="actions"><form method="post" action="{% url 'pa_request_retry' r.reference n.id %}">{% csrf_token %}<button type="submit" class="btn">Try to queue again</button></form></div>{% endif %}</li>
+    {% empty %}<li class="muted">None.</li>{% endfor %}</ul>
+  </section>
+</div>
+</div>
+{% endblock %}

@@ -1,0 +1,13 @@
+{% extends "portal/pa_base.html" %}
+{% block title %}Request categories{% endblock %}
+{% block content %}
+<div class="pagehead"><h1>Request categories</h1><a class="btn primary" href="{% url 'pa_category_new' %}">New category</a></div>
+<p class="sub">What managers can ask for, and which fields they fill in. A category cannot be deleted; switch it off instead.</p>
+<div class="card block"><ul class="list">
+  {% for c in categories %}<li><div><a class="rowtitle" href="{% url 'pa_category' c.id %}"><b>{{ c.name }}</b></a>
+    {% if not c.enabled %}<span class="chip gray">off</span>{% endif %}{% if c.audience == "selected" %} <span class="chip info">selected logins only</span>{% endif %}
+    <div class="muted small">{{ c.fields|length }} field(s) · publisher {% if c.publisher_required %}needed{% else %}not needed{% endif %}{% if c.did_required %} · DID needed{% endif %} · files {{ c.attachment }} · {{ c.used }} request(s)</div>
+    {% if c.hidden %}<div class="small bad-text">Hidden from managers: its text contains a buyer or target name ({{ c.hidden }}).</div>{% endif %}</div></li>
+  {% empty %}<li class="muted">No category yet.</li>{% endfor %}
+</ul></div>
+{% endblock %}

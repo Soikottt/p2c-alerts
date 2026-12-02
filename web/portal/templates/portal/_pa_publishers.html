@@ -1,0 +1,4 @@
+<div class="picks">{% for p in publishers %}
+  <input type="hidden" name="shown" value="{{ p.id }}">
+  <label class="check"><input type="checkbox" name="publisher" value="{{ p.id }}"{% if p.on or p.assigned and use_assigned %} checked{% endif %}> <span>{{ p.name|default:"(no name)" }}{% if p.status != "active" %} <span class="muted small">({{ p.status }})</span>{% endif %}{% if p.hidden_name %} <span class="chip warn">name looks like a buyer: shown as “Publisher #{{ p.id }}”</span>{% endif %}</span></label>
+{% empty %}<p class="muted">No publisher yet.</p>{% endfor %}</div>

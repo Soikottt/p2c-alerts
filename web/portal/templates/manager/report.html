@@ -1,0 +1,38 @@
+{% extends "manager/base.html" %}
+{% block title %}{{ report.title }}{% endblock %}
+{% block content %}
+<div class="pagehead">
+  <h1>{{ report.title }}</h1>
+  {% if downloads %}<div class="actions wrap">{% for d in downloads %}<a class="btn" href="{{ d.url }}" download>{{ d.title }}</a>{% endfor %}</div>{% endif %}
+</div>
+{% if problem %}<p class="alertbox warn" role="alert">{{ problem }}</p>{% endif %}
+{% if controls %}{% include "manager/_controls.html" %}{% endif %}
+<dl class="card block reportfacts">
+  {% for label, value in facts %}<div><dt>{{ label }}</dt><dd>{{ value }}</dd></div>{% endfor %}
+</dl>
+{% if cards %}<div class="kpis reporttiles">
+  {% for c in cards %}{% if c.url %}<a class="kpi" href="{{ c.url }}">{% else %}<div class="kpi">{% endif %}<span class="kpi-value">{{ c.value }}</span><span class="kpi-label">{{ c.label }}</span>{% if c.url %}</a>{% else %}</div>{% endif %}{% endfor %}
+</div>{% endif %}
+{% for note in report.notes %}<p class="muted small">{{ note }}</p>{% endfor %}
+{% if chart %}<section class="card block">
+  <h2>Calls by day</h2>
+  <ul class="chartrows">{% for row in chart %}<li><span class="chartday">{{ row.day }}</span><progress class="usebar" max="100" value="{{ row.percent }}" aria-hidden="true"></progress><span class="chartn">{{ row.calls }}</span></li>{% endfor %}</ul>
+</section>{% endif %}
+{% for table in tables %}
+<section class="block">
+  {% if tables|length > 1 %}<h2>{{ table.title }}</h2>{% endif %}
+  <p class="muted small" role="status">{% if table.total %}Showing {{ table.first }}–{{ table.last }} of {{ table.total }}{% if table.cut %} (a download has all of them){% endif %}{% else %}{{ table.empty }}{% endif %}</p>
+  {% if table.rows %}
+  <div class="tablewrap gridstack" tabindex="0" aria-label="{{ table.title }}">
+    <table class="snug">
+      <thead><tr>{% for title in table.columns %}<th>{{ title }}</th>{% endfor %}</tr></thead>
+      <tbody>{% for row in table.rows %}
+        <tr>{% for c in row %}<td data-label="{{ c.label }}" class="{% if forloop.first %}main{% elif c.num %}num{% else %}pub{% endif %}">{% if c.url %}<a href="{{ c.url }}">{{ c.text }}</a>{% else %}{{ c.text }}{% endif %}</td>{% endfor %}</tr>
+      {% endfor %}</tbody>
+    </table>
+  </div>
+  {% endif %}
+  {% include "portal/_pager.html" with page=table.page previous_url=table.previous_url next_url=table.next_url %}
+</section>
+{% endfor %}
+{% endblock %}

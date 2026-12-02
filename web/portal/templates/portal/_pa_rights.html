@@ -1,0 +1,3 @@
+<div class="rights">{% for g in rights %}<fieldset><legend>{{ g.name }}</legend>
+  {% for r in g.items %}<label class="check"><input type="checkbox" name="right" value="{{ r.key }}"{% if r.on %} checked{% endif %}> <span>{{ r.label }}</span></label>{% endfor %}
+</fieldset>{% endfor %}</div>

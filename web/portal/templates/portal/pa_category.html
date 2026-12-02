@@ -1,0 +1,53 @@
+{% extends "portal/pa_base.html" %}
+{% block title %}{% if pk %}Category · {{ c.name }}{% else %}New category{% endif %}{% endblock %}
+{% block content %}
+<p class="crumb"><a href="{% url 'pa_categories' %}">&larr; Request categories</a></p>
+<h1>{% if pk %}Edit category{% else %}New category{% endif %}</h1>
+{% if problems %}<div class="alertbox bad" role="alert">Nothing was saved.<ul>{% for p in problems %}<li>{{ p }}</li>{% endfor %}</ul></div>{% endif %}
+<form method="post" action="{% if pk %}{% url 'pa_category' pk %}{% else %}{% url 'pa_category_new' %}{% endif %}">
+  {% csrf_token %}
+  <input type="hidden" name="version" value="{{ c.version }}">
+  <input type="hidden" name="rows" value="{{ rows|length }}">
+  <div class="card block widecard">
+    <label for="name">Name</label><input id="name" name="name" type="text" maxlength="80" value="{{ c.name }}" required>
+    <label for="description">Description (managers see it)</label><textarea id="description" name="description" rows="2" maxlength="500">
+{{ c.description }}</textarea>
+    <div class="grid3">
+      <div><label for="attachment">Attached files</label><select id="attachment" name="attachment"><option value="none"{% if c.attachment == "none" %} selected{% endif %}>Not possible</option><option value="optional"{% if c.attachment == "optional" %} selected{% endif %}>If the manager wants</option><option value="required"{% if c.attachment == "required" %} selected{% endif %}>Needed</option></select></div>
+      <div><label for="audience">Who can use it</label><select id="audience" name="audience"><option value="all"{% if c.audience == "all" %} selected{% endif %}>All managers who may send requests</option><option value="selected"{% if c.audience == "selected" %} selected{% endif %}>Only the logins ticked below</option></select></div>
+      <div><label for="sort_order">Order in lists</label><input id="sort_order" name="sort_order" type="number" min="0" max="100000" value="{{ c.sort_order }}"></div>
+    </div>
+    <div class="checks">
+      <label class="check"><input type="checkbox" name="enabled" value="1"{% if c.enabled %} checked{% endif %}> Switched on</label>
+      <label class="check"><input type="checkbox" name="publisher_required" value="1"{% if c.publisher_required %} checked{% endif %}> A publisher is needed</label>
+      <label class="check"><input type="checkbox" name="did_required" value="1"{% if c.did_required %} checked{% endif %}> A DID is needed</label>
+    </div>
+    {% if accounts %}<fieldset><legend>Selected logins (used only with “Only the logins ticked below”)</legend><div class="checks">{% for a in accounts %}<label class="check"><input type="checkbox" name="account" value="{{ a.id }}"{% if a.on %} checked{% endif %}> {{ a.name }}</label>{% endfor %}</div></fieldset>{% endif %}
+  </div>
+  <div class="card block widecard">
+    <h2>Fields</h2>
+    <p class="muted small">At most {{ max_fields }}. A note is always asked, so you do not need a field for it. Rows without a label are ignored. Save to get more empty rows. Old requests keep the fields they were sent with.</p>
+    {% for f in rows %}<details class="fieldrow"{% if not f.existing and f.label or problems and f.label %} open{% endif %}>
+      <summary>{% if f.label %}{{ f.label }}{% else %}Empty field {{ forloop.counter }}{% endif %}</summary>
+      {% if f.existing %}<input type="hidden" name="existing_{{ forloop.counter0 }}" value="1">{% endif %}
+      <div class="grid3">
+        <div><label for="label_{{ forloop.counter0 }}">Label</label><input id="label_{{ forloop.counter0 }}" name="label_{{ forloop.counter0 }}" type="text" maxlength="120" value="{{ f.label }}"></div>
+        <div><label for="type_{{ forloop.counter0 }}">Type</label><select id="type_{{ forloop.counter0 }}" name="type_{{ forloop.counter0 }}">{% for value, text in types %}<option value="{{ value }}"{% if value == f.type %} selected{% endif %}>{{ text }}</option>{% endfor %}</select></div>
+        <div><label for="order_{{ forloop.counter0 }}">Order</label><input id="order_{{ forloop.counter0 }}" name="order_{{ forloop.counter0 }}" type="number" min="0" max="100000" value="{{ f.order }}"></div>
+      </div>
+      <label for="help_{{ forloop.counter0 }}">Help text</label><input id="help_{{ forloop.counter0 }}" name="help_{{ forloop.counter0 }}" type="text" maxlength="300" value="{{ f.help }}">
+      <label for="options_{{ forloop.counter0 }}">Choices, one per line (only for “Choice from a list”)</label><textarea id="options_{{ forloop.counter0 }}" name="options_{{ forloop.counter0 }}" rows="3">
+{{ f.options }}</textarea>
+      <div class="grid3">
+        <div><label for="min_{{ forloop.counter0 }}">Smallest (numbers)</label><input id="min_{{ forloop.counter0 }}" name="min_{{ forloop.counter0 }}" type="text" maxlength="20" value="{{ f.min }}"></div>
+        <div><label for="max_{{ forloop.counter0 }}">Largest (numbers)</label><input id="max_{{ forloop.counter0 }}" name="max_{{ forloop.counter0 }}" type="text" maxlength="20" value="{{ f.max }}"></div>
+        <div><label for="maxlen_{{ forloop.counter0 }}">Longest text (characters)</label><input id="maxlen_{{ forloop.counter0 }}" name="max_length_{{ forloop.counter0 }}" type="text" maxlength="5" value="{{ f.max_length }}"></div>
+      </div>
+      <label for="key_{{ forloop.counter0 }}">Short name (leave empty to make it automatically)</label><input id="key_{{ forloop.counter0 }}" name="key_{{ forloop.counter0 }}" type="text" maxlength="40" value="{{ f.key }}">
+      <div class="checks"><label class="check"><input type="checkbox" name="required_{{ forloop.counter0 }}" value="1"{% if f.required %} checked{% endif %}> Needed</label>
+      {% if f.existing %}<label class="check"><input type="checkbox" name="remove_{{ forloop.counter0 }}" value="1"> Remove this field</label>{% endif %}</div>
+    </details>{% endfor %}
+  </div>
+  <p><button type="submit" class="btn primary">Save category</button></p>
+</form>
+{% endblock %}

@@ -1,0 +1,15 @@
+{% extends "manager/base.html" %}
+{% block title %}Notifications{% endblock %}
+{% block content %}
+<div class="pagehead">
+  <h1>Notifications</h1>
+  {% if unread %}<form method="post" action="{% url 'manager:notifications' %}">{% csrf_token %}<button type="submit" class="btn">Mark all as read</button></form>{% endif %}
+</div>
+<div class="card block">
+  <ul class="list">
+    {% for n in rows %}<li><div><a class="rowtitle" href="{{ n.url }}"><b>{{ n.title }}</b></a>{% if n.new %} <span class="chip info">new</span>{% endif %}<div class="muted small">{{ n.message }} · {{ n.when }}</div></div></li>
+    {% empty %}<li class="muted">No notification yet.</li>{% endfor %}
+  </ul>
+</div>
+{% include "portal/_pager.html" with page=page previous_url=previous_url next_url=next_url %}
+{% endblock %}

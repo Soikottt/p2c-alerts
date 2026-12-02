@@ -1,0 +1,25 @@
+{% extends "portal/pa_base.html" %}
+{% block title %}New login · {{ person.name }}{% endblock %}
+{% block content %}
+<p class="crumb"><a href="{% url 'pa_managers' %}">&larr; Manager logins</a></p>
+<h1>New login for {{ person.name }}</h1>
+{% if not person.active %}<p class="alertbox warn">This affiliate manager is inactive. The login will not work until the manager is active again.</p>{% endif %}
+<form method="post" action="{% url 'pa_manager_new' %}">
+  {% csrf_token %}
+  <input type="hidden" name="manager" value="{{ person.id }}">
+  <div class="card block narrowcard">
+    <label for="email">Sign-in e-mail</label>
+    <input id="email" name="email" type="email" value="{{ email }}" maxlength="254" required>
+    <p class="muted small">Request e-mails for this manager go to this address.</p>
+  </div>
+  <fieldset class="card block"><legend><b>Publishers this manager can see</b></legend>
+    <p class="muted small">This is the same list as “Affiliate managers on CC”: a ticked publisher also copies this manager on its alert e-mails.</p>
+    {% include "portal/_pa_publishers.html" %}
+  </fieldset>
+  <fieldset class="card block"><legend><b>Permissions</b></legend>
+    <p class="muted small">Untick what this manager must not see or do.</p>
+    {% include "portal/_pa_rights.html" %}
+  </fieldset>
+  <p><button type="submit" class="btn primary">Create login</button></p>
+</form>
+{% endblock %}

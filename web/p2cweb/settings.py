@@ -61,6 +61,7 @@ MIDDLEWARE = [
     "whitenoise.middleware.WhiteNoiseMiddleware",
     "django.contrib.sessions.middleware.SessionMiddleware",
     "django.middleware.common.CommonMiddleware",
+    "portal.middleware.PortalUploadLimitMiddleware",
     "django.middleware.csrf.CsrfViewMiddleware",
     "django.contrib.messages.middleware.MessageMiddleware",
     "django.middleware.clickjacking.XFrameOptionsMiddleware",
@@ -94,6 +95,16 @@ SESSION_COOKIE_AGE = 60 * 60 * 24 * 7          # log in again after 7 days
 SESSION_COOKIE_HTTPONLY = True
 SESSION_COOKIE_SAMESITE = "Lax"
 SESSION_COOKIE_SECURE = not LOCAL
+# Affiliate manager portal: a manager is signed out this long after signing in, and after this long without a click
+def _whole(name, default, low, high):
+    try:
+        return min(max(int(env(name, default)), low), high)
+    except ValueError:
+        return int(default)
+
+
+MANAGER_SESSION_SECONDS = _whole("MANAGER_SESSION_HOURS", "12", 1, 168) * 3600
+MANAGER_IDLE_SECONDS = _whole("MANAGER_IDLE_MINUTES", "120", 5, 1440) * 60
 # "Saved" messages are kept in a cookie too
 MESSAGE_STORAGE = "django.contrib.messages.storage.cookie.CookieStorage"
 CSRF_COOKIE_SECURE = not LOCAL

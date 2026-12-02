@@ -1,0 +1,35 @@
+{% load static %}<!doctype html>
+<html lang="en">
+<head>
+{% include "portal/head.html" %}
+<link rel="stylesheet" href="{% static 'portal/manager.css' %}">
+<title>{% block title %}Manager portal{% endblock %} · P2C Manager Portal</title>
+<script src="{% static 'portal/app.js' %}" defer></script>
+</head>
+<body data-user="{{ manager.email }}">
+<a class="skip" href="#content">Skip to content</a>
+<div class="app">
+  <header class="mobilebar">
+    <span class="brand">P2C Manager Portal</span>
+    <button type="button" class="btn" data-menu aria-expanded="false" aria-controls="sidebar">Menu{% if unread %} ({{ unread }}){% endif %}</button>
+  </header>
+  <nav class="sidebar" id="sidebar" aria-label="Main">
+    <a class="brand" href="{% url 'manager:home' %}">P2C Manager Portal</a>
+    {% for item in menu %}
+      <a class="navlink{% if item.key == active %} on{% endif %}" href="{{ item.url }}"{% if item.key == active %} aria-current="page"{% endif %}>{{ item.title }}{% if item.key == 'notifications' and unread %} <span class="chip info">{{ unread }}<span class="sr"> new</span></span>{% endif %}</a>
+    {% endfor %}
+    <div class="account">
+      <div class="who">Signed in as <b>{{ manager.name }}</b></div>
+      <form method="post" action="{% url 'manager:logout' %}">
+        {% csrf_token %}
+        <button type="submit" class="btn">Sign out</button>
+      </form>
+    </div>
+  </nav>
+  <main id="content">
+    {% include "portal/_messages.html" %}
+    {% block content %}{% endblock %}
+  </main>
+</div>
+</body>
+</html>

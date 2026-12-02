@@ -1,0 +1,20 @@
+{% extends "portal/pa_base.html" %}
+{% block title %}Buyer name check{% endblock %}
+{% block content %}
+<p class="crumb"><a href="{% url 'pa_managers' %}">&larr; Manager logins</a></p>
+<h1>Buyer name check</h1>
+<p class="sub">This page only reads. It changes nothing. {{ terms }} buyer and target words are known.</p>
+<section class="card block">
+  <h2>Alert e-mails that can show buyer names to affiliate managers</h2>
+  <p class="muted small">The manager portal never shows them. These older alert e-mails (and their answer page) are outside the portal and work as before. To stop it, edit the e-mail template, untick the manager copy on the Emails page, or untick “Gets ALL alerts”.</p>
+  <ul class="list">{% for m in mails %}<li><div><b>{{ m.label }}</b><div class="muted small">Contains {{ m.what }}. Reaches: {{ m.ways|join:"; " }}</div></div></li>
+  {% empty %}<li class="muted">None found.</li>{% endfor %}</ul>
+</section>
+<section class="card block">
+  <h2>Publisher names that look like a buyer or target</h2>
+  <p class="muted small">Managers see these publishers as “Publisher #number”.</p>
+  <ul class="list">{% for p in publishers %}<li><div><a class="rowtitle" href="{% url 'publisher_detail' p.id %}">{{ p.name }}</a><div class="muted small">matches: {{ p.found }}</div></div></li>
+  {% empty %}<li class="muted">None.</li>{% endfor %}</ul>
+</section>
+{% if legacy %}<p class="alertbox warn">{{ legacy }} publisher(s) still use the old single-manager field. The portal reads only “Affiliate managers on CC”. Run <code>python setup_db.py</code> once, or assign them again.</p>{% endif %}
+{% endblock %}

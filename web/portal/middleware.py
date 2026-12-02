@@ -9,6 +9,7 @@ from django.utils.cache import add_never_cache_headers
 from sqlalchemy.exc import SQLAlchemyError
 
 from . import actor, session
+from .managerportal import gate
 
 log = logging.getLogger("portal")
 
@@ -23,6 +24,32 @@ EDITOR_CSP = CSP.replace("style-src 'self' ", "style-src 'self' 'unsafe-inline' 
 # For an e-mail preview: a closed box. No scripts, no forms, nothing loaded from anywhere.
 PREVIEW_CSP = ("default-src 'none'; style-src 'unsafe-inline'; img-src data:; base-uri 'none'; form-action 'none'; "
                "frame-ancestors 'none'; sandbox allow-popups")
+
+
+PORTAL = "/manager/"                  # the affiliate manager portal
+PORTAL_BODY_LIMIT = 7 * 1024 * 1024   # three attachments of 2 MB and the form
+
+
+class PortalUploadLimitMiddleware:
+    """Refuses very large uploads to the manager portal before anything reads them."""
+
+    def __init__(self, get_response):
+        self.get_response = get_response
+
+    def __call__(self, request):
+        if request.path_info.startswith(PORTAL):
+            try:
+                size = int(request.META.get("CONTENT_LENGTH") or 0)
+            except ValueError:
+                size = PORTAL_BODY_LIMIT + 1
+            if size > PORTAL_BODY_LIMIT:
+                response = HttpResponse(render_to_string("manager/message.html", {
+                    "title": "Too large", "message": "The files are too large. Attach at most 3 files of 2 MB each. "
+                    "Go back and try again.", "link": ("/manager/", "Go to the portal start page")}), status=413)
+                response.headers["Content-Security-Policy"] = CSP      # this answer skips the middleware below
+                add_never_cache_headers(response)
+                return response
+        return self.get_response(request)
 
 
 class SecurityHeadersMiddleware:
@@ -43,7 +70,8 @@ def database_problem(request, error):
     log.error("Database problem on %s: %s", request.path.replace("\n", " "), type(error).__name__)
     again = request.method in ("GET", "HEAD") or (request.path == "/" and request.GET.get("a"))
     retry = request.get_full_path() if again else request.path
-    return HttpResponse(render_to_string("portal/db_error.html", {"retry": retry}), status=503)
+    template = "manager/db_error.html" if request.path_info.startswith(PORTAL) else "portal/db_error.html"
+    return HttpResponse(render_to_string(template, {"retry": retry}), status=503)
 
 
 class DatabaseErrorMiddleware:
@@ -72,7 +100,13 @@ class LoginRequiredMiddleware:
             actor.reset_actor(token)
 
     def process_view(self, request, view_func, view_args, view_kwargs):
-        name = request.resolver_match.url_name if request.resolver_match else None
+        match = request.resolver_match
+        if match and match.namespace == "manager":       # managers have their own login and rules
+            try:
+                return gate.check(request, view_func)
+            except (DatabaseError, SQLAlchemyError) as e:
+                return database_problem(request, e)
+        name = match.url_name if match else None
         if name == "healthz":
             return None
         try:

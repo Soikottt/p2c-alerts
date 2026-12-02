@@ -1,0 +1,29 @@
+{% extends "manager/base.html" %}
+{% block title %}My account{% endblock %}
+{% block content %}
+<h1>My account</h1>
+<div class="card block narrowcard">
+  <dl class="facts">
+    <div><dt>Name</dt><dd>{{ manager.name }}</dd></div>
+    <div><dt>Sign-in e-mail</dt><dd>{{ manager.email }}</dd></div>
+    <div><dt>Last sign-in</dt><dd>{{ last_login }}</dd></div>
+    <div><dt>Time zone shown</dt><dd>{{ zone }}</dd></div>
+    <div><dt>Your publishers</dt><dd>{% for p in manager.publishers %}{{ p.name }}{% if not forloop.last %}, {% endif %}{% empty %}None yet{% endfor %}</dd></div>
+    {% for group, names in rights %}<div><dt>{{ group }}</dt><dd>{{ names|join:", " }}</dd></div>{% endfor %}
+  </dl>
+</div>
+<div class="card block narrowcard">
+  <h2>Change my password</h2>
+  {% if error %}<p class="alertbox bad" role="alert">{{ error }}</p>{% endif %}
+  <form method="post" action="{% url 'manager:account' %}">
+    {% csrf_token %}
+    <label for="current">Current password</label>
+    <input id="current" name="current" type="password" maxlength="128" autocomplete="current-password" required>
+    <label for="password">New password (at least {{ minimum }} characters)</label>
+    <input id="password" name="password" type="password" maxlength="128" minlength="{{ minimum }}" autocomplete="new-password" required>
+    <label for="again">The new password again</label>
+    <input id="again" name="again" type="password" maxlength="128" autocomplete="new-password" required>
+    <p><button type="submit" class="btn primary">Change password</button></p>
+  </form>
+</div>
+{% endblock %}

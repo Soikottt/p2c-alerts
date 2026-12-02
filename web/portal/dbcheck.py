@@ -54,7 +54,8 @@ def check():
             row["state"] = "problem"
         results.append(row)
     known = {r["table"] for r in results}
-    return results, sorted(set(real) - known)
+    # the affiliate portal's tables (sql/stage10_apply.sql) are not Django models; they are listed on their own pages
+    return results, sorted(t for t in set(real) - known if not t.startswith("manager_"))
 
 
 def is_healthy(results):

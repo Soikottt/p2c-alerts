@@ -1,11 +1,15 @@
+import ipaddress
 import logging
 import os
 
-from django.http import HttpResponse, HttpResponseNotAllowed, HttpResponseRedirect
+from django.http import (HttpResponse, HttpResponseNotAllowed, HttpResponseNotFound, HttpResponseRedirect,
+                         HttpResponseServerError)
 from django.shortcuts import redirect, render
+from django.template.loader import render_to_string
 from django.urls import reverse
 from django.utils.http import url_has_allowed_host_and_scheme
 from django.views.decorators.csrf import csrf_protect
+from django.views import defaults
 from django.views.decorators.debug import sensitive_post_parameters
 from django.views.decorators.http import require_http_methods, require_POST, require_safe
 
@@ -19,7 +23,12 @@ log = logging.getLogger("portal")
 
 
 def _address(request):
-    forwarded = request.META.get("HTTP_X_FORWARDED_FOR", "").split(",")[0].strip()
+    # The LAST entry is the one the hosting proxy added itself; the first entries can be typed by the visitor.
+    forwarded = request.META.get("HTTP_X_FORWARDED_FOR", "").split(",")[-1].strip()
+    try:
+        forwarded = str(ipaddress.ip_address(forwarded))
+    except ValueError:
+        forwarded = ""
     return (forwarded or request.META.get("REMOTE_ADDR", ""))[:64]
 
 
@@ -125,7 +134,25 @@ def status(request):
         "healthy": dbcheck.is_healthy(results), "secrets": secrets})
 
 
+def not_found(request, exception):
+    if request.path_info.startswith("/manager/"):
+        return HttpResponseNotFound(render_to_string("manager/404.html"))
+    return defaults.page_not_found(request, exception)
+
+
+def server_error(request):
+    if request.path_info.startswith("/manager/"):
+        return HttpResponseServerError(render_to_string("manager/500.html"))
+    return defaults.server_error(request)
+
+
 def csrf_failure(request, reason=""):
+    if request.path_info.startswith("/manager/"):
+        return render(request, "manager/message.html", {
+            "title": "Please try again",
+            "message": "This page was open for too long, or the browser blocked a cookie. Open the page again and retry. "
+                       "Nothing was saved.",
+            "link": (reverse("manager:home"), "Go to the portal start page")}, status=403)
     context = {"title": "Please try again",
                "message": "This page was open for too long, or the browser blocked a cookie. Open the page again and retry."}
     if request.path == reverse("home") and request.GET.get("a"):      # the answer page of an e-mail link

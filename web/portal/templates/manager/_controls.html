@@ -1,0 +1,24 @@
+<form method="get" action="{{ request.path }}" class="card block filterbar">
+  <div class="grid3">
+    <div><label for="publisher">Publisher</label>
+      <select id="publisher" name="publisher"><option value="">All your publishers</option>{% for p in controls.publishers %}<option value="{{ p.id }}"{% if p.id == controls.publisher %} selected{% endif %}>{{ p.name }}</option>{% endfor %}</select></div>
+    {% if controls.periods %}
+    <div><label for="period">Period</label>
+      <select id="period" name="period">{% for name in controls.periods %}<option{% if name == controls.period %} selected{% endif %}>{{ name }}</option>{% endfor %}</select></div>
+    <div><label for="first">From (custom range)</label><input id="first" name="first" type="date" value="{{ controls.first }}"></div>
+    <div><label for="last">To (custom range)</label><input id="last" name="last" type="date" value="{{ controls.last }}"></div>
+    {% endif %}
+    {% if controls.statuses %}
+    <div><label for="status">Status</label>
+      <select id="status" name="status"><option value="">All</option>{% for value, text in controls.statuses %}<option value="{{ value }}"{% if value == controls.status %} selected{% endif %}>{{ text }}</option>{% endfor %}</select></div>
+    {% endif %}
+    {% if controls.kinds %}
+    <div><label for="type">Alert type</label>
+      <select id="type" name="type"><option value="">All</option>{% for value, text in controls.kinds %}<option value="{{ value }}"{% if value == controls.kind %} selected{% endif %}>{{ text }}</option>{% endfor %}</select></div>
+    {% endif %}
+    {% if controls.has_number %}
+    <div><label for="number">DID number contains</label><input id="number" name="number" type="search" maxlength="30" value="{{ controls.number }}"></div>
+    {% endif %}
+  </div>
+  <p><button type="submit" class="btn primary">Show</button></p>
+</form>

@@ -18,7 +18,7 @@
     {% for group in nav_groups %}
       <div class="grp">{{ group.name }}</div>
       {% for item in group.items %}
-        <a class="navlink{% if item.key == active %} on{% endif %}" href="{% url item.key %}"{% if item.key == active %} aria-current="page"{% endif %}>{{ item.title }}</a>
+        <a class="navlink{% if item.key == active %} on{% endif %}" href="{% url item.key %}"{% if item.key == active %} aria-current="page"{% endif %}>{{ item.title }}{% if item.badge %} <span class="chip info">{{ item.badge }}<span class="sr"> new</span></span>{% endif %}</a>
       {% endfor %}
     {% endfor %}
     <div class="account">

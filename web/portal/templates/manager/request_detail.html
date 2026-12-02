@@ -1,0 +1,56 @@
+{% extends "manager/base.html" %}
+{% block title %}{{ reference }}{% endblock %}
+{% block content %}
+<p class="crumb"><a href="{% url 'manager:requests' %}">&larr; My requests</a></p>
+<div class="pagehead"><h1>{{ reference }}</h1><span class="chip {{ colour }}">{{ status }}</span></div>
+{% if problem %}<p class="alertbox bad" role="alert">{{ problem }}</p>{% endif %}
+{% if state == "approved" %}<p class="alertbox warn">Approved means the admin team agrees. The change is not done until the status says “Completed”.</p>{% endif %}
+<div class="columns">
+  <div>
+    <section class="card block">
+      <h2>Your request</h2>
+      <dl class="facts">
+        <div><dt>Category</dt><dd>{{ category }}</dd></div>
+        <div><dt>Publisher</dt><dd>{{ publisher }}</dd></div>
+        <div><dt>DID</dt><dd>{{ did }}</dd></div>
+        {% for a in answers %}<div><dt>{{ a.label }}</dt><dd class="pre">{{ a.sent }}{% if a.now %}<div class="changed">Changed to: <b>{{ a.now }}</b></div>{% endif %}</dd></div>{% endfor %}
+        <div><dt>Your note</dt><dd class="pre">{{ note }}</dd></div>
+        {% if action %}<div><dt>Action to be taken</dt><dd class="pre">{{ action }}</dd></div>{% endif %}
+        <div><dt>Sent</dt><dd>{{ created }}</dd></div>
+        <div><dt>Last change</dt><dd>{{ updated }}</dd></div>
+        {% if completed %}<div><dt>Completed</dt><dd>{{ completed }}</dd></div>{% endif %}
+        <div><dt>Page generated</dt><dd>{{ generated }} ({{ zone }})</dd></div>
+      </dl>
+    </section>
+  </div>
+  <div>
+    {% if can_reply %}
+    <section class="card block">
+      <h2>The admin team asked for more information</h2>
+      <form method="post" action="{% url 'manager:request_detail' reference %}" enctype="multipart/form-data">
+        {% csrf_token %}
+        <input type="hidden" name="version" value="{{ version }}">
+        <label for="message">Your answer</label>
+        <textarea id="message" name="message" rows="4" maxlength="4000" required>
+{{ typed }}</textarea>
+        {% if can_attach %}<label for="files">Files (if you want)</label>
+        <input id="files" name="files" type="file" multiple accept=".png,.jpg,.jpeg,.pdf,.txt,.csv,.xlsx,.docx">
+        <p class="muted small">At most {{ max_files }} files, 2 MB each: {{ files_words }}.</p>{% endif %}
+        <p><button type="submit" class="btn primary">Send answer</button></p>
+      </form>
+    </section>
+    {% endif %}
+    <section class="card block">
+      <h2>History</h2>
+      <ol class="timeline">
+        {% for e in timeline %}<li class="msg{% if e.own %} out{% else %} in{% endif %}">
+          <div class="msghead"><b>{{ e.title }}</b> <span class="muted small">{{ e.who }} · {{ e.when }}</span></div>
+          {% if e.message %}<div class="msgtext">{{ e.message }}</div>{% endif %}
+          {% for c in e.changes %}<div class="small">{{ c.label }}: <s>{{ c.old }}</s> → <b>{{ c.new }}</b></div>{% endfor %}
+          {% for f in e.files %}<div class="small"><a href="{{ f.url }}" download>{{ f.name }}</a> <span class="muted">({{ f.size }})</span></div>{% endfor %}
+        </li>{% endfor %}
+      </ol>
+    </section>
+  </div>
+</div>
+{% endblock %}

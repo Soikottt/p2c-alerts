@@ -1,0 +1,30 @@
+{% extends "portal/pa_base.html" %}
+{% block title %}Manager logins{% endblock %}
+{% block content %}
+<h1>Manager logins</h1>
+<p class="sub">Affiliate managers sign in here with e-mail and password: <code>{{ login_url }}</code></p>
+<p><a href="{% url 'pa_exposure' %}">Buyer name check</a> · <a href="{% url 'pa_settings' %}">Portal settings</a></p>
+<h2>Logins</h2>
+{% if accounts %}
+<div class="tablewrap gridstack" tabindex="0" aria-label="Logins"><table class="snug">
+  <thead><tr><th>Manager</th><th>Sign-in e-mail</th><th>State</th><th>Publishers</th><th>Requests</th><th>Last sign-in</th></tr></thead>
+  <tbody>{% for a in accounts %}<tr>
+    <td data-label="Manager" class="main"><a href="{% url 'pa_manager' a.id %}">{{ a.name }}</a></td>
+    <td data-label="Sign-in e-mail" class="pub">{{ a.email }}</td>
+    <td data-label="State" class="pub">{% if not a.linked %}<span class="chip bad">manager deleted</span>{% elif not a.active %}<span class="chip gray">switched off</span>{% elif not a.manager_active %}<span class="chip warn">manager inactive</span>{% elif not a.has_password %}<span class="chip warn">no password yet</span>{% else %}<span class="chip ok">on</span>{% endif %}</td>
+    <td data-label="Publishers" class="num">{{ a.publishers }}</td>
+    <td data-label="Requests" class="num">{{ a.requests }}</td>
+    <td data-label="Last sign-in" class="num">{{ a.last }}</td>
+  </tr>{% endfor %}</tbody>
+</table></div>
+{% else %}<p class="muted">No login yet.</p>{% endif %}
+<h2>Affiliate managers without a login</h2>
+<div class="card block">
+  <ul class="list">
+    {% for m in others %}<li><div><b>{{ m.name }}</b>{% if not m.active %} <span class="chip gray">inactive</span>{% endif %}<div class="muted small">{{ m.email }} · {{ m.publishers }} publisher(s)</div></div>
+      <div class="actions"><a class="btn" href="{% url 'pa_manager_new' %}?manager={{ m.id }}">Create login</a></div></li>
+    {% empty %}<li class="muted">Every affiliate manager has a login. Add new managers on the <a href="{% url 'emails' %}#managers">Emails</a> page.</li>{% endfor %}
+  </ul>
+</div>
+<p class="muted small">New affiliate managers are added on the <a href="{% url 'emails' %}#managers">Emails</a> page, as before.</p>
+{% endblock %}

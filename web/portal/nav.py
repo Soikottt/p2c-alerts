@@ -42,11 +42,18 @@ ADMIN_ONLY = {"settings", "users"}
 STATUS_PAGE = ("status", "Admin", "System check", "status/")
 
 
+# The admin's pages of the affiliate manager portal (admin role only)
+PORTAL_GROUP = "Affiliate portal"
+PORTAL_PAGES = (("pa_managers", "Manager logins"), ("pa_requests", "Manager requests"),
+                ("pa_categories", "Request categories"), ("pa_settings", "Portal settings"))
+
+
 def groups(is_admin):
     out = []
     items = [(p.key, p.group, p.title) for p in PAGES if is_admin or p.key not in ADMIN_ONLY]
     if is_admin:
         items.append(STATUS_PAGE[:3])
+        items += [(key, PORTAL_GROUP, title) for key, title in PORTAL_PAGES]
     for key, group, title in items:
         if not out or out[-1]["name"] != group:
             out.append({"name": group, "items": []})

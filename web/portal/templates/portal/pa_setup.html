@@ -1,0 +1,16 @@
+{% extends "portal/pa_base.html" %}
+{% block title %}Affiliate portal: set up{% endblock %}
+{% block content %}
+<h1>Affiliate portal: not set up yet</h1>
+<div class="card block widecard">
+  <p>The portal needs some new tables in your database. The web app never creates or changes tables by itself.</p>
+  <ol>
+    <li>Read the file <code>web/STAGE10_MIGRATION.md</code>.</li>
+    <li>Make a backup (or a Neon branch).</li>
+    <li>In the Neon SQL Editor run <code>web/sql/stage10_preflight.sql</code>. Every row must say OK.</li>
+    <li>Run <code>web/sql/stage10_apply.sql</code>, then <code>web/sql/stage10_verify.sql</code>.</li>
+    <li>Open this page again.</li>
+  </ol>
+  <p class="muted">All other pages of this app work as before.</p>
+</div>
+{% endblock %}

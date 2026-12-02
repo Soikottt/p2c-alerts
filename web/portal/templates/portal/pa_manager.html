@@ -1,0 +1,71 @@
+{% extends "portal/pa_base.html" %}
+{% block title %}Login · {{ account.name }}{% endblock %}
+{% block content %}
+<p class="crumb"><a href="{% url 'pa_managers' %}">&larr; Manager logins</a></p>
+<h1>{{ account.name }}</h1>
+{% if not account.linked %}<p class="alertbox bad">The affiliate manager of this login was deleted. This login cannot sign in. Its history stays.</p>
+{% elif not account.manager_active %}<p class="alertbox warn">The affiliate manager is inactive (Emails page), so this login cannot sign in.</p>{% endif %}
+{% if person.all_alerts %}<p class="alertbox warn">“Gets ALL alerts” is ticked for this manager. Alert e-mails (not the portal) can contain buyer names. See <a href="{% url 'pa_exposure' %}">Buyer name check</a>.</p>{% endif %}
+{% if new_link %}
+<div class="card block">
+  <h2>Password link (shown only now)</h2>
+  <p>Copy it and send it to the manager in a safe way. It works <b>once</b>, for {{ link_hours }} hours.</p>
+  <code class="secret">{{ new_link }}</code>
+</div>
+{% endif %}
+<div class="columns">
+<div>
+  <div class="card block">
+    <dl class="facts">
+      <div><dt>State</dt><dd>{% if account.active %}<span class="chip ok">switched on</span>{% else %}<span class="chip gray">switched off</span>{% endif %} {% if not account.has_password %}<span class="chip warn">no password yet</span>{% endif %}</dd></div>
+      <div><dt>Last sign-in</dt><dd>{{ last_login }}</dd></div>
+      <div><dt>Password changed</dt><dd>{{ password_changed }}</dd></div>
+      <div><dt>Created</dt><dd>{{ created }} by {{ created_by }}</dd></div>
+      <div><dt>Sign-in page</dt><dd><code>{{ login_url }}</code></dd></div>
+      {% if link_open and not new_link %}<div><dt>Password link</dt><dd>An unused link is open until {{ link_until }}.</dd></div>{% endif %}
+    </dl>
+    <form method="post" action="{% url 'pa_manager_email' account.id %}">
+      {% csrf_token %}
+      <label for="email">Sign-in e-mail</label>
+      <input id="email" name="email" type="email" value="{{ account.email }}" maxlength="254" required>
+      <p><button type="submit" class="btn">Save e-mail</button></p>
+    </form>
+    <div class="actions wrap">
+      <form method="post" action="{% url 'pa_manager_link' account.id %}">{% csrf_token %}<button type="submit" class="btn primary">{% if account.has_password %}Reset password: new link{% else %}Make password link{% endif %}</button></form>
+      {% if account.has_password %}<form method="post" action="{% url 'pa_manager_unpassword' account.id %}" data-confirm="Stop the current password now and sign this manager out everywhere?">{% csrf_token %}<button type="submit" class="btn">Remove password now</button></form>{% endif %}
+      <form method="post" action="{% url 'pa_manager_active' account.id %}"{% if account.active %} data-confirm="Switch this login off? The manager is signed out at once."{% endif %}>{% csrf_token %}<input type="hidden" name="active" value="{% if account.active %}0{% else %}1{% endif %}"><button type="submit" class="btn{% if account.active %} danger{% endif %}">{% if account.active %}Switch login off{% else %}Switch login on{% endif %}</button></form>
+    </div>
+  </div>
+  <form method="post" action="{% url 'pa_manager_publishers' account.id %}" class="card block">
+    {% csrf_token %}
+    <h2>Publishers this manager can see</h2>
+    <p class="muted small">Same list as “Affiliate managers on CC”: it also decides who is copied on a publisher's alert e-mails. Changes work at once.</p>
+    {% include "portal/_pa_publishers.html" with use_assigned=True %}
+    <p><button type="submit" class="btn primary"{% if not account.linked %} disabled{% endif %}>Save publishers</button></p>
+  </form>
+</div>
+<div>
+  <form method="post" action="{% url 'pa_manager_permissions' account.id %}" class="card block">
+    {% csrf_token %}
+    <h2>Permissions</h2>
+    {% include "portal/_pa_rights.html" %}
+    <p><button type="submit" class="btn primary">Save permissions</button></p>
+  </form>
+  <div class="card block">
+    <h2>Requests ({{ requests_total }})</h2>
+    <ul class="list">{% for r in requests %}<li><div><a class="rowtitle" href="{% url 'pa_request' r.reference %}"><b>{{ r.reference }}</b> {{ r.category_name }}</a><div class="muted small">{{ r.created }}</div></div><span class="chip {{ r.colour }}">{{ r.state }}</span></li>
+    {% empty %}<li class="muted">None yet.</li>{% endfor %}</ul>
+    {% if requests_total > 20 %}<p><a href="{% url 'pa_requests' %}?tab=all&amp;manager={{ account.id }}">All requests of this manager</a></p>{% endif %}
+  </div>
+</div>
+</div>
+<h2>Activity (newest 100)</h2>
+{% if activity %}<div class="tablewrap gridstack" tabindex="0" aria-label="Activity"><table class="snug">
+  <thead><tr><th>When</th><th>Who</th><th>What</th><th>Target</th><th>Before</th><th>After</th><th>Detail</th><th>Address</th></tr></thead>
+  <tbody>{% for a in activity %}<tr>
+    <td data-label="When" class="main">{{ a.when }}</td><td data-label="Who" class="pub">{{ a.actor_name }}</td><td data-label="What" class="pub">{{ a.action }}</td>
+    <td data-label="Target" class="pub">{{ a.target|default:"-" }}</td><td data-label="Before" class="pub">{{ a.old_value|default:"-" }}</td>
+    <td data-label="After" class="pub">{{ a.new_value|default:"-" }}</td><td data-label="Detail" class="pub">{{ a.detail|default:"-" }}</td><td data-label="Address" class="pub">{{ a.address|default:"-" }}</td>
+  </tr>{% endfor %}</tbody>
+</table></div>{% else %}<p class="muted">Nothing yet.</p>{% endif %}
+{% endblock %}

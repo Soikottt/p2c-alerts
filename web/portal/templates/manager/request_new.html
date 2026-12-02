@@ -1,0 +1,88 @@
+{% extends "manager/base.html" %}
+{% block title %}New request{% endblock %}
+{% block content %}
+<h1>New request</h1>
+<p class="sub">{% if step == "choose" %}Step 1 of 3: choose what you need.{% elif step == "fill" %}Step 2 of 3: fill in the details.{% else %}Step 3 of 3: check it, then send it.{% endif %}</p>
+{% if problem %}<p class="alertbox bad" role="alert">{{ problem }}</p>{% endif %}
+{% if step == "choose" %}
+  {% if not categories %}<p class="alertbox warn">No kind of request is available to you yet. Ask your admin.</p>{% else %}
+  <form method="get" action="{% url 'manager:request_new' %}" class="card block narrowcard">
+    <label for="category">What do you need?</label>
+    <select id="category" name="category" required><option value="">Choose…</option>{% for c in categories %}<option value="{{ c.id }}"{% if category and c.id == category.id %} selected{% endif %}>{{ c.name }}</option>{% endfor %}</select>
+    <label for="publisher">Publisher</label>
+    <select id="publisher" name="publisher"><option value="">No publisher</option>{% for p in publishers %}<option value="{{ p.id }}"{% if p.id == publisher %} selected{% endif %}>{{ p.name }}</option>{% endfor %}</select>
+    {% if category and category.publisher_required %}<p class="muted small">“{{ category.name }}” needs a publisher.</p>{% endif %}
+    <p><button type="submit" class="btn primary">Continue</button></p>
+  </form>
+  <div class="card block narrowcard"><dl class="facts">{% for c in categories %}<div><dt>{{ c.name }}</dt><dd>{{ c.description|default:"-" }}{% if c.publisher_required %} <span class="muted small">(needs a publisher{% if c.did_required %} and a DID{% endif %})</span>{% endif %}</dd></div>{% endfor %}</dl></div>
+  {% endif %}
+{% elif step == "fill" %}
+  <form method="post" action="{% url 'manager:request_new' %}" class="card block widecard" novalidate>
+    {% csrf_token %}
+    <input type="hidden" name="category" value="{{ category.id }}">
+    <input type="hidden" name="publisher" value="{{ publisher|default_if_none:'' }}">
+    <input type="hidden" name="version" value="{{ category.version }}">
+    <dl class="facts"><div><dt>Request</dt><dd>{{ category.name }}</dd></div><div><dt>Publisher</dt><dd>{{ publisher_name }}</dd></div></dl>
+    {% if category.description %}<p class="muted">{{ category.description }}</p>{% endif %}
+    {% if publisher %}
+    <div class="field{% if did_problem %} wrong{% endif %}">
+      <label for="did">DID{% if not category.did_required %} (if it is about one number){% endif %}</label>
+      <select id="did" name="did"><option value="">{% if category.did_required %}Choose…{% else %}No particular DID{% endif %}</option>{% for n in numbers %}<option value="{{ n.id }}"{% if n.id == did %} selected{% endif %}>{{ n.number }}{% if n.status != "active" %} (not active){% endif %}</option>{% endfor %}</select>
+      {% if did_problem %}<p class="fielderror">{{ did_problem }}</p>{% endif %}
+      {% if category.did_required and not numbers %}<p class="fielderror">This publisher has no DID, so this request cannot be sent for it.</p>{% endif %}
+    </div>
+    {% endif %}
+    {% for f in fields %}
+    <div class="field{% if f.problem %} wrong{% endif %}">
+      {% if f.type == "checkbox" %}
+        <label class="check"><input type="checkbox" name="{{ f.name }}" value="1"{% if f.value %} checked{% endif %}> <span>{{ f.label }}{% if f.required %} *{% endif %}</span></label>
+      {% else %}
+        <label for="{{ f.name }}">{{ f.label }}{% if f.required %} *{% endif %}</label>
+        {% if f.type == "textarea" %}<textarea id="{{ f.name }}" name="{{ f.name }}" rows="4" maxlength="{{ f.length }}">
+{{ f.value }}</textarea>
+        {% elif f.type == "select" %}<select id="{{ f.name }}" name="{{ f.name }}"><option value="">Choose…</option>{% for o in f.options %}<option{% if o == f.value %} selected{% endif %}>{{ o }}</option>{% endfor %}</select>
+        {% elif f.type == "date" %}<input id="{{ f.name }}" name="{{ f.name }}" type="date" value="{{ f.value }}">
+        {% else %}<input id="{{ f.name }}" name="{{ f.name }}" type="text" value="{{ f.value }}"{% if f.length %} maxlength="{{ f.length }}"{% endif %}{% if f.type == "integer" %} inputmode="numeric"{% elif f.type == "decimal" %} inputmode="decimal"{% endif %}>{% endif %}
+      {% endif %}
+      {% if f.help %}<p class="help muted small">{{ f.help }}</p>{% endif %}
+      {% if f.problem %}<p class="fielderror">{{ f.problem }}</p>{% endif %}
+    </div>
+    {% endfor %}
+    <div class="field{% if note_problem %} wrong{% endif %}">
+      <label for="note">Note: explain your request *</label>
+      <textarea id="note" name="note" rows="4" maxlength="{{ max_note }}">
+{{ note }}</textarea>
+      {% if note_problem %}<p class="fielderror">{{ note_problem }}</p>{% endif %}
+    </div>
+    <p class="muted small">* needed.{% if rule != "none" %} You can attach files in the next step.{% endif %}</p>
+    <div class="actions wrap"><button type="submit" class="btn primary" name="step" value="review">Review</button> <a class="btn" href="{% url 'manager:request_new' %}">Start again</a></div>
+  </form>
+{% else %}
+  <form method="post" action="{% url 'manager:request_new' %}" class="card block widecard" enctype="multipart/form-data">
+    {% csrf_token %}
+    <input type="hidden" name="category" value="{{ category.id }}">
+    <input type="hidden" name="publisher" value="{{ publisher|default_if_none:'' }}">
+    <input type="hidden" name="did" value="{{ did|default_if_none:'' }}">
+    <input type="hidden" name="version" value="{{ category.version }}">
+    <input type="hidden" name="token" value="{{ token }}">
+    {% for f in fields %}<textarea name="{{ f.name }}" hidden aria-hidden="true">
+{{ f.value }}</textarea>{% endfor %}
+    <textarea name="note" hidden aria-hidden="true">
+{{ note }}</textarea>
+    <dl class="facts">
+      <div><dt>Request</dt><dd>{{ category.name }}</dd></div>
+      <div><dt>Publisher</dt><dd>{{ publisher_name }}</dd></div>
+      <div><dt>DID</dt><dd>{{ did_number }}</dd></div>
+      {% for label, value in answers %}<div><dt>{{ label }}</dt><dd class="pre">{{ value }}</dd></div>{% endfor %}
+      <div><dt>Note</dt><dd class="pre">{{ note }}</dd></div>
+    </dl>
+    {% if rule != "none" %}
+      <label for="files">Files{% if rule == "required" %} (needed){% else %} (if you want){% endif %}</label>
+      <input id="files" name="files" type="file" multiple accept=".png,.jpg,.jpeg,.pdf,.txt,.csv,.xlsx,.docx"{% if rule == "required" %} required{% endif %}>
+      <p class="muted small">At most {{ max_files }} files, 2 MB each: {{ files_words }}.</p>
+    {% endif %}
+    <p class="muted small">After sending, this text cannot be changed or removed.</p>
+    <div class="actions wrap"><button type="submit" class="btn primary" name="step" value="submit">Send request</button> <button type="submit" class="btn" name="step" value="edit" formnovalidate>Back to edit</button></div>
+  </form>
+{% endif %}
+{% endblock %}
