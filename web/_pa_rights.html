@@ -1,0 +1,6 @@
+<p class="filterbox"><label for="rightfilter" class="muted small">Search a permission (the list narrows with every letter)</label>
+  <input type="search" id="rightfilter" data-live-filter=".rights" data-live-count="#rightcount" placeholder="Type part of a word, for example payout…" autocomplete="off">
+  <span class="muted small" id="rightcount"></span></p>
+<div class="rights">{% for g in rights %}<fieldset><legend>{{ g.name }}</legend>
+  {% for r in g.items %}<label class="check" data-filter-text="{{ r.label|lower }} {{ g.name|lower }}"><input type="checkbox" name="right" value="{{ r.key }}"{% if r.on %} checked{% endif %}> <span>{{ r.label }}</span></label>{% endfor %}
+</fieldset>{% endfor %}</div>

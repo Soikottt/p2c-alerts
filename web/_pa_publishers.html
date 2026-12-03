@@ -1,0 +1,9 @@
+<p class="filterbox"><label for="pubfilter" class="muted small">Search a publisher (the list narrows with every letter)</label>
+  <input type="search" id="pubfilter" data-live-filter="#publist" data-live-count="#pubcount" placeholder="Type part of a name…" autocomplete="off">
+  <span class="muted small" id="pubcount"></span></p>
+{% if owners and use_assigned %}<p class="muted small">Tick <b>Boss owns it</b> when the boss owns the publisher and this manager only looks after it. Leave it unticked for the manager's own publishers. The manager sees this on the Publishers page.</p>{% endif %}
+<div class="picks" id="publist">{% for p in publishers %}
+  <input type="hidden" name="shown" value="{{ p.id }}">
+  <div class="pickrow" data-filter-text="{{ p.name|default:''|lower }} {{ p.id }}"><label class="check"><input type="checkbox" name="publisher" value="{{ p.id }}"{% if p.on or p.assigned and use_assigned %} checked{% endif %}> <span>{{ p.name|default:"(no name)" }}{% if p.status != "active" %} <span class="muted small">({{ p.status }})</span>{% endif %}{% if p.hidden_name %} <span class="chip warn">name looks like a buyer: shown as “Publisher #{{ p.id }}”</span>{% endif %}</span></label>
+  {% if owners %}<label class="check small"><input type="checkbox" name="boss" value="{{ p.id }}"{% if p.boss_owns %} checked{% endif %}> <span>Boss owns it</span></label>{% endif %}</div>
+{% empty %}<p class="muted">No publisher yet.</p>{% endfor %}</div>

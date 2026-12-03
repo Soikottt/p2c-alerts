@@ -1,0 +1,44 @@
+{% load static %}<!doctype html>
+<html lang="en">
+<head>
+{% include "portal/head.html" %}
+<title>{% block title %}Alert Center{% endblock %} · P2C Alert Center</title>
+<script src="{% static 'portal/app.js' %}" defer></script>
+<script src="{% static 'portal/livefilter.js' %}" defer></script>
+{% block headextra %}{% endblock %}
+</head>
+<body class="{% block bodyclass %}{% endblock %}" data-user="{{ user.name }}">
+<a class="skip" href="#content">Skip to content</a>
+<div class="app">
+  <header class="mobilebar">
+    <span class="brand">P2C Alert Center</span>
+    <button type="button" class="btn" data-menu aria-expanded="false" aria-controls="sidebar">Menu</button>
+  </header>
+  <nav class="sidebar" id="sidebar" aria-label="Main">
+    <a class="brand" href="{% url 'needs_attention' %}">P2C Alert Center</a>
+    {% for group in nav_groups %}
+      <div class="grp">{{ group.name }}</div>
+      {% for item in group.items %}
+        <a class="navlink{% if item.key == active %} on{% endif %}" href="{% url item.key %}"{% if item.key == active %} aria-current="page"{% endif %}>{{ item.title }}{% if item.badge %} <span class="chip info">{{ item.badge }}<span class="sr"> new</span></span>{% endif %}</a>
+      {% endfor %}
+    {% endfor %}
+    <div class="account">
+      <div class="who">Signed in as <b>{{ user.name }}</b><span class="chip gray">{{ user.role }}</span></div>
+      <form method="post" action="{% url 'logout' %}">
+        {% csrf_token %}
+        <button type="submit" class="btn">Sign out</button>
+      </form>
+    </div>
+  </nav>
+  <main id="content">
+    <form class="topsearch" method="get" action="{% url 'search' %}" role="search">
+      <label class="sr" for="topsearch">Search everything</label>
+      <input type="search" id="topsearch" name="q" maxlength="200" value="{% if request.resolver_match.url_name == 'search' %}{{ words }}{% endif %}" placeholder="Search alerts, DIDs, publishers, buyers" autocomplete="off">
+      <kbd title="Press / to search">/</kbd>
+    </form>
+    {% if not panel_open %}{% include "portal/_messages.html" %}{% endif %}
+    {% block content %}{% endblock %}
+  </main>
+</div>
+</body>
+</html>
