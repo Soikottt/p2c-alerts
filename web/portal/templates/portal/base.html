@@ -4,6 +4,8 @@
 {% include "portal/head.html" %}
 <title>{% block title %}Alert Center{% endblock %} · P2C Alert Center</title>
 <script src="{% static 'portal/app.js' %}" defer></script>
+<script src="{% static 'portal/columns.js' %}" defer></script>
+<script src="{% static 'portal/livefilter.js' %}" defer></script>
 {% block headextra %}{% endblock %}
 </head>
 <body class="{% block bodyclass %}{% endblock %}" data-user="{{ user.name }}">
