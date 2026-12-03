@@ -93,7 +93,7 @@ def manager_new(request):
         shown = _ints(request.POST.getlist("shown"))
         picked = (_ints(request.POST.getlist("publisher")) & shown) | (picked - shown)
         try:
-            account_id = maccounts.create(manager_id, email, chosen, picked, _admin(request))
+            account_id = maccounts.create(manager_id, email, chosen, picked, _admin(request), _ints(request.POST.getlist("boss")))
         except maccounts.Problem as e:
             messages.error(request, f"{e} Nothing was saved.")
             code = 400
@@ -102,7 +102,7 @@ def manager_new(request):
             return _back("pa_manager", account_id)
     return render(request, "portal/pa_manager_new.html", {
         "active": "pa_managers", "person": person, "email": email, "rights": _rights(chosen),
-        "publishers": [{**p, "on": p["id"] in picked} for p in choices]}, status=code)
+        "publishers": [{**p, "on": p["id"] in picked} for p in choices], "owners": schema.has_roles()}, status=code)
 
 
 def _account_or_404(pk):
@@ -126,7 +126,7 @@ def _manager_page(request, pk, status=200, **more):
                    "setup_expires_at FROM manager_accounts WHERE id=:a", a=pk)
     link_open = bool(row["has_link"] and row["setup_expires_at"] and db.to_dt(row["setup_expires_at"]) > db.now_utc())
     context = {
-        "active": "pa_managers", "account": account, "person": person, "publishers": choices,
+        "active": "pa_managers", "account": account, "person": person, "publishers": choices, "owners": schema.has_roles(),
         "rights": _rights(chosen), "requests_total": total,
         "requests": [{**r, "state": workflow.STATUSES[r["status"]], "colour": workflow.STATUS_COLOUR[r["status"]],
                       "created": _when(r["created_at"], zone)} for r in requests],
@@ -187,7 +187,8 @@ def manager_permissions(request, pk):
 @require_POST
 def manager_publishers(request, pk):
     shown, picked = _ints(request.POST.getlist("shown")), _ints(request.POST.getlist("publisher"))
-    return _change(request, pk, lambda: maccounts.set_publishers(pk, picked, _admin(request), shown),
+    boss = _ints(request.POST.getlist("boss"))
+    return _change(request, pk, lambda: maccounts.set_publishers(pk, picked, _admin(request), shown, boss),
                    "Publishers saved. They apply from the manager's next click.")
 
 

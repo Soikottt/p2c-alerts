@@ -83,16 +83,21 @@ def calls(manager, start, end, publisher_id, did_id, limit, offset):
     where, values = _where(manager.scope, start, end, publisher_id, did_id)
     money = "".join(f", c.{key}" for key, _ in money_for(manager))
     # the stored call key is used for a steady order only; it is never selected
-    return store.q(f"SELECT c.call_at, c.publisher_id, d.number AS did, c.caller_number AS caller, c.connected, c.converted, "
+    return store.q(f"SELECT c.call_at, c.publisher_id, d.number AS did, c.caller_number AS caller, c.campaign_name AS campaign, c.connected, c.converted, "
                    f"c.paid, c.is_duplicate, c.blocked, c.duration_sec, c.connected_sec{money} "
                    f"FROM calls c LEFT JOIN dids d ON d.id = c.did_id WHERE {where} "
                    f"ORDER BY c.call_at DESC, c.call_id LIMIT :limit OFFSET :offset", limit=limit, offset=offset, **values)
 
 
-def masked(number):
-    """Only the last four digits of a caller's phone number."""
-    digits = "".join(c for c in str(number or "") if c.isdigit())
-    return f"•••• {digits[-4:]}" if len(digits) >= 7 else ("hidden" if number else "")
+def caller(number):
+    """The caller's phone number as Ringba has it (the admin asked to show it in full)."""
+    return str(number or "").strip()
+
+
+def campaign(name, checker):
+    """The campaign name, unless it holds a buyer or target name: then the buyer would be visible."""
+    text = str(name or "").strip()
+    return "(hidden)" if text and checker.contains(text) else text
 
 
 # ------------------------------------------------------------------ official numbers (Ringba's daily report)
