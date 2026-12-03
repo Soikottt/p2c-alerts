@@ -3,7 +3,7 @@ import time
 from datetime import datetime, timezone
 
 from dateutil.parser import isoparse
-from sqlalchemy import bindparam, create_engine, text
+from sqlalchemy import bindparam, create_engine, event, text
 
 import config
 
@@ -59,6 +59,7 @@ STATS = {"queries": 0, "seconds": 0.0}
 _memo = {}
 STATEMENT_TIMEOUT_MS = 30000     # no single query may run longer than 30 s
 _IS_PG = False
+MERGE_TIMEOUT = False    # the web app turns this on: the statement timeout travels in the same message as the first query (one round trip less per query)
 
 
 def get_engine():
@@ -77,7 +78,20 @@ def get_engine():
                 "tcp_user_timeout": 15000,      # data not acknowledged for 15 s -> the connection is declared dead
             }
         _engine = create_engine(config.DB_URL, **kwargs)
+        if _IS_PG and MERGE_TIMEOUT:
+            event.listen(_engine, "before_cursor_execute", _with_timeout, retval=True)
     return _engine
+
+
+def _with_timeout(conn, cursor, statement, parameters, context, executemany):
+    """First statement of a transaction: put the timeout in front of it, in the same network message."""
+    if conn.info.pop("p2c_fresh", False):
+        prefix = f"SET LOCAL statement_timeout = {STATEMENT_TIMEOUT_MS}"
+        if executemany:
+            cursor.execute(prefix)
+        else:
+            statement = prefix + "; " + statement
+    return statement, parameters
 
 
 def set_engine(engine):  # used by tests
@@ -129,7 +143,10 @@ def _run(fn):
             eng = get_engine()
             with eng.begin() as c:
                 if _IS_PG:
-                    c.exec_driver_sql(f"SET LOCAL statement_timeout = {STATEMENT_TIMEOUT_MS}")   # works through Neon's pooler too
+                    if MERGE_TIMEOUT:
+                        c.info["p2c_fresh"] = True       # sent together with the first statement (see _with_timeout)
+                    else:
+                        c.exec_driver_sql(f"SET LOCAL statement_timeout = {STATEMENT_TIMEOUT_MS}")   # works through Neon's pooler too
                 out = fn(c)
                 STATS["seconds"] += time.monotonic() - t_q
                 return out
