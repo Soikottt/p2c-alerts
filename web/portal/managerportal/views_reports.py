@@ -4,7 +4,7 @@ from django.urls import reverse
 from django.views.decorators.http import require_safe
 
 from .. import reportdata
-from . import data, followups_scoped, gate, pages, present, workflow
+from . import data, followups_scoped, gate, guard, pages, present, workflow
 from .present import Column, Link, Report, listed
 
 PUBLISHER_STATUS = {"active": "Active", "paused": "Paused", "inactive": "Inactive", "retired": "Retired"}
@@ -173,19 +173,22 @@ def reports(request):
 
 
 # ------------------------------------------------------------------ lists
+OWNER_TEXT = {"own": "Yours (you own it)", "managed": "Owned by the boss (you look after it)"}
+
+
 @gate.needs("publishers")
 @require_safe
 def publishers(request):
     manager = request.manager
     found = {r["id"]: r for r in data.publisher_rows(manager)}
-    columns = [Column("Publisher"), Column("Status"), Column("Numbers", "int"), Column("Active numbers", "int"),
+    columns = [Column("Publisher"), Column("Who owns it"), Column("Status"), Column("Numbers", "int"), Column("Active numbers", "int"),
                Column("Calls (30 days)", "int"), Column("Last stored call", "time")]
     rows = []
     for p in manager.publishers:
         r = found.get(p.id)
         if r:
             name = Link(p.name, reverse("manager:calls") + f"?publisher={p.id}") if manager.has("calls") else p.name
-            rows.append([name, _status(PUBLISHER_STATUS, r["status"]), r["dids"], r["active_dids"], r["calls_30"], r["last_call"]])
+            rows.append([name, OWNER_TEXT.get(p.relation, "Yours"), _status(PUBLISHER_STATUS, r["status"]), r["dids"], r["active_dids"], r["calls_30"], r["last_call"]])
     report = Report("publishers", "Publishers", [listed("Publishers", columns, rows, NO_PUBLISHERS)], latest_call=False)
     return pages.respond(request, report, "publishers")
 
@@ -200,13 +203,15 @@ def calls(request):
     period, problem = present.read_period(request.GET, "Today")
     found = data.count_calls(manager, period.start, period.end, publisher)
     money = data.money_for(manager)
-    columns = [Column("Time", "time"), Column("Publisher"), Column("DID"), Column("Caller (last digits)"),
+    columns = [Column("Time", "time"), Column("Publisher"), Column("DID"), Column("Caller"), Column("Campaign"),
                Column("Connected", "bool"), Column("Converted", "bool"), Column("Paid", "bool"), Column("Duplicate", "bool"),
                Column("Blocked", "bool"), Column("Length (sec)", "int"), Column("Talk (sec)", "int")]
     columns += [Column(title, "money") for _, title in money]
 
+    checker = guard.buyer_only()
+
     def fetch(limit, offset):
-        return [[r["call_at"], _name(manager, r["publisher_id"]), r["did"], data.masked(r["caller"]), r["connected"],
+        return [[r["call_at"], _name(manager, r["publisher_id"]), r["did"], data.caller(r["caller"]), data.campaign(r["campaign"], checker), r["connected"],
                  r["converted"], r["paid"], r["is_duplicate"], r["blocked"], r["duration_sec"], r["connected_sec"]]
                 + [r[key] for key, _ in money]
                 for r in data.calls(manager, period.start, period.end, publisher, None, limit, offset)]

@@ -2,7 +2,7 @@
 WITH t(name) AS (VALUES
   ('manager_accounts'), ('manager_permissions'), ('manager_request_categories'), ('manager_category_access'),
   ('manager_requests'), ('manager_request_events'), ('manager_request_attachments'), ('manager_notifications'),
-  ('manager_audit'), ('manager_login_attempts'), ('manager_schema')
+  ('manager_audit'), ('manager_login_attempts'), ('manager_schema'), ('manager_publisher_roles')
 ),
 tables_check AS (
   SELECT 1 AS part, 'table ' || t.name AS check_name,

@@ -282,12 +282,34 @@ FROM (VALUES
    '[{"key":"change","label":"What should change","type":"textarea","required":true,"help":""}]', 60),
   ('Payout / financial change request', 'Ask for a payout or other money change.', TRUE, FALSE,
    '[{"key":"change","label":"Requested change","type":"textarea","required":true,"help":""},
-     {"key":"amount","label":"Requested amount","type":"decimal","required":false,"help":"","min":0},
+     {"key":"amount","label":"Amount in US dollars (for example the new payout per call)","type":"decimal","required":false,"help":"Write only a number, for example 12.50. Leave it empty if your request is not about an amount.","min":0},
      {"key":"effective","label":"Effective date","type":"date","required":false,"help":""}]', 70),
   ('Other request', 'Anything else.', FALSE, FALSE, '[]', 80)
 ) AS v(name, description, publisher_required, did_required, fields, sort_order)
 WHERE NOT EXISTS (SELECT 1 FROM manager_request_categories);
 
 INSERT INTO manager_schema (version) VALUES (1) ON CONFLICT (version) DO NOTHING;
+
+-- Update 1 (safe to run again): older installs get the clearer wording for the amount field. Only when it still has the first wording.
+UPDATE manager_request_categories
+   SET fields = (SELECT jsonb_agg(CASE WHEN f->>'key' = 'amount' AND f->>'label' = 'Requested amount'
+                                       THEN f || jsonb_build_object('label', 'Amount in US dollars (for example the new payout per call)',
+                                                                    'help', 'Write only a number, for example 12.50. Leave it empty if your request is not about an amount.')
+                                       ELSE f END ORDER BY ord)
+                   FROM jsonb_array_elements(fields) WITH ORDINALITY AS t(f, ord))
+ WHERE name = 'Payout / financial change request' AND fields::text LIKE '%"Requested amount"%';
+
+-- Update 1: is a publisher this manager's OWN publisher, or one the boss owns and this manager only looks after?
+-- publisher_managers (old table) is not changed; a missing line here means "own".
+CREATE TABLE IF NOT EXISTS manager_publisher_roles (
+  publisher_id INTEGER NOT NULL,
+  manager_id INTEGER NOT NULL,
+  relation TEXT NOT NULL DEFAULT 'own' CHECK (relation IN ('own', 'managed')),
+  changed_by TEXT,
+  changed_at TIMESTAMPTZ NOT NULL DEFAULT NOW(),
+  PRIMARY KEY (publisher_id, manager_id)
+);
+
+INSERT INTO manager_schema (version) VALUES (2) ON CONFLICT (version) DO NOTHING;
 
 COMMIT;

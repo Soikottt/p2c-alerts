@@ -63,7 +63,7 @@ Do this first with **one** manager as a test.
 3. Find the manager and click **Create login**.
 4. Check the sign-in e-mail. Click **Create login**.
 5. On the manager's page:
-   - **Publishers this manager can see**: tick the publishers → **Save publishers**. (Careful: this also decides which alert e-mails he gets in CC.)
+   - **Publishers this manager can see**: type part of a name in the search box, tick the publishers → **Save publishers**. Tick **Boss owns it** for a publisher that the boss owns and this manager only looks after. (Careful: assigning also decides which alert e-mails he gets in CC.)
    - **Permissions**: tick only what he needs → **Save permissions**. Everything is off until you tick it. Good first choice: *Dashboard*, *My publishers*, *Calls*, *DID report*, *See their own requests*, *Send new requests and answer questions*. Leave **Revenue / Payout / Cost / Profit** unticked unless you really want him to see money.
    - **Make password link** → copy the link. **It is shown only once.**
 6. Send the link to the manager yourself (WhatsApp, e-mail). It works once and for 72 hours. He chooses his own password.

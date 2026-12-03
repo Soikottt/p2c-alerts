@@ -7,7 +7,7 @@ from django.utils.crypto import constant_time_compare, salted_hmac
 
 import db  # main project
 
-from . import guard, perms, store
+from . import guard, perms, schema, store
 
 KEY = "p2c_manager"
 SETUP_KEY = "p2c_manager_setup"
@@ -19,6 +19,7 @@ class Publisher:
     id: int
     name: str             # already checked: never a buyer or target name
     status: str
+    relation: str = "own"      # "own" = this manager's own publisher; "managed" = the boss owns it, the manager looks after it
 
 
 @dataclass(frozen=True)
@@ -61,9 +62,15 @@ def permissions_of(account_id):
 
 
 def publishers_of(manager_id, checker):
-    rows = store.q("SELECT p.id, p.name, p.status FROM publisher_managers pm JOIN publishers p ON p.id = pm.publisher_id "
-                   "WHERE pm.manager_id=:m ORDER BY LOWER(p.name), p.id", m=manager_id)
-    return tuple(Publisher(r["id"], checker.publisher(r["id"], r["name"]), r["status"] or "") for r in rows)
+    if schema.has_roles():
+        rows = store.q("SELECT p.id, p.name, p.status, COALESCE(r.relation, 'own') AS relation FROM publisher_managers pm "
+                       "JOIN publishers p ON p.id = pm.publisher_id "
+                       "LEFT JOIN manager_publisher_roles r ON r.publisher_id = p.id AND r.manager_id = pm.manager_id "
+                       "WHERE pm.manager_id=:m ORDER BY LOWER(p.name), p.id", m=manager_id)
+    else:
+        rows = store.q("SELECT p.id, p.name, p.status, 'own' AS relation FROM publisher_managers pm JOIN publishers p ON p.id = pm.publisher_id "
+                       "WHERE pm.manager_id=:m ORDER BY LOWER(p.name), p.id", m=manager_id)
+    return tuple(Publisher(r["id"], checker.publisher(r["id"], r["name"]), r["status"] or "", r["relation"]) for r in rows)
 
 
 from django.contrib import messages  # noqa: E402

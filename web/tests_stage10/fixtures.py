@@ -19,7 +19,7 @@ BUYER_RINGBA = "RBUYERID_SENTINEL_9911"
 BUYER_EMAIL = "payments@buyersentinelcorp.test"
 TARGET = "TARGET_SENTINEL_PRIMEQUEUE"
 TARGET_RINGBA = "RTARGET_SENTINEL_5522"
-CAMPAIGN = "CAMPAIGN_SENTINEL_ZEBRA"
+CAMPAIGN = "Zebra Winter Offer"        # shown to managers on purpose (the admin asked for it)
 CAMPAIGN_RID = "CRID_SENTINEL_7733"
 
 ALICE = "alice@aff.example"
@@ -46,12 +46,12 @@ def day_start(days_ago=0):
     return datetime.combine(day, time(0, 0, 5), tzinfo=tz()).astimezone(timezone.utc)
 
 
-def call(call_id, when, publisher, did, money, buyer, connected=True, paid=True, caller="+13125557788"):
+def call(call_id, when, publisher, did, money, buyer, connected=True, paid=True, caller="+13125557788", campaign=None):
     revenue, payout, profit, cost = money
     db.x("INSERT INTO calls (call_id, call_at, publisher_id, buyer_id, did_id, campaign_name, campaign_rid, target_name, "
          "caller_number, connected, converted, paid, duration_sec, connected_sec, revenue, payout, profit, telco_cost) VALUES "
          "(:i,:at,:p,:b,:d,:cn,:cr,:t,:c,:co,:co,:pd,120,95,:r,:po,:pr,:tc)",
-         i=call_id, at=when, p=publisher, b=buyer, d=did, cn=CAMPAIGN, cr=CAMPAIGN_RID, t=TARGET, c=caller, co=connected,
+         i=call_id, at=when, p=publisher, b=buyer, d=did, cn=campaign or CAMPAIGN, cr=CAMPAIGN_RID, t=TARGET, c=caller, co=connected,
          pd=paid, r=revenue, po=payout, pr=profit, tc=cost)
 
 
@@ -113,7 +113,7 @@ def seed(official=True):
     for n, money in enumerate(MONEY_A):
         call(f"CALLID_SENTINEL_A{n}", start + timedelta(seconds=n), w.pa, w.da1, money, w.buyer, caller="+13125550101")
     for n, money in enumerate(MONEY_B):
-        call(f"CALLID_SENTINEL_B{n}", start + timedelta(seconds=n), w.pb, w.db1, money, w.buyer, caller="+14155550909")
+        call(f"CALLID_SENTINEL_B{n}", start + timedelta(seconds=n), w.pb, w.db1, money, w.buyer, caller="+14155550909", campaign=f"{BUYER} special" if n == 1 else None)
     call("CALLID_SENTINEL_AOLD", day_start(3), w.pa, w.da1, ("55.55", "5.05", "50.50", "0.0500"), w.buyer)
     call("CALLID_SENTINEL_AVERYOLD", day_start(60), w.pa, w.da1, ("66.66", "6.06", "60.60", "0.0600"), w.buyer)
     call("CALLID_SENTINEL_BOLD", day_start(3), w.pb, w.db1, ("8888.88", "808.08", "8080.80", "0.8800"), w.buyer)

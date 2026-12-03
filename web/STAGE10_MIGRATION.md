@@ -29,3 +29,6 @@ Upload the new `web` folder (see `DEPLOY.md`, "Stage 10").
 4. Put the previous Stage 9 `web` folder on GitHub again if you also want the old pages.
 
 Note: the weekly backup ZIP of the old app does not include the new tables. Use Neon branches for them.
+
+## Update 1 (3 Dec)
+`stage10_apply.sql` now also has "Update 1". If you ran the first version, run the file again: it adds the table `manager_publisher_roles` and the clearer amount wording, and changes nothing else. Then run `stage10_verify.sql` again. Rollback also removes this table.

@@ -60,7 +60,7 @@ def _entity_list(request, kind):
     def make(r):
         out = [tables.cell(r["name"] or f"(no name, id {r['id']})", url=reverse(f"{kind}_detail", args=[r["id"]])),
                tables.cell(r["status"]), tables.cell(r["email"]), number(r["other"]), number(r["calls"])]
-        return out + ([tables.cell(names.get(r["id"]))] if kind == "publisher" else [])
+        return out + ([tables.cell(names.get(r["id"]) or "Assign", url=reverse("publisher_managers") + f"?publisher={r['id']}")] if kind == "publisher" else [])
 
     title = "Publishers" if kind == "publisher" else "Buyers"
     listing = tables.Listing(

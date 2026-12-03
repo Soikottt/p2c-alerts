@@ -1,38 +1,5 @@
 # Django web app: what's new
 
-## 🆕 Web Stage 10, update 3 (3 Dec): every table fits the page + choose your columns
-**Files to upload:** `p2c-stage10-update3.zip` (all keep their `web/...` paths). No SQL. Upload, wait for Render **Live**, then press **Ctrl+F5**.
-
-| # | What | How it works |
-|---|------|--------------|
-| U9 | **Columns button on every table** (admin pages and manager portal) | Click **Columns**, tick or untick the columns, **Show all** brings everything back. Your choice is remembered in your browser for that page. At least one column always stays. Downloads (CSV/Excel) always have all columns. |
-| U10 | **Tables fit the page** | No sideways scrolling on a computer screen. Numbers and names are no longer cut into pieces. If a table has too many columns for your screen (for example the 16-column Calls table), the page hides the last columns by itself and says so above the table; click **Columns** to choose the ones you want. After you choose, the page never hides columns by itself. |
-| U11 | Small touches | Row highlight when the mouse is over a row; smaller, tighter text in big tables. |
-
-**Honest notes**
-- On a **phone** a table with many columns still scrolls sideways (squeezing 16 columns into 6 cm cannot be read). Use **Columns** there to keep only what you need.
-- The choice is stored in the browser of that computer (not on the server). Another computer or a private window starts again with the default.
-- Tested: 145 tests pass; real Chromium at 1366 px, 1024 px and phone width on 12 pages: all desktop tables fit, no script errors.
-
----
-
-## 🆕 Web Stage 10, update 2 (3 Dec): faster pages + guide for managers
-**Files to upload:** `p2c-stage10-update2.zip`. **`db.py` goes in the main folder of the repo (not in `web/`).** The other files keep their `web/...` paths. No SQL this time. Upload, wait for Render **Live**.
-
-| # | What | Details |
-|---|------|---------|
-| U7 | **Fewer database round trips** | Each database question used to cost 4 network trips (ping, time limit, question, commit). Now it is 2 for the web app. A manager page asked about 28 questions; it is about 9 now (the list of known buyer names is kept 2 minutes in memory). Streamlit and the 5-minute engine behave as before. |
-| U8 | **Guide for affiliate managers** | `AFFILIATE_MANAGER_GUIDE.docx` (Word) and `.md`: sign-in, pages, filters, requests, statuses, small problems. Send the .docx to your managers. |
-
-**Honest note about speed.** The website is now as light as it can be on the code side, but three things outside the code decide how fast it feels:
-1. **Render free sleeps after 15 minutes without a visit.** The first click then takes up to 1 minute. This is the biggest reason it feels like Streamlit. Fix: `web/deploy/keep-awake.yml` (see DEPLOY.md step 5), or the paid Render plan (about US$7/month).
-2. **Distance.** Render, Neon and you should be near each other. In Render → your service → **Settings** look at **Region**. In Neon → project → **Settings** look at the region. They must be the same (for example both `US East`). If they differ, every database question travels across the ocean.
-3. **Neon free also sleeps** when nobody uses it for 5 minutes; the first question wakes it (1–3 seconds).
-After the first click, pages should now open in about 0.3–1 second from Bangladesh. If a page is still slow **after** the first click, tell me which page and how many seconds.
-Tests: 144 pass; the Stage 9 pages are unchanged.
-
----
-
 ## 🆕 Web Stage 10, update 1 (3 Dec): missing publishers, owner marking, search boxes
 **Files to upload (20):** the ZIP `p2c-stage10-update1.zip`. **`dids.py` goes in the main folder of the repo (not inside `web/`). All other files keep their `web/...` paths.** Then run **`web/sql/stage10_apply.sql` again** in Neon (safe to run again; adds one small table and the clearer amount wording). Then run `stage10_verify.sql` (every line OK).
 

@@ -10,7 +10,7 @@ from sqlalchemy.exc import IntegrityError
 import audit  # main project
 import db  # main project
 
-from . import passwords, paudit, perms, store
+from . import passwords, paudit, perms, schema, store
 
 LINK_HOURS = 72
 
@@ -53,9 +53,33 @@ def manager(manager_id):
 
 
 def publisher_choices(manager_id):
+    roles = schema.has_roles()
     return store.q("SELECT p.id, p.name, p.status, "
-                   "EXISTS (SELECT 1 FROM publisher_managers pm WHERE pm.publisher_id = p.id AND pm.manager_id = :m) AS assigned "
+                   "EXISTS (SELECT 1 FROM publisher_managers pm WHERE pm.publisher_id = p.id AND pm.manager_id = :m) AS assigned, "
+                   + ("COALESCE((SELECT r.relation FROM manager_publisher_roles r WHERE r.publisher_id = p.id AND r.manager_id = :m), 'own') = 'managed'"
+                      if roles else "FALSE") + " AS boss_owns "
                    "FROM publishers p ORDER BY LOWER(p.name), p.id", m=manager_id)
+
+
+def _set_owners(t, manager_id, boss_ids, shown, admin, account_id):
+    """boss_ids = publishers the boss owns (this manager only looks after them). Only publishers of this manager that the form listed change."""
+    if not schema.has_roles():
+        return
+    mine = {r["publisher_id"] for r in t.q("SELECT publisher_id FROM publisher_managers WHERE manager_id=:m", m=manager_id)}
+    old = {r["publisher_id"] for r in t.q("SELECT publisher_id FROM manager_publisher_roles WHERE manager_id=:m AND relation='managed'", m=manager_id)}
+    in_form = set(shown) if shown is not None else mine
+    new = ((set(boss_ids) & mine & in_form) | (old - in_form)) & mine
+    for p in sorted(new - old):
+        t.x("INSERT INTO manager_publisher_roles (publisher_id, manager_id, relation, changed_by, changed_at) VALUES (:p,:m,'managed',:by,:at) "
+            "ON CONFLICT (publisher_id, manager_id) DO UPDATE SET relation='managed', changed_by=:by, changed_at=:at",
+            p=p, m=manager_id, by=admin, at=db.now_utc())
+    for p in sorted(old - new):
+        t.x("DELETE FROM manager_publisher_roles WHERE publisher_id=:p AND manager_id=:m", p=p, m=manager_id)
+    if old != new:
+        names = {r["id"]: r["name"] for r in t.q("SELECT id, name FROM publishers")}
+        label = lambda ids: ", ".join(f"{names.get(i, '?')} (#{i})" for i in sorted(ids)) or "none"
+        paudit.write(t, "publisher_owner_changed", "admin", admin, account_id=account_id, target=f"manager #{manager_id}",
+                     old=f"boss owns: {label(old)}", new=f"boss owns: {label(new)}")
 
 
 def _locked(t, account_id):
@@ -87,7 +111,7 @@ def _assign(t, manager_id, wanted, admin, account_id):
     return True
 
 
-def create(manager_id, email, rights, publisher_ids, admin):
+def create(manager_id, email, rights, publisher_ids, admin, boss_ids=()):
     email = clean_email(email)
     problem = perms.missing_requirement(rights)
     if problem:
@@ -113,6 +137,7 @@ def create(manager_id, email, rights, publisher_ids, admin):
             paudit.write(t, "permissions_changed", "admin", admin, account_id=account_id, old="nothing",
                          new=perms.describe(rights))
             _assign(t, manager_id, publisher_ids, admin, account_id)
+            _set_owners(t, manager_id, boss_ids, None, admin, account_id)
     except IntegrityError:
         raise Problem("This manager or e-mail address was just given a login by somebody else.") from None
     _mirror("manager_account_created", account_id, new=email)
@@ -173,7 +198,7 @@ def set_permissions(account_id, rights, admin):
     return True
 
 
-def set_publishers(account_id, publisher_ids, admin, shown=None):
+def set_publishers(account_id, publisher_ids, admin, shown=None, boss_ids=()):
     """`shown` = the publishers the form listed: a publisher added after the page was opened is left alone."""
     with store.tx() as t:
         row = _locked(t, account_id)
@@ -187,6 +212,7 @@ def set_publishers(account_id, publisher_ids, admin, shown=None):
         before = {r["publisher_id"] for r in t.q("SELECT publisher_id FROM publisher_managers WHERE manager_id=:m",
                                                  m=row["manager_id"])}
         changed = _assign(t, row["manager_id"], wanted, admin, account_id)
+        _set_owners(t, row["manager_id"], boss_ids, shown, admin, account_id)
         after = {r["publisher_id"] for r in t.q("SELECT publisher_id FROM publisher_managers WHERE manager_id=:m",
                                                 m=row["manager_id"])}
     if changed:

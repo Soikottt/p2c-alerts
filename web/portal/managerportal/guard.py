@@ -58,7 +58,7 @@ def terms_from(values, emails=()):
     return out
 
 
-def load_terms():
+def load_terms(campaigns=True):
     names, emails = [], []
     for r in store.q("SELECT name, ringba_buyer_id, buyer_email, extra_cc FROM buyers"):
         names += [r["name"], r["ringba_buyer_id"]]
@@ -66,8 +66,9 @@ def load_terms():
     for r in store.q("SELECT name, ringba_target_id, buyer_name FROM targets"):
         names += [r["name"], r["ringba_target_id"], r["buyer_name"]]
     names += [r["buyer"] for r in store.q("SELECT DISTINCT buyer FROM daily_stats")]
-    names += [r["campaign"] for r in store.q("SELECT DISTINCT campaign FROM daily_stats")]
-    names += [r["campaign_name"] for r in store.q("SELECT DISTINCT campaign_name FROM calls WHERE campaign_name IS NOT NULL LIMIT 5000")]
+    if campaigns:       # campaign names are secret in free text; the Calls page shows one unless it holds a buyer / target name
+        names += [r["campaign"] for r in store.q("SELECT DISTINCT campaign FROM daily_stats")]
+        names += [r["campaign_name"] for r in store.q("SELECT DISTINCT campaign_name FROM calls WHERE campaign_name IS NOT NULL LIMIT 5000")]
     return terms_from(names, emails)
 
 
@@ -110,3 +111,8 @@ class Guard:
         if not name:
             return f"Publisher #{publisher_id}"
         return self.clean(name, f"Publisher #{publisher_id}")
+
+
+def buyer_only():
+    """A guard that knows buyer and target names but not campaign names: it decides if a campaign name may be shown."""
+    return Guard(load_terms(campaigns=False))

@@ -3,6 +3,7 @@ from . import store
 
 VERSION = 1
 _ready = False
+_roles = False
 
 
 def installed():
@@ -16,7 +17,18 @@ def installed():
     return _ready
 
 
+def has_roles():
+    """True once sql/stage10_apply.sql 'Update 1' was run (own / boss-owned marking)."""
+    global _roles
+    if _roles:
+        return True
+    row = store.q1("SELECT to_regclass('manager_publisher_roles') IS NOT NULL AS there")
+    _roles = bool(row and row["there"])
+    return _roles
+
+
 def forget():
     """Used by tests."""
-    global _ready
+    global _ready, _roles
     _ready = False
+    _roles = False

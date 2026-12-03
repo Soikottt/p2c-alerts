@@ -1,13 +1,5 @@
 # Stage 10 changelog
 
-## Update 3 (3 Dec)
-- `columns.js` (column chooser + fit-to-screen), table CSS in `app.css`, script tag in both base templates.
-
-## Update 2 (3 Dec)
-- `db.py`: web-only option to send the statement time limit together with the first query (`MERGE_TIMEOUT`), and no ping before each query (`apps.py` turns both on for the web app only).
-- `guard.py`: the list of known buyer/target/campaign names is kept in memory for 120 seconds.
-- New `AFFILIATE_MANAGER_GUIDE.md` / `.docx`.
-
 ## Update 1 (3 Dec)
 - `dids.py`: a publisher known only from Ringba's number list is created (so it shows in lists and can be assigned).
 - Publishers list: the managers column links to the assign page. Manager page: live search in Permissions and Publishers.

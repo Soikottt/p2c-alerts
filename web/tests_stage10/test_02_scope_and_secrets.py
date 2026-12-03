@@ -260,7 +260,7 @@ class Confidentiality(Case):
         for name in ("data.py", "followups_scoped.py"):
             text = (root / name).read_text()
             code = re.sub(r"#.*|\"\"\"[\s\S]*?\"\"\"", "", text)
-            for forbidden in ("buyer_id", "target_name", "campaign_name", "campaign_rid", "ringba_buyer", "buyers", "targets", "daily_stats.buyer",
+            for forbidden in ("buyer_id", "target_name", "campaign_rid", "ringba_buyer", "buyers", "targets", "daily_stats.buyer",
                               "response_note", "alert_notes", "subject", "body", "ringba_publisher_id", "ringba_number_id", "ringba_target"):
                 for line in code.splitlines():
                     if forbidden in line and "FROM alerts" not in line:
@@ -279,11 +279,26 @@ class Confidentiality(Case):
         page = self.admin().get(reverse("pa_exposure")).content.decode()
         self.assertTrue("Publisher" in page or "exposure" in page.lower())
 
-    def test_calls_show_only_the_last_digits_of_caller_numbers(self):
-        text = everything(self.alice().get("/manager/calls/?period=Today&download=csv"))
-        self.assertNotIn("3125550101", text)
-        self.assertIn("0101", text)
-        self.assertNotIn("CALLID", text)
+    def test_calls_show_the_caller_number_and_the_campaign_name(self):
+        a = self.alice()
+        page = a.get("/manager/calls/?period=Today").content.decode()
+        text = everything(a.get("/manager/calls/?period=Today&download=csv"))
+        for blob in (page, text):
+            self.assertIn("3125550101", blob)                # the caller's number, in full (the admin asked for it)
+            self.assertIn("Zebra Winter Offer", blob)         # the campaign name
+            self.assertNotIn("CALLID", blob)                 # the call key stays inside
+            self.assertNotIn("CRID_SENTINEL", blob)          # the Ringba campaign id stays inside
+        self.assertNotIn("4155550909", text)                 # another manager's caller
+
+    def test_a_campaign_name_that_holds_a_buyer_name_is_hidden(self):
+        db.x("UPDATE calls SET campaign_name = campaign_name || ' ' || :b WHERE call_id = 'CALLID_SENTINEL_A1'", b=fixtures.BUYER)
+        try:
+            for blob in (self.alice().get("/manager/calls/?period=Today").content.decode(),
+                         everything(self.alice().get("/manager/calls/?period=Today&download=csv"))):
+                self.assert_no_secrets(blob, "calls with a buyer in the campaign")
+                self.assertIn("(hidden)", blob)
+        finally:
+            db.x("UPDATE calls SET campaign_name = :c WHERE call_id = 'CALLID_SENTINEL_A1'", c=fixtures.CAMPAIGN)
 
     def test_reports_say_period_filters_times_and_zone(self):
         a = self.alice()

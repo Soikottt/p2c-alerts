@@ -121,16 +121,3 @@ class MigrationUpdate(Case):
         harness.run_sql(harness.sql_file("stage10_apply.sql"))
         self.assertEqual(self.count("SELECT COUNT(*) AS n FROM manager_request_categories WHERE fields::text LIKE '%My own wording%'"), 1)
         self.assertEqual(self.count("SELECT COUNT(*) AS n FROM manager_publisher_roles"), 0)
-
-
-class ColumnChooser(Case):
-    def test_both_portals_load_the_column_chooser_and_it_is_safe(self):
-        import pathlib
-        self.assertIn("columns.js", self.alice().get("/manager/calls/?period=Today").content.decode())
-        self.assertIn("columns.js", self.admin().get(reverse("dids")).content.decode())
-        source = (pathlib.Path(harness.WEB) / "portal/static/portal/columns.js").read_text()
-        for bad in ("eval(", "innerHTML", "document.write", "XMLHttpRequest", "fetch(", "sendBeacon"):
-            self.assertNotIn(bad, source, bad)                      # nothing leaves the page, nothing is built from text
-        self.assertIn("localStorage", source)
-        css = (pathlib.Path(harness.WEB) / "portal/static/portal/app.css").read_text()
-        self.assertIn(".colhide { display: none !important; }", css)

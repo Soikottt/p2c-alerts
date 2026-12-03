@@ -26,6 +26,7 @@ BEGIN
   DROP TABLE IF EXISTS manager_accounts;
   DROP TABLE IF EXISTS manager_audit;
   DROP TABLE IF EXISTS manager_login_attempts;
+  DROP TABLE IF EXISTS manager_publisher_roles;
   DROP TABLE IF EXISTS manager_schema;
   DROP SEQUENCE IF EXISTS manager_request_number;
   DROP FUNCTION IF EXISTS manager_keep_row();
