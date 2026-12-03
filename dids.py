@@ -80,6 +80,18 @@ def _publisher_lookup():
             {(p["name"] or "").strip().lower(): p["id"] for p in pubs})
 
 
+def _new_publisher(rid, name, now, by_rid, by_name):
+    """A number in Ringba belongs to a publisher we have not seen a call from yet: add the publisher now, so it shows in
+    the Publishers list (and can be given to an affiliate manager). The first calls later still raise the 'new publisher' alert."""
+    got = db.q("INSERT INTO publishers (ringba_publisher_id, name, status, first_seen_at, created_at) "
+               "VALUES (:r,:n,'active',:now,:now) RETURNING id", r=rid or None, n=name, now=now)
+    pid = got[0]["id"]
+    if rid:
+        by_rid[rid] = pid
+    by_name.setdefault(name.lower(), pid)
+    return pid
+
+
 def upsert_dids(items):
     """New numbers are added (clock starts at their created date, or now). Existing ones get created date, label,
     publisher and next-charge date kept up to date. Items may come from Ringba, a pasted list or a file."""
@@ -91,6 +103,8 @@ def upsert_dids(items):
     for it in items:
         aff_id, aff_name, nxt = it.get("affiliate_id"), it.get("affiliate_name"), it.get("next_charge")
         pid = by_rid.get(aff_id) or by_name.get((aff_name or "").strip().lower()) if (aff_id or aff_name) else None
+        if pid is None and "affiliate_id" in it and (aff_name or "").strip():
+            pid = _new_publisher(aff_id, aff_name.strip(), now, by_rid, by_name)   # a publisher Ringba knows, with no call yet
         row = have.get(it["number"])
         if row is None:
             db.x("INSERT INTO dids (number, ringba_number_id, label, status, added_at, publisher_id, affiliate_name, next_charge_at, campaign_id) "
