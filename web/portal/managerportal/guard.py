@@ -58,7 +58,25 @@ def terms_from(values, emails=()):
     return out
 
 
+TERMS_TTL = 120          # seconds the list of known names is kept in memory (it needs five database questions to build)
+_cache = {}
+
+
 def load_terms(campaigns=True):
+    import time
+    hit = _cache.get(campaigns)
+    if hit and time.monotonic() - hit[0] < TERMS_TTL:
+        return hit[1]
+    terms = _load_terms(campaigns)
+    _cache[campaigns] = (time.monotonic(), terms)
+    return terms
+
+
+def forget_terms():
+    _cache.clear()
+
+
+def _load_terms(campaigns=True):
     names, emails = [], []
     for r in store.q("SELECT name, ringba_buyer_id, buyer_email, extra_cc FROM buyers"):
         names += [r["name"], r["ringba_buyer_id"]]

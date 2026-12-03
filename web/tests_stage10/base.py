@@ -19,6 +19,9 @@ import db  # noqa: E402
 
 from portal.managerportal import perms, workflow  # noqa: E402
 
+from portal.managerportal import guard as _guard  # noqa: E402
+
+_guard.TERMS_TTL = 0                       # the tests change buyer and campaign names at once; the shipped value is 120 seconds
 workflow.MAX_REQUESTS_PER_DAY = 1000      # the tests send many requests as one login; test_05 checks the real limit
 
 # every page of the manager portal that shows data: url name -> the rights, any of which opens it
