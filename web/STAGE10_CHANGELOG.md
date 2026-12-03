@@ -1,5 +1,8 @@
 # Stage 10 changelog
 
+## Update 3 (3 Dec)
+- `columns.js` (column chooser + fit-to-screen), table CSS in `app.css`, script tag in both base templates.
+
 ## Update 2 (3 Dec)
 - `db.py`: web-only option to send the statement time limit together with the first query (`MERGE_TIMEOUT`), and no ping before each query (`apps.py` turns both on for the web app only).
 - `guard.py`: the list of known buyer/target/campaign names is kept in memory for 120 seconds.

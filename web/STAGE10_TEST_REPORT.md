@@ -2,7 +2,7 @@
 
 Run on: a local throw-away PostgreSQL 16 test database (the test harness refuses any database that is not on localhost, has no "test" in its name, or has foreign tables). **No real database, e-mail server or Ringba account was used.**
 
-**Result: 144 tests, all pass** (`python -m unittest discover -s tests_stage10 -t . -p "test_0*.py"` from `web/`, with `P2C_TEST_DATABASE_URL` set).
+**Result: 145 tests, all pass** (`python -m unittest discover -s tests_stage10 -t . -p "test_0*.py"` from `web/`, with `P2C_TEST_DATABASE_URL` set).
 
 | File | Tests | Covers |
 |---|---|---|
@@ -10,7 +10,7 @@ Run on: a local throw-away PostgreSQL 16 test database (the test harness refuses
 | test_02_scope_and_secrets | 31 | publisher scoping, deny-by-default rights, money columns, downloads, buyer-name sweep over every page/CSV/XLSX/URL variant, SQL and template static checks |
 | test_03_requests | 50 | sending, snapshot, idempotency, validation, IDOR, attachments, status flow, amend, concurrency, internal notes, no delete, tabs/filters, notices and e-mail queue, categories, settings |
 | test_04_migration | 11 | preflight is read-only, apply twice, verify, triggers, rollback (needs the words), old tables identical before/after, app still runs without the new tables, live-style `email_archive` |
-| test_06_owner_search_publishers | 8 | boss-owned marking, search boxes, assign link, publishers made from the number list, amount wording update |
+| test_06_owner_search_publishers | 9 | boss-owned marking, search boxes, assign link, publishers made from the number list, amount wording update |
 | test_05_review_fixes | 5 | proxy address header, risky uploads, daily limits, campaign names in the guard |
 
 Other checks

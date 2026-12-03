@@ -1,5 +1,21 @@
 # Django web app: what's new
 
+## 🆕 Web Stage 10, update 3 (3 Dec): every table fits the page + choose your columns
+**Files to upload:** `p2c-stage10-update3.zip` (all keep their `web/...` paths). No SQL. Upload, wait for Render **Live**, then press **Ctrl+F5**.
+
+| # | What | How it works |
+|---|------|--------------|
+| U9 | **Columns button on every table** (admin pages and manager portal) | Click **Columns**, tick or untick the columns, **Show all** brings everything back. Your choice is remembered in your browser for that page. At least one column always stays. Downloads (CSV/Excel) always have all columns. |
+| U10 | **Tables fit the page** | No sideways scrolling on a computer screen. Numbers and names are no longer cut into pieces. If a table has too many columns for your screen (for example the 16-column Calls table), the page hides the last columns by itself and says so above the table; click **Columns** to choose the ones you want. After you choose, the page never hides columns by itself. |
+| U11 | Small touches | Row highlight when the mouse is over a row; smaller, tighter text in big tables. |
+
+**Honest notes**
+- On a **phone** a table with many columns still scrolls sideways (squeezing 16 columns into 6 cm cannot be read). Use **Columns** there to keep only what you need.
+- The choice is stored in the browser of that computer (not on the server). Another computer or a private window starts again with the default.
+- Tested: 145 tests pass; real Chromium at 1366 px, 1024 px and phone width on 12 pages: all desktop tables fit, no script errors.
+
+---
+
 ## 🆕 Web Stage 10, update 2 (3 Dec): faster pages + guide for managers
 **Files to upload:** `p2c-stage10-update2.zip`. **`db.py` goes in the main folder of the repo (not in `web/`).** The other files keep their `web/...` paths. No SQL this time. Upload, wait for Render **Live**.
 

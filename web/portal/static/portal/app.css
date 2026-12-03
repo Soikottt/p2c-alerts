@@ -263,7 +263,7 @@ div.kpi:hover { border-color: var(--line); }
   .bulkform td.pick { width: auto; }
 }
 
-.gridstack td { overflow-wrap: anywhere; }
+.gridstack td { overflow-wrap: break-word; }
 .gridstack td.main, .gridstack td.pub { min-width: 72px; }
 .gridstack td.num { overflow-wrap: normal; }
 .gridstack td.mail { min-width: 136px; }
@@ -346,3 +346,35 @@ input[type="file"] { max-width: 100%; font: inherit; }
 .pickrow > label.small { font-weight: 400; }
 [data-filter-hidden] { display: none !important; }
 fieldset[data-filter-empty] { display: none; }
+
+/* ---- tables fit the page: no sideways scrolling on a normal screen; long words wrap, numbers stay on one line ---- */
+table, .alerttable, .widetable { min-width: 0; }
+th, td, .snug td, .snug th { padding: 8px 8px; font-size: 13px; }
+th { vertical-align: bottom; overflow-wrap: break-word; }
+td { overflow-wrap: break-word; word-break: normal; }      /* a number or a name is never cut into pieces; only a very long unbroken text may break */
+td.num { white-space: nowrap; overflow-wrap: normal; }
+td.wrap, .alerttable td.main, .alerttable td.pub, .widetable td.pub, .stack td.pub, .gridstack td.main, .gridstack td.pub, .gridstack td.mail { min-width: 0; }
+tbody tr:hover td { background: var(--hover, rgba(127, 127, 127, 0.07)); }
+.tablewrap { overflow-x: auto; }       /* only a phone or a very long unbroken text can still scroll */
+
+/* ---- column chooser ---- */
+.colbar { position: relative; display: flex; flex-wrap: wrap; align-items: center; justify-content: flex-end; gap: 4px 12px; margin: 4px 0 6px; }
+.colnote { margin: 0; flex: 1 1 260px; text-align: right; }
+table.dense th, table.dense td { padding: 6px 5px; font-size: 12px; }
+.colbar .colnote[hidden] { display: none; }
+.colbar .btn.on { border-color: var(--accent); color: var(--accent); }
+.colmenu { position: absolute; right: 0; top: 100%; z-index: 20; min-width: 220px; max-width: min(92vw, 340px); max-height: 60vh; overflow: auto;
+  background: var(--surface); border: 1px solid var(--line); border-radius: 12px; padding: 8px 12px 10px; box-shadow: 0 8px 28px rgba(0, 0, 0, 0.18); }
+.colmenu label.check { display: flex; margin: 6px 0; }
+.colmenu[hidden] { display: none; }
+.colactions { border-top: 1px solid var(--line); margin-top: 8px; padding-top: 8px; }
+.colhide { display: none !important; }
+
+/* a phone is too narrow for 10+ columns squeezed together: there the table may scroll sideways instead (the Columns button helps) */
+@media (max-width: 760px) {
+  .tablewrap table { min-width: 620px; }
+  .tablewrap .stack table, .stack table { min-width: 0; }
+  .colbar { justify-content: stretch; }
+  .colbar .btn { width: 100%; }
+  .colmenu { left: 0; right: 0; max-width: none; }
+}
