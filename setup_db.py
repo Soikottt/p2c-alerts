@@ -39,6 +39,9 @@ RULE_SEEDS = [
      "The 5-minute engine did not run for N minutes. N = 'Count' (minutes)."),
     ("sync_error", "Ringba sync failed", True, None, None, False, False, False,
      "The engine could not read call data from Ringba."),
+    ("unassigned_publisher", "URGENT: publisher without an affiliate manager", True, None, None, False, False, False,
+     "Every publisher (old or new) must have an affiliate manager. This urgent e-mail goes to the admin address(es) with the list of "
+     "publishers that have none (or only a switched-off manager). Repeated once a day, and at once when a new one appears, until all are assigned."),
     ("alert_response", "Someone answered an alert email", True, None, None, False, False, False,
      "Sent to you when someone clicks an answer button in an alert email."),
 ]
@@ -210,6 +213,8 @@ def ensure_columns():
         db.q1("SELECT event FROM task_log LIMIT 1")
         db.q1("SELECT day, paid FROM daily_stats LIMIT 1")
         db.q1("SELECT day FROM insight_days LIMIT 1")
+        if not db.q1("SELECT 1 AS x FROM alert_rules WHERE alert_type='unassigned_publisher'"):
+            raise LookupError("the 'publisher without a manager' alert is not set up yet")
         return False
     except Exception:
         run(log=lambda m: None, migrate=False)          # safe to repeat: every step is 'IF NOT EXISTS' / 'ON CONFLICT DO NOTHING'

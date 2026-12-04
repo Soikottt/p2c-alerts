@@ -154,6 +154,8 @@ def _retire_missing(seen):
     for d in gone:
         notes = f"{d['notes']} {stamp}" if d["notes"] else stamp
         db.x("UPDATE dids SET status='retired', notes=:n WHERE id=:i", n=notes, i=d["id"])
+        import retire_notes
+        retire_notes.record(d["id"], "Not in Ringba's number list any more (retired automatically).", "system", "auto")
         try:
             import v2_features
             v2_features.audit("did_auto_retired", f"DID {d['number']} automatically retired because it was not in Ringba", entity_type="did", entity_id=d["id"])

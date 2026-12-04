@@ -48,6 +48,8 @@ PLACEHOLDERS = {
                      ("next_step", "What happens if nobody answers (reminder / pause rules, filled in automatically)")],
     "engine_stale": [("gap_minutes", "Minutes the engine was offline"), ("last_sync", "Time of the last good sync")],
     "sync_error": [("error", "The error message")],
+    "unassigned_publisher": [("count", "How many publishers have no affiliate manager"), ("publisher_list", "The list of those publishers (name, last call)"),
+                             ("app_url", "Address of this app")],
     "alert_response": [("responder", "Name of the person who answered"), ("choice", "The option they clicked"),
                        ("note", "Their note"), ("original_subject", "Subject of the original alert"),
                        ("effect_text", "What the system did automatically"),
@@ -97,6 +99,11 @@ DEFAULTS = {
                      "The last successful Ringba sync was at **{last_sync}** ({gap_minutes} minutes ago).\n"
                      "Calls in that gap are caught up now, but alerts were late. Check GitHub Actions if this repeats."),
     "sync_error": ("Ringba sync failed", "The engine could not read calls from Ringba.\n\n**Error:** {error}"),
+    "unassigned_publisher": ("URGENT: {count} publisher(s) have no affiliate manager",
+                             "**{count} publisher(s) have no affiliate manager.** Every publisher must have an owner who looks after it, "
+                             "and who sees it in the manager portal.\n\n{publisher_list}\n\n"
+                             "**Action:** open the app, go to **Affiliate managers**, and assign each publisher to a manager. "
+                             "A publisher the boss owns must be assigned to another manager, who manages it for the boss.\n\n{app_url}"),
     "alert_response": ("Answer received: {choice} ({original_subject})",
                        "**{responder}** answered an alert.\n\n- **Alert:** {original_subject}\n- **Answer:** {choice}\n"
                        "- **Note for the team:** {note}\n- **What the system did:** {effect_text}\n\n"
@@ -125,6 +132,8 @@ SAMPLE = {
 SAMPLE["new_publisher"] = {**SAMPLE["call"], "call_number": "3", "first_n": "10"}
 SAMPLE["lapsed_publisher"] = {**SAMPLE["call"], "gap_days": "41", "last_call_time": "2026-09-29 11:02 AM EDT"}
 SAMPLE["watchlist_buyer"] = SAMPLE["call"]
+SAMPLE["unassigned_publisher"] = {"count": "2", "publisher_list": "- Acme Media (last call 2026-12-01)\n- New Leads Co (no calls yet)",
+                                  "app_url": "https://example.onrender.com"}
 SAMPLE["watchlist_target"] = {**SAMPLE["call"], "target": "Rehab Main Target", "target_id": "PI1234abcd"}
 SAMPLE["publisher_cap"] = {**SAMPLE["cap"], "entity_type": "publisher", "name": "Acme Media", "metric_label": "converted calls"}
 SAMPLE["buyer_cap"] = SAMPLE["cap"]

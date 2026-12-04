@@ -460,6 +460,43 @@ def rule_task_digest(now):
     return a + f + tasks.run_digest(now)
 
 
+UNASSIGNED_LIST_MAX = 40
+
+
+def unassigned_publishers():
+    """Publishers that nobody looks after: no line in publisher_managers, or only managers that are switched off.
+    Old and new publishers alike. A publisher the boss owns also needs a manager (who manages it for the boss),
+    so it is on this list too until one is assigned. Returns [{id, name, last_call}], oldest name first."""
+    return db.q("""SELECT p.id, p.name, (SELECT MAX(c.call_at) FROM calls c WHERE c.publisher_id = p.id) AS last_call
+                   FROM publishers p
+                   WHERE NOT EXISTS (SELECT 1 FROM publisher_managers pm JOIN affiliate_managers m ON m.id = pm.manager_id
+                                     WHERE pm.publisher_id = p.id AND m.active = TRUE)
+                   ORDER BY LOWER(p.name), p.id""")
+
+
+def rule_unassigned_publishers(now):
+    """ONE urgent e-mail to the admin address listing every publisher without an affiliate manager. A new one is created at once
+    when the list changes, and again each day (portal time zone) while the list is not empty."""
+    if not alerts.rule_enabled("unassigned_publisher"):
+        return 0
+    rows = unassigned_publishers()
+    if not rows:
+        return 0
+    import hashlib
+    import actions
+    from timeutil import tz
+    ids = ",".join(str(r["id"]) for r in sorted(rows, key=lambda r: r["id"]))
+    key = f"unassigned:{now.astimezone(tz()):%Y%m%d}:{hashlib.sha1(ids.encode()).hexdigest()[:10]}"
+    if key in alerts.existing_keys([key]):
+        return 0
+    lines = [f"- {r['name']} ({'last call ' + fmt(r['last_call']) if r['last_call'] else 'no calls yet'})"
+             for r in rows[:UNASSIGNED_LIST_MAX]]
+    if len(rows) > UNASSIGNED_LIST_MAX:
+        lines.append(f"- ... and {len(rows) - UNASSIGNED_LIST_MAX} more (see the Publishers page, filter: No manager)")
+    ctx = {"count": len(rows), "publisher_list": "\n".join(lines), "app_url": actions.app_url() or "(open your P2C app)"}
+    return 1 if alerts.create_alert("unassigned_publisher", key, ctx) else 0
+
+
 def run_all(now=None, log=None, max_new=None, seconds=None):
     """Every rule once. `max_new` / `seconds` limit how many alerts one run may create (the rest comes next run)."""
     import time
@@ -469,7 +506,7 @@ def run_all(now=None, log=None, max_new=None, seconds=None):
     alerts.set_budget(max_new, seconds)
     try:
         for name, fn in [("publishers", rule_new_and_lapsed_publisher), ("watchlist", rule_watchlist_buyer), ("watchlist_target", rule_watchlist_target),
-                         ("caps", rule_caps), ("targets", rule_target_caps), ("dids", rule_inactive_dids), ("new dids", rule_new_dids_no_calls), ("tasks", rule_task_digest)]:
+                         ("caps", rule_caps), ("targets", rule_target_caps), ("dids", rule_inactive_dids), ("new dids", rule_new_dids_no_calls), ("tasks", rule_task_digest), ("unassigned publishers", rule_unassigned_publishers)]:
             t0 = time.monotonic()
             out[name] = fn(now)
             if log:
