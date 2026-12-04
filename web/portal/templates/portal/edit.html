@@ -8,6 +8,9 @@
 <form method="post" action="" class="card block narrowcard" novalidate>
   {% csrf_token %}
   {% include "portal/_fields.html" %}
+  {% if reason_box %}<div class="field"><label for="f-retire_reason">Why is this DID retired? <span class="muted">(used only if you set the status to retired)</span></label>
+    <textarea id="f-retire_reason" name="retire_reason" rows="3" maxlength="{{ reason_max }}">{{ reason_text }}</textarea>
+    <p class="muted small help">A short reason helps the team later (for example: the publisher stopped, the campaign ended).</p></div>{% endif %}
   <div class="actions wrap spaced"><button type="submit" class="btn primary">{{ button }}</button><a class="btn" href="{{ back_url }}">Cancel</a></div>
 </form>
 {% if delete_url %}

@@ -378,3 +378,11 @@ table.dense th, table.dense td { padding: 6px 5px; font-size: 12px; }
   .colbar .btn { width: 100%; }
   .colmenu { left: 0; right: 0; max-width: none; }
 }
+
+/* Drag the right edge of a heading to change the width of a column (columns.js). Desktop only. */
+table.resizable th { position: relative; }
+.colgrip { position: absolute; top: 0; right: 0; width: 9px; height: 100%; cursor: col-resize; user-select: none; touch-action: none; z-index: 2; }
+.colgrip::after { content: ""; position: absolute; top: 25%; bottom: 25%; right: 0; width: 1px; background: var(--line); }
+.colgrip:hover::after, .colgrip.on::after { width: 3px; background: var(--accent, #1a73e8); }
+table.resized td, table.resized th { overflow-wrap: break-word; }
+@media (max-width: 760px) { .colgrip { display: none; } }

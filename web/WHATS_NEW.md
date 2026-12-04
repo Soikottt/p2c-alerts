@@ -1,5 +1,31 @@
 # Django web app: what's new
 
+## 🆕 Web Stage 10, update 4 (4 Dec): no publisher without a manager, answer alerts in the portal, one final e-mail, retire reasons
+**Files to upload:** `p2c-stage10-update4.zip`. **Seven files go in the MAIN folder of the repo (not in `web/`):** `actions.py`, `alerts.py`, `dids.py`, `retire_notes.py` (new), `rules.py`, `setup_db.py`, `templates.py`. The other files keep their `web/...` paths. **No SQL to run.** Upload, wait for Render **Live**, press **Ctrl+F5**. The 5-minute engine needs the main-folder files too (it sends the new urgent e-mail).
+
+| # | What | How it works |
+|---|------|--------------|
+| U12 | **Urgent e-mail: publisher without a manager** | Every engine run checks **all** publishers (old and new). Any publisher with no affiliate manager (or only a switched-off manager) goes into **one urgent e-mail to the admin address**. A new e-mail is made at once when the list changes, and again every day while the list is not empty. A publisher the boss owns also needs a manager (who manages it for the boss), so it is on the list too. Wording is editable in Email templates ("URGENT: publisher without an affiliate manager"); it can be switched off in Settings → alert rules. |
+| U13 | **See who owns which publisher** | Admin **Publishers** page: column **Affiliate managers** shows "Alice (owner)" or "Bob (manages for the boss)", red **NOBODY - urgent** when empty, an **Assign now** link, a banner with the count and a "Show only these" filter. The Dashboard shows a red line when any publisher has nobody. The assign page (Publishers → managers) also shows the owner text and **Show only these**. |
+| U14 | **Campaign name** | Manager **DID report** (and its CSV/Excel) has a **Campaign** column (the newest campaign of that DID's calls; hidden if it holds a buyer name). Admin **Manager requests** list and request page show the **Campaign** (for a DID request: that DID's campaigns; for a publisher request: the publisher's campaigns of the last 90 days). |
+| U15 | **One final e-mail per request** | Approve, amend and "work done" give the manager an **in-app notification only**. The **e-mail** goes once at the end: completed, declined or cancelled (also when you ask for information, reopen or answer). The approve notification says: "you get ONE e-mail when completed". |
+| U16 | **Managers answer alerts in the portal** | Manager portal → E-mail alerts → **Answer**. Same options as the e-mail buttons, saved by the same code: first answer wins (e-mail or portal), the admin gets the same "answer received" e-mail, the case note and audit are the same. The page shows no buyer, subject or e-mail text. Needs the manager's existing right "E-mail alerts" or "DID alerts". |
+| U17 | **Retire reason for DIDs** | When an active DID becomes **retired** (edit page, bulk "Mark as retired", an e-mail/portal answer "Remove this DID", or the automatic Ringba check) a reason is saved with who/when. The edit page and the bulk bar have a **reason box** (optional). DID page → **Why this DID is retired** lets you write or change it later. The DID table has a **Why retired** column. **DIDs that were already retired before today get no box and no line.** |
+| U18 | **DIDs are now a table** | Admin DIDs page is a real table (DID, Status, Publisher, **Campaign**, Idle days, Last call, Calls/connected, Created, Next charge, Cost, Why retired, Notes) with the Columns button and bulk tick boxes. The **Edit** link is under the number. |
+| U19 | **Column width is editable** | On every table (computer screen): drag the **right edge of a heading** to change that column. Remembered in your browser. **Double-click** the edge or press **Reset widths** to go back. |
+| U20 | **Manager guide** | `AFFILIATE_MANAGER_GUIDE.docx/.md`: only a short "What is new" section and three changed lines. |
+
+**What to expect after the upload**
+- On its **first run** the engine will send **one urgent e-mail** listing every publisher that has no manager right now. Assign them (Publishers → **Assign now**), and the mails stop.
+- The table `did_retire_notes` is created by itself the first time it is needed. It is not part of the Stage 10 SQL, so the rollback SQL does not touch it.
+
+**Honest notes**
+- The retire reason is **optional** (a box you can leave empty; the DID page then says "No reason written yet"). I did not make it compulsory because bulk and automatic retirements have nobody to ask. Tell me if you want it compulsory in the web edit page.
+- The Streamlit app (`analytics_app.py` / `app.py`) does not ask for a reason; only the web app, e-mail/portal answers and the automatic check record one.
+- A manager's answer **"Remove this DID"** really retires the DID (as the e-mail button always did).
+- Tested: **176 tests pass** (31 new) on a throw-away local database; real Chromium: column dragging, the DID table, the answer page, the banner. 19 old admin pages compared with Stage 9: identical except the Status page note. **Not tested:** the real Neon database, Render, real e-mail sending, real Ringba.
+
+---
 ## 🆕 Web Stage 10, update 3 (3 Dec): every table fits the page + choose your columns
 **Files to upload:** `p2c-stage10-update3.zip` (all keep their `web/...` paths). No SQL. Upload, wait for Render **Live**, then press **Ctrl+F5**.
 

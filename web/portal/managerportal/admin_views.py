@@ -307,6 +307,7 @@ def _request_page(request, reference, status=200, typed=None, problem="", open_a
                     "error": n["email_error"] or n["delivery_error"] or "",
                     "can_retry": n["email_state"] in ("not_queued", "waiting"),
                     "read": _when(n["read_at"], zone) if n["read_at"] else ""} for n in sent]
+    campaigns = workflow.campaign_names([row]).get((row["did_id"], row["publisher_id"]), "-")
     notices.mark_read_by_admin(_admin(request), row["id"])
     allowed = {a for a, states in workflow.ALLOWED.items() if row["status"] in states}
     typed = typed or {}
@@ -320,7 +321,7 @@ def _request_page(request, reference, status=200, typed=None, problem="", open_a
         "updated": _when(row["updated_at"], zone),
         "completed": _when(row["completed_at"], zone) if row["completed_at"] else "", "answers": answers,
         "timeline": timeline, "notices": notice_rows, "allowed": allowed, "problem": problem, "open_action": open_action,
-        "typed": typed, "inputs": forms.inputs(fields, current),
+        "typed": typed, "campaigns": campaigns, "inputs": forms.inputs(fields, current),
         "action_text": typed.get("action_text", "") if open_action == "amend" else (row["current_action"] or ""),
         "executed": workflow.execution_recorded(events), "access": workflow.has_access(None, row),
         "now_local": typed.get("performed_at") or now_local, "me": typed.get("performed_by") or _admin(request),

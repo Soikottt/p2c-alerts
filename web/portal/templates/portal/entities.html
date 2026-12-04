@@ -2,8 +2,9 @@
 {% block title %}{{ title }}{% endblock %}
 {% block content %}
 <div class="pagehead"><div><h1>{{ title }}</h1><p class="sub">Open a name to see its profile and to change it.</p></div>
-  <div class="actions wrap">{% if kind == "publisher" %}<a class="btn" href="{% url 'publisher_managers' %}">Managers on CC</a>{% else %}<a class="btn" href="{% url 'target_watchlist' %}">Target watchlist</a>{% endif %}<a class="btn primary" href="{{ add_url }}">Add a {{ kind }}</a></div>
+  <div class="actions wrap">{% if kind == "publisher" %}<a class="btn" href="{% url 'publisher_managers' %}">Assign managers</a>{% else %}<a class="btn" href="{% url 'target_watchlist' %}">Target watchlist</a>{% endif %}<a class="btn primary" href="{{ add_url }}">Add a {{ kind }}</a></div>
 </div>
+{% if kind == "publisher" %}{% if nobody %}<p class="alertbox warn"><b>{{ nobody }} publisher(s) have no affiliate manager.</b> Every publisher must have one (a publisher the boss owns needs a manager too). {% if only_none %}<a href="{% url 'publishers' %}">Show all</a>{% else %}<a href="{% url 'publishers' %}?manager=none">Show only these</a>{% endif %} &middot; <a href="{% url 'publisher_managers' %}?show=none">Assign them now</a></p>{% else %}<p class="muted small">Every publisher has an affiliate manager.</p>{% endif %}{% endif %}
 <form method="get" action="">
   <div class="searchrow">
     <label class="sr" for="q">Find by name or e-mail</label>

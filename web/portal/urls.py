@@ -42,6 +42,7 @@ urlpatterns = [
     path("email/templates/<rid:pk>/delete/", views_email.template_delete, name="template_delete"),
     path("dids/<rid:pk>/edit/", views_numbers.did_edit, name="did_edit"),
     path("dids/<rid:pk>/note/", views_numbers.did_note, name="did_note"),
+    path("dids/<rid:pk>/retire-reason/", views_numbers.did_retire_reason, name="did_retire_reason"),
     path("numbers/", views_numbers.numbers, name="numbers"),
     path("numbers/bulk/", views_numbers.numbers_bulk, name="numbers_bulk"),
     path("numbers/import/", views_numbers.numbers_import, name="numbers_import"),

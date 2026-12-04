@@ -9,7 +9,7 @@ from django.views.decorators.http import require_safe
 import db  # main project
 
 from . import display, filters as F, labels, tables
-from .views_edit import manager_names
+from .views_edit import manager_labels
 
 # the DID a DID alert is about is written in its snooze_key, for example "did:42"
 DID_OF_ALERT = ("CASE WHEN split_part(COALESCE(a.snooze_key,''),':',1)='did' AND split_part(COALESCE(a.snooze_key,''),':',2) "
@@ -45,6 +45,12 @@ def _entity_list(request, kind):
     where, values = "TRUE", {}
     if words:
         where, values = f"(e.name ILIKE :l OR COALESCE(e.{kind}_email,'') ILIKE :l)", {"l": tables.like(words)}
+    nobody_sql = ("NOT EXISTS (SELECT 1 FROM publisher_managers pm JOIN affiliate_managers am ON am.id = pm.manager_id "
+                  "WHERE pm.publisher_id = e.id AND am.active = TRUE)")
+    only_none = kind == "publisher" and request.GET.get("manager") == "none"
+    if only_none:
+        where += f" AND {nobody_sql}"
+    nobody = _count(f"SELECT COUNT(*) AS n FROM publishers e WHERE {nobody_sql}") if kind == "publisher" else 0
     other = ("(SELECT COUNT(*) FROM dids d WHERE d.publisher_id=e.id AND d.status='active')" if kind == "publisher"
              else "(SELECT COUNT(*) FROM targets t WHERE t.buyer_id=e.id)")
     since = db.now_utc() - timedelta(days=30)
@@ -55,23 +61,27 @@ def _entity_list(request, kind):
                     f"FROM {table} e WHERE {where} ORDER BY LOWER(e.name), e.id LIMIT :limit OFFSET :offset",
                     since=since, limit=limit, offset=offset, **values)
 
-    names = manager_names() if kind == "publisher" else {}
+    names = manager_labels() if kind == "publisher" else {}
 
     def make(r):
         out = [tables.cell(r["name"] or f"(no name, id {r['id']})", url=reverse(f"{kind}_detail", args=[r["id"]])),
                tables.cell(r["status"]), tables.cell(r["email"]), number(r["other"]), number(r["calls"])]
-        return out + ([tables.cell(names.get(r["id"]) or "Assign", url=reverse("publisher_managers") + f"?publisher={r['id']}")] if kind == "publisher" else [])
+        if kind != "publisher":
+            return out
+        who = names.get(r["id"])
+        return out + [tables.cell(who) if who else tables.cell("NOBODY - urgent", colour="bad"),
+                      tables.cell("Change" if who else "Assign now", url=reverse("publisher_managers") + f"?publisher={r['id']}")]
 
     title = "Publishers" if kind == "publisher" else "Buyers"
     listing = tables.Listing(
         table, ["Name", "Status", "E-mail", "Active DIDs" if kind == "publisher" else "Targets", "Calls (30 days)"]
-        + (["Affiliate managers"] if kind == "publisher" else []),
+        + (["Affiliate managers", "Assign"] if kind == "publisher" else []),
         _count(f"SELECT COUNT(*) AS n FROM {table} e WHERE {where}", **values), fetch, make,
         f"No {table} match." if words else f"No {table} yet.")
     if tables.wants_csv(request):
         return listing.csv()
     return render(request, "portal/entities.html", {
-        "active": table, "title": title, "words": words, "grid": listing.show(request), "kind": kind,
+        "active": table, "title": title, "words": words, "grid": listing.show(request), "kind": kind, "nobody": nobody, "only_none": only_none,
         "add_url": reverse(f"{kind}_add")})
 
 
@@ -184,7 +194,7 @@ def _profile(request, kind, pk):
     if kind == "buyer":
         facts.insert(2, ("Watchlist", "Yes" if row.get("watchlist") else "No"))
     else:
-        facts.insert(2, ("Affiliate managers", manager_names().get(pk) or "None"))
+        facts.insert(2, ("Affiliate managers", manager_labels().get(pk) or "NOBODY - assign one"))
     return render(request, "portal/profile.html", {
         "active": table, "back_title": table.capitalize(), "back_url": reverse(table),
         "title": row["name"] or f"(no name, id {pk})", "facts": facts, "tiles": tiles, "kind": kind,

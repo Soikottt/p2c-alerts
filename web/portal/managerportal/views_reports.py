@@ -237,15 +237,19 @@ def dids(request):
     total = data.did_count(manager, publisher, status, words)
     money = data.money_for(manager)
     monthly = manager.has("fin_cost")
-    columns = [Column("DID"), Column("Publisher"), Column("Status"), Column("Added", "time"), Column("Last stored call", "time")]
+    columns = [Column("DID"), Column("Campaign"), Column("Publisher"), Column("Status"), Column("Added", "time"),
+               Column("Last stored call", "time")]
     columns += _count_columns(manager, money, talk=False)
     if monthly:
         columns.append(Column("Monthly DID cost", "money"))
 
+    checker = guard.buyer_only()
+
     def fetch(limit, offset):
         out = []
         for r in data.dids(manager, period.start, period.end, publisher, status, words, limit, offset):
-            row = [r["number"], _name(manager, r["publisher_id"]), _status(DID_STATUS, r["status"]), r["added_at"], r["last_call"]]
+            row = [r["number"], data.campaign(r["campaign"], checker), _name(manager, r["publisher_id"]),
+                   _status(DID_STATUS, r["status"]), r["added_at"], r["last_call"]]
             row += _count_values(r, money, talk=False)
             if monthly:
                 row.append(r["monthly_cost"])
@@ -303,12 +307,13 @@ def email_alerts(request):
     total = data.count_alerts(manager, period.start, period.end, publisher, kind)["n"]
     columns = [Column("Alert"), Column("Type"), Column("Publisher"), Column("DID"), Column("Created", "time"),
                Column("E-mail"), Column("Sent", "time"), Column("Sent to you", "bool"), Column("Answered", "bool"),
-               Column("Work state")]
+               Column("Work state"), Column("Answer")]
 
     def fetch(limit, offset):
         return [[f"A{r['id']}", types.get(r["alert_type"], "Other"), _name(manager, r["publisher_id"]), r["did"],
                  r["created_at"], _status(SEND_STATUS, r["status"]), r["sent_at"], r["mine"], r["responded_at"] is not None,
-                 _status(CASE_STATUS, r["case_status"] or "open")]
+                 _status(CASE_STATUS, r["case_status"] or "open"),
+                 Link("View" if r["responded_at"] else "Answer", reverse("manager:alert_answer", args=[r["id"]]))]
                 for r in data.alerts(manager, period.start, period.end, publisher, kind, limit, offset)]
 
     report = _report("email-alerts", "E-mail alerts", manager, period, publisher, latest_call=False)

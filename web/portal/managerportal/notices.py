@@ -18,12 +18,13 @@ DELIVERY = {"pending": "Queued – not sent yet", "sent": "Sent (accepted by the
             "dry_run": "Test mode only – not sent", "failed": "Sending failed", "skipped": "Not sent (skipped)"}
 
 
-def create(t, audience, account_id, request_id, event_id, title, message):
+def create(t, audience, account_id, request_id, event_id, title, message, email=True):
     """Inside the transaction of the change. Making the same notice twice does nothing."""
     key = f"{audience}:{account_id or 0}:{event_id}"
     row = t.q1("INSERT INTO manager_notifications (audience, account_id, request_id, event_id, title, message, dedupe_key, "
-               "created_at) VALUES (:au,:a,:r,:e,:t,:m,:k,:at) ON CONFLICT (dedupe_key) DO NOTHING RETURNING id",
-               au=audience, a=account_id, r=request_id, e=event_id, t=title, m=message, k=key, at=db.now_utc())
+               "created_at, email_state) VALUES (:au,:a,:r,:e,:t,:m,:k,:at,:es) ON CONFLICT (dedupe_key) DO NOTHING RETURNING id",
+               au=audience, a=account_id, r=request_id, e=event_id, t=title, m=message, k=key, at=db.now_utc(),
+               es="waiting" if email else "none")
     return row["id"] if row else None
 
 

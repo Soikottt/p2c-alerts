@@ -25,36 +25,35 @@
 {% if rows %}
 <form method="post" action="{% url 'numbers_bulk' %}" data-confirm="Change all the ticked numbers?">
   {% csrf_token %}<input type="hidden" name="next" value="{{ here }}">
-  <div class="numberlist">
+  <div class="tablewrap gridstack"><table class="snug">
+    <thead><tr><th scope="col">Pick</th><th scope="col">DID</th><th scope="col">Status</th><th scope="col">Publisher</th><th scope="col">Campaign</th><th scope="col">Idle days</th><th scope="col">Last call</th><th scope="col">Calls / connected 30d</th><th scope="col">Created</th><th scope="col">Next charge</th><th scope="col">Monthly cost</th><th scope="col">Why retired</th><th scope="col">Notes</th></tr></thead>
+    <tbody>
   {% for r in rows %}
-    <article class="numbercard">
-      <label class="check"><input type="checkbox" name="id" value="{{ r.id }}"><span class="sr">Tick {{ r.number }}</span></label>
-      <div class="numbermain">
-        <div><a class="rowlink" href="{% url 'did_detail' r.id %}"><b>{{ r.number }}</b></a>
-          {% if r.status == "retired" %}<span class="chip gray">retired</span>{% endif %}{% if r.never_alert %}<span class="chip warn">Never alert</span>{% endif %}{% if r.case %}<span class="chip info">{{ r.case }}</span>{% endif %}
-          {% if r.label %}<span class="muted">{{ r.label }}</span>{% endif %}</div>
-        <div class="muted small">{{ r.publisher|default:"no publisher" }}{% if r.campaign %} · {{ r.campaign }}{% endif %}</div>
-        <dl class="mini">
-          <div><dt>Idle days</dt><dd>{{ r.idle|default_if_none:"-" }}</dd></div>
-          <div><dt>Last call</dt><dd>{{ r.last_text }}</dd></div>
-          <div><dt>Calls / connected, 30 days</dt><dd>{{ r.calls }} / {{ r.connected }}</dd></div>
-          <div><dt>Created</dt><dd>{{ r.added_text }}</dd></div>
-          <div><dt>Next charge</dt><dd>{{ r.next_text }}</dd></div>
-          <div><dt>Monthly cost</dt><dd>{{ r.cost }}</dd></div>
-        </dl>
-        {% if r.note %}<div class="small"><b>AM note:</b> {{ r.note }}</div>{% endif %}
-        {% if r.notes %}<div class="small"><b>Team notes:</b> {{ r.notes|truncatechars:300 }}</div>{% endif %}
-      </div>
-      <a class="btn" href="{% url 'did_edit' r.id %}" aria-label="Edit {{ r.number }}">Edit</a>
-    </article>
+    <tr>
+      <td data-label="Pick"><label class="check"><input type="checkbox" name="id" value="{{ r.id }}"><span class="sr">Tick {{ r.number }}</span></label></td>
+      <td data-label="DID" class="main"><a class="rowlink" href="{% url 'did_detail' r.id %}"><b>{{ r.number }}</b></a> <a class="small" href="{% url 'did_edit' r.id %}" aria-label="Edit {{ r.number }}">Edit</a>{% if r.label %}<div class="muted small">{{ r.label }}</div>{% endif %}</td>
+      <td data-label="Status">{% if r.status == "retired" %}<span class="chip gray">retired</span>{% else %}{{ r.status }}{% endif %}{% if r.never_alert %} <span class="chip warn">Never alert</span>{% endif %}{% if r.case %} <span class="chip info">{{ r.case }}</span>{% endif %}</td>
+      <td data-label="Publisher" class="pub">{{ r.publisher|default:"-" }}</td>
+      <td data-label="Campaign" class="pub">{{ r.campaign|default:"-" }}</td>
+      <td data-label="Idle days" class="num">{{ r.idle|default_if_none:"-" }}</td>
+      <td data-label="Last call">{{ r.last_text }}</td>
+      <td data-label="Calls / connected 30d" class="num">{{ r.calls }} / {{ r.connected }}</td>
+      <td data-label="Created">{{ r.added_text }}</td>
+      <td data-label="Next charge">{{ r.next_text }}</td>
+      <td data-label="Monthly cost" class="num">{{ r.cost }}</td>
+      <td data-label="Why retired">{% if r.reason %}{{ r.reason|truncatechars:160 }}{% elif r.reason_known %}<a href="{% url 'did_detail' r.id %}#retired">Add reason</a>{% else %}-{% endif %}</td>
+      <td data-label="Notes">{% if r.note %}<b>AM:</b> {{ r.note }}{% endif %}{% if r.notes %} {{ r.notes|truncatechars:160 }}{% endif %}</td>
+    </tr>
   {% endfor %}
-  </div>
+    </tbody></table></div>
   <div class="card bulk">
     <label for="action">With the ticked numbers</label>
     <div class="actionrow">
       <div><select id="action" name="action"><option value="">Choose…</option><option value="never_on">Never alert: on</option><option value="never_off">Never alert: off</option><option value="retire">Mark as retired</option><option value="activate">Set to active</option></select></div>
       <button type="submit" class="btn primary">Apply</button>
     </div>
+    <label for="retire_reason">Reason, if you mark them as retired <span class="muted">(optional)</span></label>
+    <input type="text" id="retire_reason" name="retire_reason" maxlength="1000" autocomplete="off">
   </div>
 </form>
 {% endif %}

@@ -24,11 +24,11 @@
 </details>
 <p class="muted small" role="status">{% if total %}{{ total }} request{{ total|pluralize }}{% else %}No request here.{% endif %}</p>
 {% if rows %}<div class="tablewrap gridstack" tabindex="0" aria-label="Requests"><table class="snug">
-  <thead><tr><th>Reference</th><th>Manager</th><th>Category</th><th>Publisher</th><th>DID</th><th>Status</th><th>Sent</th><th>Last change</th></tr></thead>
+  <thead><tr><th>Reference</th><th>Manager</th><th>Category</th><th>Publisher</th><th>DID</th><th>Campaign</th><th>Status</th><th>Sent</th><th>Last change</th></tr></thead>
   <tbody>{% for r in rows %}<tr>
     <td data-label="Reference" class="main"><a href="{% url 'pa_request' r.reference %}">{{ r.reference }}</a>{% if r.unread %} <span class="chip info">new</span>{% endif %}</td>
     <td data-label="Manager" class="pub">{{ r.manager_name }}</td><td data-label="Category" class="pub">{{ r.category_name }}</td>
-    <td data-label="Publisher" class="pub">{{ r.publisher_name|default:"-" }}</td><td data-label="DID" class="num">{{ r.did_number|default:"-" }}</td>
+    <td data-label="Publisher" class="pub">{{ r.publisher_name|default:"-" }}</td><td data-label="DID" class="num">{{ r.did_number|default:"-" }}</td><td data-label="Campaign" class="pub">{{ r.campaigns }}</td>
     <td data-label="Status" class="pub"><span class="chip {{ r.colour }}">{{ r.state }}</span></td>
     <td data-label="Sent" class="num">{{ r.created }}</td><td data-label="Last change" class="num">{{ r.updated }}</td>
   </tr>{% endfor %}</tbody>

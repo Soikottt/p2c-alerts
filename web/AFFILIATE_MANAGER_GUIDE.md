@@ -4,6 +4,13 @@ This guide is for you, the affiliate manager. It is short and uses simple words.
 Your admin gives you a link and tells you which pages you can use. If a page is not in your menu, your admin has not turned it on for you.
 
 ---
+## What is new (4 December 2026)
+- **You can answer an alert in the portal.** Open **E-mail alerts** and click **Answer** on the row. Choose one answer, write a note if you want, click **Save my answer**. It is the **same** as clicking the button in the alert e-mail: the answer is saved once, the admin gets the same e-mail, and the **first answer wins** (from the e-mail or from the portal). If the alert was already answered, you see who answered and what.
+- **DID report** now has a **Campaign** column.
+- **One e-mail per request.** When the admin approves your request you see it in **Notifications** only. You get **one e-mail** when the request is finished (completed, declined or cancelled), or when the admin asks you a question.
+- **Table columns:** you can drag the right edge of a column heading to make it wider or narrower. The width is remembered in your browser. Double-click the edge (or click **Reset widths**) to go back. This is for computer screens.
+
+---
 ## 1. First time: make your password
 1. Your admin sends you a **password link**. Open it in your browser.
 2. Write a new password. It needs **at least 10 characters**. Do not use a common word like "password123".
@@ -28,9 +35,9 @@ You only see the pages your admin allowed.
 | **Dashboard** | Today's numbers for your publishers at a glance. |
 | **Publishers** | Your publishers, their status, number of DIDs, calls in the last 30 days. The column **Who owns it** tells you if a publisher is **Yours (you own it)** or **Owned by the boss (you look after it)**. |
 | **Calls** | Calls of your publishers: time, publisher, DID, caller number, campaign, connected, converted, paid, length. |
-| **DID report** | The numbers (DIDs) of your publishers and their status. |
+| **DID report** | The numbers (DIDs) of your publishers, their **campaign** and their status. |
 | **Follow-up alerts** | DIDs that need a follow-up: for example a number with no calls for some days. |
-| **E-mail alerts** | The alerts that were made for your publishers and DIDs, and whether the e-mail was sent. |
+| **E-mail alerts** | The alerts that were made for your publishers and DIDs, and whether the e-mail was sent. Click **Answer** to answer an alert here (see "What is new"). |
 | **Reports** | Totals by day, publisher and DID. |
 | **My requests** | Your requests and the answers. |
 | **New request** | Send a request to the admin (see part 5). |
@@ -75,7 +82,7 @@ Open **My requests** and click the number. The status can be:
 | **Cancelled** | The request was stopped. The reason is written there. |
 
 Important: **Approved is not Done.** Wait for **Completed**.
-You see a **timeline**: every step with date and time. You will also see **Notifications** (and maybe an e-mail). The e-mail only says that something changed. Open the portal to read the details.
+You see a **timeline**: every step with date and time. You will also see **Notifications**. You get **one e-mail** at the end (completed, declined or cancelled) or when the admin needs information from you. "Approved" is shown in Notifications only. The e-mail only says that something changed. Open the portal to read the details.
 You cannot delete a request. If you made a mistake, write an answer in the request or send a new one.
 
 ## 6. What you will not see

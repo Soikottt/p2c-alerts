@@ -108,6 +108,24 @@ def manager_names():
     return {key: ", ".join(names) for key, names in out.items()}
 
 
+def manager_labels():
+    """{publisher id: "Alice (owner), Bob (manages for the boss)"}: who looks after each publisher, active managers only.
+    The 'for the boss' mark exists after stage10_apply.sql 'Update 1'; before that every manager is the owner."""
+    roles = {}
+    try:
+        if (db.q1("SELECT to_regclass('manager_publisher_roles') IS NOT NULL AS there") or {}).get("there"):
+            roles = {(r["publisher_id"], r["manager_id"]): r["relation"]
+                     for r in db.q("SELECT publisher_id, manager_id, relation FROM manager_publisher_roles")}
+    except Exception:
+        roles = {}
+    out = {}
+    for r in db.q("SELECT pm.publisher_id AS p, m.id AS m, m.name FROM publisher_managers pm JOIN affiliate_managers m ON m.id=pm.manager_id "
+                  "WHERE m.active=TRUE ORDER BY LOWER(m.name), m.id"):
+        boss = roles.get((r["p"], r["m"])) == "managed"
+        out.setdefault(r["p"], []).append(f"{r['name']} (manages for the boss)" if boss else f"{r['name']} (owner)")
+    return {key: ", ".join(names) for key, names in out.items()}
+
+
 @require_http_methods(["GET", "HEAD", "POST"])
 def managers(request):
     """Give one or many publishers their affiliate managers (they get a copy of the publisher's alerts)."""
@@ -135,10 +153,16 @@ def managers(request):
             return HttpResponseRedirect(reverse("publisher_managers"))
         messages.error(request, f"{problem} Nothing was changed.")
         code = 400
-    names = manager_names()
+    names = manager_labels()
+    only = request.GET.get("show") == "none"
+    shown = [{**p, "managers": names.get(p["id"], ""), "on": p["id"] in picked_p} for p in publishers]
+    nobody = sum(1 for p in shown if not p["managers"])
+    if only:
+        shown = [p for p in shown if not p["managers"] or p["on"]]
     return render(request, "portal/managers.html", {
+        "only_none": only, "nobody": nobody,
         "active": "publishers", "modes": MODES, "mode": mode, "people": people, "picked_m": picked_m,
-        "publishers": [{**p, "managers": names.get(p["id"], ""), "on": p["id"] in picked_p} for p in publishers]}, status=code)
+        "publishers": shown}, status=code)
 
 
 def _apply_managers(publishers, picked_p, picked_m, people, mode):

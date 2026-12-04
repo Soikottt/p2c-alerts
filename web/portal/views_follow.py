@@ -10,6 +10,7 @@ from django.views.decorators.http import require_POST, require_safe
 import cases  # main project
 import db  # main project
 import followups  # main project
+import retire_notes  # main project
 
 from . import attention, display, filters as F, followctl, labels, tables, views_numbers
 from .safe import local_next
@@ -261,6 +262,7 @@ def did_detail(request, pk):
     alerts_ = _did_alerts(pk, 100)
     history = _did_history(pk, 100)
     here = reverse("did_detail", args=[pk])
+    retired_line = retire_notes.latest(pk) if d.get("status") == "retired" else None
     from datetime import timedelta
     return render(request, "portal/did.html", {
         "active": "dids", "did": d, "title": f"DID {d['number']}",
@@ -271,6 +273,8 @@ def did_detail(request, pk):
                   ("Last alert", display.when(d["last_alert"], tz)),
                   ("Next charge", display.when(db.to_dt(d.get("next_charge_at")), tz)),
                   ("Never alert", display.yes_no(d.get("never_alert")))],
+        "retired_line": ({"note": retired_line["note"], "who": retired_line["noted_by"] or "-",
+                          "when": display.when(db.to_dt(retired_line["noted_at"]), tz)} if retired_line else None),
         "pause": {"kind": kind, "until": display.when(saved["until"], tz), "reason": saved["reason"]} if saved else None,
         "schedule": schedule, "broken": broken, "previews": previews,
         "preview_asked": request.GET.get("preview") == "1",

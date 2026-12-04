@@ -2,7 +2,7 @@
 
 Run on: a local throw-away PostgreSQL 16 test database (the test harness refuses any database that is not on localhost, has no "test" in its name, or has foreign tables). **No real database, e-mail server or Ringba account was used.**
 
-**Result: 145 tests, all pass** (`python -m unittest discover -s tests_stage10 -t . -p "test_0*.py"` from `web/`, with `P2C_TEST_DATABASE_URL` set).
+**Result: 176 tests, all pass** (`python -m unittest discover -s tests_stage10 -t . -p "test_0*.py"` from `web/`, with `P2C_TEST_DATABASE_URL` set).
 
 | File | Tests | Covers |
 |---|---|---|
@@ -12,6 +12,7 @@ Run on: a local throw-away PostgreSQL 16 test database (the test harness refuses
 | test_04_migration | 11 | preflight is read-only, apply twice, verify, triggers, rollback (needs the words), old tables identical before/after, app still runs without the new tables, live-style `email_archive` |
 | test_06_owner_search_publishers | 9 | boss-owned marking, search boxes, assign link, publishers made from the number list, amount wording update |
 | test_05_review_fixes | 5 | proxy address header, risky uploads, daily limits, campaign names in the guard |
+| test_07_update4 | 29 (+2 in test_02/03) | urgent unassigned-publisher e-mail (dedupe, daily repeat, off switch, old database upgrade), owner labels and filters on admin pages, retire reasons (edit, bulk, e-mail answer, automatic, old retired DIDs untouched), manager answers alerts (same storage, first answer wins, scope, rights, GET saves nothing), DID table, campaign on the DID report and request pages, one final e-mail per request |
 
 Other checks
 - **Stage 9 comparison**: all 224 old admin pages fetched with the Stage 9 code and with the Stage 10 code on the same data: 222 identical after removing the new menu group. The 2 others are explained (status page no longer lists the new tables as "unknown"; audit page shows one more login row from the run itself).

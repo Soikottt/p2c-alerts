@@ -1,5 +1,9 @@
 # Stage 10 changelog
 
+## Update 4 (4 Dec)
+- Main folder: new `retire_notes.py` (table `did_retire_notes`, made on first use); `rules.py` (`rule_unassigned_publishers`), `setup_db.py` / `templates.py` / `alerts.py` (alert type `unassigned_publisher`: rule, wording, no manager copy), `actions.py` and `dids.py` (retire reason from answers and the automatic check).
+- Web: manager `views_alerts.py` + `alert_answer.html` (answer alerts, same `actions.respond`); DID report and admin request pages show the campaign; `IN_APP_ONLY` in `workflow.py` and `email=` in `notices.create` (one final e-mail); admin Publishers / assign page / dashboard show owners and unassigned; admin DIDs page is a table with retire reasons; `columns.js` drag-to-resize; guide updated.
+
 ## Update 3 (3 Dec)
 - `columns.js` (column chooser + fit-to-screen), table CSS in `app.css`, script tag in both base templates.
 

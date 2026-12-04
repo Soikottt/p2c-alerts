@@ -12,6 +12,7 @@ import audit  # main project
 import cases  # main project
 import db  # main project
 import dids as didtools  # main project
+import retire_notes  # main project
 from timeutil import fmt  # main project
 
 from . import attention, display, editing, filters as F, ringbajob, tables
@@ -51,6 +52,7 @@ def _rows(now, tz):
     campaigns = didtools.campaign_names(rows) if rows else {}
     calls, connected = didtools.calls_last_30d(now), didtools.connected_last_30d(now)
     notes, states = cases.latest_by_did(), cases.status_by_did()
+    reasons = retire_notes.latest_map()
     out = []
     for r in rows:
         last = db.to_dt(r["last_call_at"]) if r["last_call_at"] else None
@@ -61,6 +63,8 @@ def _rows(now, tz):
                     "added": added, "last": last, "next": db.to_dt(r["next_charge_at"]) if r["next_charge_at"] else None,
                     "calls": calls.get(r["id"], 0), "connected": connected.get(r["id"], 0),
                     "note": cases.one_line(notes.get(r["id"]), fmt) or "",
+                    "reason": ((reasons.get(r["id"]) or {}).get("note") or "") if r["status"] == "retired" else "",
+                    "reason_known": r["status"] == "retired" and r["id"] in reasons,
                     "case": cases.label(states[r["id"]]) if r["id"] in states else "",
                     "idle": (now - since).days if since else None})
     out.sort(key=lambda d: (d["status"] == "retired", d["idle"] is None, -(d["idle"] or 0), d["number"]))
@@ -134,12 +138,15 @@ def numbers_bulk(request):
         return back
     column, value, words = BULK[action]
     changed = 0
+    reason = F.clean_text(request.POST.get("retire_reason"), retire_notes.MAX_NOTE)
     for pk in ids:
         row = db.q1(f"SELECT {column} AS v FROM dids WHERE id=:i", i=pk)
         if row is None or row["v"] == value:
             continue
         db.x(f"UPDATE dids SET {column}=:v WHERE id=:i", v=value, i=pk)
         audit.log("changed", "dids", pk, did_id=pk, old=str(row["v"]), new=str(value), detail=column)
+        if column == "status" and value == "retired":          # only a DID that is retired NOW gets a reason line
+            retire_notes.record(pk, reason, request.p2c_user["name"], "admin")
         changed += 1
     attention.clear_cache()
     same = len(ids) - changed
@@ -163,16 +170,20 @@ def did_edit(request, pk):
     code = 200
     if request.method == "POST":
         values, items, ok = editing.read_changes(shape, row, request.POST)
+        reason_text = F.clean_text(request.POST.get("retire_reason"), retire_notes.MAX_NOTE)
         if ok and editing.update("dids", pk, values, row, items, did_id=pk):
+            if values.get("status") == "retired" and row["status"] != "retired":
+                retire_notes.record(pk, reason_text, request.p2c_user["name"], "admin")
             attention.clear_cache()
             messages.success(request, "Saved." if values else "Nothing changed.")
             return HttpResponseRedirect(here)
         code = 400
     else:
-        items = editing.current(shape, row)
+        items, reason_text = editing.current(shape, row), ""
     return render(request, "portal/edit.html", {
         "active": "numbers", "title": f"Edit {row['number']}", "back_url": here, "back_title": row["number"],
         "items": items, "button": "Save changes",
+        "reason_box": row["status"] != "retired", "reason_text": reason_text, "reason_max": retire_notes.MAX_NOTE,
         "sub": "The publisher and campaign come from Ringba, so they are not changed here."}, status=code)
 
 
@@ -192,6 +203,24 @@ def did_note(request, pk):
     cases.add_note(newest["id"], "team", request.p2c_user["name"], text, status)
     attention.clear_cache()
     messages.success(request, f"Note saved on alert A{newest['id']}.")
+    return back
+
+
+@require_POST
+def did_retire_reason(request, pk):
+    """Write (or change) the reason of a DID that was retired from 4 December 2026 on. An older retired DID has no line: nothing to do."""
+    row = _row(pk)
+    back = HttpResponseRedirect(reverse("did_detail", args=[pk]) + "#retired")
+    if row["status"] != "retired" or not retire_notes.latest(pk):
+        messages.error(request, "This number was not retired with the reason feature, so there is nothing to write. Nothing was saved.")
+        return back
+    text = F.clean_text(request.POST.get("text"), retire_notes.MAX_NOTE)
+    if not text:
+        messages.error(request, "Write the reason. Nothing was saved.")
+        return back
+    retire_notes.record(pk, text, request.p2c_user["name"], "admin")
+    audit.log("changed", "dids", pk, did_id=pk, old="", new=text[:200], detail="retire reason")
+    messages.success(request, "The reason was saved.")
     return back
 
 

@@ -1,7 +1,7 @@
 """Every address of the manager portal (all under /manager/). Namespace: "manager"."""
 from django.urls import path
 
-from . import views_auth, views_reports, views_requests
+from . import views_alerts, views_auth, views_reports, views_requests
 
 app_name = "manager"
 
@@ -19,6 +19,7 @@ urlpatterns = [
     path("dids/", views_reports.dids, name="dids"),
     path("follow-ups/", views_reports.follow_ups, name="follow_ups"),
     path("email-alerts/", views_reports.email_alerts, name="email_alerts"),
+    path("email-alerts/<rid:alert_id>/", views_alerts.alert_answer, name="alert_answer"),
     path("reports/", views_reports.reports, name="reports"),
     path("requests/", views_requests.request_list, name="requests"),
     path("requests/new/", views_requests.request_new, name="request_new"),

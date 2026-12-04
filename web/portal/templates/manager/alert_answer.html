@@ -1,0 +1,30 @@
+{% extends "manager/base.html" %}
+{% block title %}Alert A{{ alert.id }}{% endblock %}
+{% block content %}
+<p class="crumb"><a href="{% url 'manager:email_alerts' %}">&larr; E-mail alerts</a></p>
+<h1>Alert A{{ alert.id }}</h1>
+{% if success %}<p class="alertbox ok" role="status">{{ success }}</p>{% endif %}
+{% if info %}<p class="alertbox info" role="status">{{ info }}</p>{% endif %}
+{% if problem %}<p class="alertbox bad" role="alert">{{ problem }}</p>{% endif %}
+<section class="card block narrowcard"><dl class="facts">
+  <div><dt>Type</dt><dd>{{ kind }}</dd></div>
+  <div><dt>Publisher</dt><dd>{{ publisher_name }}</dd></div>
+  {% if alert.did %}<div><dt>DID</dt><dd>{{ alert.did }}</dd></div>{% endif %}
+  <div><dt>Answer</dt><dd>{% if alert.response_label %}<b>{{ alert.response_label }}</b>{% if alert.responded_by %} by {{ alert.responded_by }}{% endif %}{% else %}Not answered yet{% endif %}</dd></div>
+</dl></section>
+{% if not answered %}
+  {% if options %}
+  <form method="post" action="" class="card block narrowcard" novalidate>
+    {% csrf_token %}
+    <p><b>Choose one answer.</b> It is the same as clicking the button in the alert e-mail: the team gets the same e-mail.</p>
+    {% for o in options %}<label class="check"><input type="radio" name="option" value="{{ o.label }}" required> {{ o.label }}{% if o.text %} <span class="muted small">({{ o.text }})</span>{% endif %}</label>{% endfor %}
+    {% if has_custom %}<label for="days">If you choose a pause with your own days: how many days?</label>
+    <input type="text" id="days" name="days" value="{{ days }}" inputmode="numeric" maxlength="3">{% endif %}
+    <label for="note">Note for the team (optional)</label>
+    <textarea id="note" name="note" rows="4" maxlength="2000">{{ note }}</textarea>
+    <p><button type="submit" class="btn primary">Save my answer</button></p>
+    <p class="muted small">Nothing is saved until you press this button.</p>
+  </form>
+  {% else %}<p class="alertbox warn">This kind of alert has no answer buttons.</p>{% endif %}
+{% endif %}
+{% endblock %}

@@ -455,8 +455,14 @@ class Requests(Case):
         self.assertEqual(queued[0]["to_emails"], fixtures.OPS)
         self.assertIn(reference, queued[0]["subject"])
         self.act(self.admin(), reference, "approve", message="Go ahead")
-        to_manager = [r for r in db.q("SELECT * FROM alerts WHERE alert_type='manager_request' ORDER BY id") if fixtures.ALICE in (r["to_emails"] or "")]
-        self.assertEqual(len(to_manager), 1)
+        to_manager = lambda: [r for r in db.q("SELECT * FROM alerts WHERE alert_type='manager_request' ORDER BY id") if fixtures.ALICE in (r["to_emails"] or "")]
+        self.assertEqual(len(to_manager()), 0, "approve alone sends no e-mail: only the final update does")
+        self.assertTrue(db.q1("SELECT 1 AS x FROM manager_notifications WHERE request_id=:r AND audience='manager' AND email_state='none'", r=row["id"]),
+                        "the in-app notice for the approval must still exist")
+        self.act(self.admin(), reference, "execute", internal="paused", performed_at="2026-12-01T10:00")
+        self.assertEqual(len(to_manager()), 0, "recording the work sends no e-mail either")
+        self.act(self.admin(), reference, "complete", verified="1", message="Done")
+        self.assertEqual(len(to_manager()), 1, "exactly one e-mail for the whole request")
         for mail in db.q("SELECT subject, body FROM alerts WHERE alert_type='manager_request'"):
             text = mail["subject"] + mail["body"]
             self.assert_no_secrets(text, "in a request e-mail")
@@ -466,6 +472,12 @@ class Requests(Case):
         self.assertTrue(all(s["email_state"] in ("queued", "waiting", "not_queued", "none") for s in state))
         self.assertTrue(any(s["email_state"] == "queued" for s in state))
         self.assertFalse(any(s["delivery_status"] == "sent" for s in state), "queued is not delivered")
+
+    def test_admin_sees_the_campaign_name_on_requests_but_the_manager_does_not_get_extra(self):
+        reference = self.make_request()
+        admin = self.admin()
+        self.assertIn(fixtures.CAMPAIGN, admin.get(reverse("pa_requests") + "?tab=all").content.decode())
+        self.assertIn(fixtures.CAMPAIGN, admin.get(reverse("pa_request", args=[reference])).content.decode())
 
     def test_no_second_email_for_the_same_event_and_a_retry_does_not_duplicate(self):
         reference = self.make_request()

@@ -14,6 +14,7 @@
       <div><dt>Manager</dt><dd><a href="{% url 'pa_manager' r.account_id %}">{{ r.manager_name }}</a> ({{ r.manager_email }})</dd></div>
       <div><dt>Category</dt><dd>{{ r.category_name }}</dd></div>
       <div><dt>Publisher</dt><dd>{% if r.publisher_id %}<a href="{% url 'publisher_detail' r.publisher_id %}">{{ r.publisher_name }}</a>{% else %}-{% endif %}</dd></div>
+      <div><dt>Campaign</dt><dd>{{ campaigns }} <span class="muted small">(from the calls; only you see this)</span></dd></div>
       <div><dt>DID</dt><dd>{% if r.did_id %}<a href="{% url 'did_detail' r.did_id %}">{{ r.did_number }}</a>{% else %}-{% endif %}</dd></div>
       {% for a in answers %}<div><dt>{{ a.label }}</dt><dd class="pre">{{ a.sent }}{% if a.now != a.sent %}<div class="changed">Now: <b>{{ a.now }}</b></div>{% endif %}</dd></div>{% endfor %}
       <div><dt>Manager's note</dt><dd class="pre">{{ r.original_note }}</dd></div>

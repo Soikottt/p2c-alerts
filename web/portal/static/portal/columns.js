@@ -12,6 +12,12 @@
   function hasChoice(key) {
     try { return window.localStorage.getItem(key) !== null; } catch (e) { return false; }
   }
+  function loadWidths(key) {
+    try { var v = JSON.parse(window.localStorage.getItem(key) || "{}"); return v && typeof v === "object" && !Array.isArray(v) ? v : {}; } catch (e) { return {}; }
+  }
+  function saveWidths(key, widths) {
+    try { if (Object.keys(widths).length) { window.localStorage.setItem(key, JSON.stringify(widths)); } else { window.localStorage.removeItem(key); } } catch (e) { /* just not remembered */ }
+  }
   function el(tag, cls, text) {
     var node = document.createElement(tag);
     if (cls) { node.className = cls; }
@@ -33,7 +39,9 @@
     }
     var key = PREFIX + window.location.pathname + "." + number + "." + names.join("|").slice(0, 200);
     var saved = load(key).filter(function (n) { return names.indexOf(n) !== -1; });
-    var explicit = saved.length > 0 || hasChoice(key);       // the person chose: then we never hide anything by ourselves
+    var widthKey = key + ".w";
+    var widths = loadWidths(widthKey);
+    var explicit = saved.length > 0 || hasChoice(key) || Object.keys(widths).length > 0;       // the person chose: then we never hide anything by ourselves
     var hidden = saved.slice();
     var auto = false;                                          // true while the page hid columns only to make the table fit
 
@@ -65,6 +73,10 @@
     menu.appendChild(actions);
     bar.appendChild(button);
     bar.appendChild(menu);
+    var reset = el("button", "btn small", "Reset widths");
+    reset.type = "button";
+    reset.hidden = true;
+    bar.appendChild(reset);
     var note = el("p", "muted small colnote");
     note.hidden = true;
     bar.appendChild(note);
@@ -91,6 +103,7 @@
       note.hidden = true;
       save(key, hidden);
       apply();
+      applyWidths();
     }
     function overflows() { return wrap.scrollWidth > wrap.clientWidth + 1; }
     function fit() {
@@ -113,6 +126,75 @@
         note.hidden = false;
       }
     }
+    // ---- drag the right edge of a heading to change the width of a column (desktop only; remembered in this browser)
+    var grips = [];
+    function applyWidths() {
+      var any = false;
+      for (var i = 0; i < head.cells.length; i += 1) {
+        var cell = head.cells[i];
+        var w = widths[names[i]];
+        if (w && window.innerWidth >= 761) { cell.style.width = w + "px"; cell.style.minWidth = w + "px"; cell.style.maxWidth = w + "px"; any = true; }
+        else { cell.style.width = ""; cell.style.minWidth = ""; cell.style.maxWidth = ""; }
+      }
+      if (any) {
+        var total = 0;
+        for (var j = 0; j < head.cells.length; j += 1) { if (hidden.indexOf(names[j]) === -1) { total += widths[names[j]] || head.cells[j].offsetWidth; } }
+        table.style.width = total + "px";
+        table.style.tableLayout = "fixed";
+      } else { table.style.width = ""; table.style.tableLayout = ""; }
+      table.classList.toggle("resized", any);
+      reset.hidden = !any;
+    }
+    function startDrag(index, event) {
+      if (window.innerWidth < 761) { return; }
+      event.preventDefault();
+      event.stopPropagation();
+      for (var i = 0; i < head.cells.length; i += 1) {                 // freeze every visible column at its present width first
+        if (hidden.indexOf(names[i]) === -1 && !widths[names[i]]) { widths[names[i]] = Math.max(48, head.cells[i].offsetWidth); }
+      }
+      var startX = event.clientX;
+      var startW = widths[names[index]] || head.cells[index].offsetWidth;
+      var grip = grips[index];
+      grip.classList.add("on");
+      try { grip.setPointerCapture(event.pointerId); } catch (e) { /* older browser: the move still works over the heading */ }
+      function move(e) {
+        widths[names[index]] = Math.min(900, Math.max(48, Math.round(startW + e.clientX - startX)));
+        applyWidths();
+      }
+      function stop() {
+        grip.classList.remove("on");
+        grip.removeEventListener("pointermove", move);
+        grip.removeEventListener("pointerup", stop);
+        grip.removeEventListener("pointercancel", stop);
+        explicit = true;
+        auto = false;
+        note.hidden = true;
+        saveWidths(widthKey, widths);
+      }
+      grip.addEventListener("pointermove", move);
+      grip.addEventListener("pointerup", stop);
+      grip.addEventListener("pointercancel", stop);
+    }
+    function clearWidths() {
+      widths = {};
+      saveWidths(widthKey, widths);
+      applyWidths();
+    }
+    table.classList.add("resizable");
+    for (var g = 0; g < head.cells.length; g += 1) {
+      (function (index) {
+        var grip = el("span", "colgrip");
+        grip.setAttribute("role", "separator");
+        grip.setAttribute("aria-label", "Drag to change the width of " + names[index] + ". Double-click to reset all widths.");
+        grip.title = "Drag to change the width. Double-click to reset.";
+        grip.addEventListener("pointerdown", function (e) { startDrag(index, e); });
+        grip.addEventListener("dblclick", clearWidths);
+        grip.addEventListener("click", function (e) { e.stopPropagation(); });
+        head.cells[index].appendChild(grip);
+        grips.push(grip);
+      }(g));
+    }
+    reset.addEventListener("click", clearWidths);
     button.addEventListener("click", function (e) {
       e.stopPropagation();
       menu.hidden = !menu.hidden;
@@ -124,11 +206,12 @@
       if (e.key === "Escape" && !menu.hidden) { menu.hidden = true; button.setAttribute("aria-expanded", "false"); button.focus(); }
     });
     apply();
+    applyWidths();
     fit();
     var timer = null;
     window.addEventListener("resize", function () {
       window.clearTimeout(timer);
-      timer = window.setTimeout(function () { if (!explicit) { fit(); } }, 200);
+      timer = window.setTimeout(function () { applyWidths(); if (!explicit) { fit(); } }, 200);
     });
   }
 

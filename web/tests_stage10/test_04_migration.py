@@ -11,7 +11,7 @@ def fingerprint():
     """Structure and every row of every table that is not a manager_ table."""
     tables = [r["table_name"] for r in harness.run_sql(
         "SELECT table_name FROM information_schema.tables WHERE table_schema='public' AND table_name NOT LIKE 'manager\\_%' "
-        "AND table_name <> 'p2c_test_marker' ORDER BY 1")]
+        "AND table_name NOT IN ('p2c_test_marker', 'did_retire_notes') ORDER BY 1")]
     out = {}
     for table in tables:
         columns = harness.run_sql(f"SELECT column_name, data_type, is_nullable, column_default FROM information_schema.columns "

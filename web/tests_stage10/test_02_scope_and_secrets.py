@@ -290,6 +290,22 @@ class Confidentiality(Case):
             self.assertNotIn("CRID_SENTINEL", blob)          # the Ringba campaign id stays inside
         self.assertNotIn("4155550909", text)                 # another manager's caller
 
+    def test_the_did_report_shows_the_campaign_name(self):
+        a = self.alice()
+        page = a.get("/manager/dids/").content.decode()
+        csv = everything(a.get("/manager/dids/?download=csv"))
+        for blob in (page, csv):
+            self.assertIn("Campaign", blob)
+            self.assertIn("Zebra Winter Offer", blob)
+            self.assert_no_secrets(blob, "in the DID report")
+        db.x("UPDATE calls SET campaign_name = campaign_name || ' ' || :b", b=fixtures.BUYER)
+        try:
+            blob = a.get("/manager/dids/").content.decode()
+            self.assert_no_secrets(blob, "DID report with a buyer in the campaign")
+            self.assertIn("(hidden)", blob)
+        finally:
+            db.x("UPDATE calls SET campaign_name = :c", c=fixtures.CAMPAIGN)
+
     def test_a_campaign_name_that_holds_a_buyer_name_is_hidden(self):
         db.x("UPDATE calls SET campaign_name = campaign_name || ' ' || :b WHERE call_id = 'CALLID_SENTINEL_A1'", b=fixtures.BUYER)
         try:

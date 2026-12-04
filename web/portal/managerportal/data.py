@@ -175,11 +175,14 @@ def dids(manager, start, end, publisher_id=None, status=None, words="", limit=10
     monthly = ", d.monthly_cost" if manager.has("fin_cost") else ""
     sums = _sums(money)
     return store.q(
-        f"SELECT d.id, d.number, d.publisher_id, d.status, d.added_at{monthly}, s.*, l.last_call FROM dids d "
+        f"SELECT d.id, d.number, d.publisher_id, d.status, d.added_at{monthly}, s.*, l.last_call, cp.campaign FROM dids d "
         f"LEFT JOIN LATERAL (SELECT {sums} FROM calls c WHERE c.did_id = d.id AND c.publisher_id {SCOPE} "
         f"AND c.call_at >= :s AND c.call_at < :e) s ON TRUE "
         f"LEFT JOIN LATERAL (SELECT MAX(c.call_at) AS last_call FROM calls c WHERE c.did_id = d.id "
         f"AND c.publisher_id {SCOPE}) l ON TRUE "
+        f"LEFT JOIN LATERAL (SELECT c.campaign_name AS campaign FROM calls c WHERE c.did_id = d.id "
+        f"AND c.publisher_id {SCOPE} AND c.campaign_name IS NOT NULL AND c.campaign_name <> '' "
+        f"ORDER BY c.call_at DESC LIMIT 1) cp ON TRUE "
         f"WHERE {where} ORDER BY s.calls DESC, d.number, d.id LIMIT :limit OFFSET :offset",
         s=start, e=end, limit=limit, offset=offset, **values)
 
@@ -259,6 +262,14 @@ def alerts(manager, start, end, publisher_id=None, kind=None, limit=100, offset=
         f"'[,;[:space:]]+')) AS mine "
         f"FROM ({_ALERT_SOURCE}) x WHERE {where} ORDER BY x.id DESC LIMIT :limit OFFSET :offset",
         me=manager_email(manager), limit=limit, offset=offset, **values)
+
+
+def alert_one(manager, alert_id):
+    """One alert of this manager's scope (only the kinds the manager may see), with its answer. None if it is not theirs."""
+    return store.q1(
+        f"SELECT x.id, x.alert_type, x.publisher_id, x.did, x.created_at, al.response_label, al.responded_by, al.responded_at "
+        f"FROM ({_ALERT_SOURCE}) x JOIN alerts al ON al.id = x.id WHERE x.id = :id AND x.alert_type = ANY(CAST(:types AS text[]))",
+        scope=manager.scope, types=sorted(alert_types(manager)), id=alert_id)
 
 
 def manager_email(manager):

@@ -16,7 +16,7 @@ from sqlalchemy.exc import IntegrityError
 import audit  # main project
 import db  # main project
 
-from . import attachments, forms, notices, paudit, prefs, store
+from . import attachments, forms, notices, paudit, prefs, store  # noqa: E402
 
 REFERENCE = re.compile(r"^REQ-[0-9]{4}-[0-9]{6,12}$")
 NOTE_MAX = 4000
@@ -50,6 +50,11 @@ EVENTS = {"submitted": "Request sent", "reply": "Answer from the manager", "appr
 
 
 MAX_REQUESTS_PER_DAY = 30
+
+
+# Steps that are only news inside the portal. The manager gets an e-mail for the final answer or when an answer is needed
+# (declined, more information, completed, cancelled, reopened, a message), not for every step on the way.
+IN_APP_ONLY = ("approve", "amend", "execute")
 
 
 class Problem(ValueError):
@@ -434,7 +439,10 @@ def admin_action(reference, action, admin, post, checker):
                     "complete": "completed", "cancel": "cancelled", "reopen": "opened again", "respond": "new message",
                     "execute": "update on the work"}[action]
                 text = title + ". Open the request to see the details."
-                notice_ids.append(notices.create(t, "manager", row["account_id"], row["id"], event, title, text))
+                by_email = action not in IN_APP_ONLY
+                if action == "approve":
+                    text = title + ". The work is not done yet: you get ONE e-mail when the request is completed."
+                notice_ids.append(notices.create(t, "manager", row["account_id"], row["id"], event, title, text, email=by_email))
             else:
                 unreachable = True
     audit.log(f"manager_request_{kind}", "manager_request", reference, old=status, new=new_status, who=admin,
@@ -478,11 +486,37 @@ def admin_list(filters, limit, offset):
         values["end"] = filters["end"]
     source = f"FROM manager_requests r WHERE {' AND '.join(where)}"
     total = store.q1(f"SELECT COUNT(*) AS n {source}", **values)["n"]
-    rows = store.q(f"SELECT r.reference, r.status, r.category_name, r.manager_name, r.publisher_name, r.did_number, "
+    rows = store.q(f"SELECT r.reference, r.status, r.category_name, r.manager_name, r.publisher_id, r.publisher_name, r.did_id, r.did_number, "
                    f"r.created_at, r.updated_at, EXISTS (SELECT 1 FROM manager_notifications n WHERE n.request_id = r.id "
                    f"AND n.audience='admin' AND n.read_at IS NULL) AS unread {source} ORDER BY r.id DESC "
                    f"LIMIT :limit OFFSET :offset", limit=limit, offset=offset, **values)
+    names = campaign_names(rows)
+    for r in rows:
+        r["campaigns"] = names.get((r["did_id"], r["publisher_id"]), "-")
     return total, rows
+
+
+def campaign_names(rows, per_request=3):
+    """For the ADMIN only: the campaigns a request is about, taken from the calls. A request about a DID shows that DID's
+    campaigns (latest first); a request about a publisher only shows the publisher's campaigns of the last 90 days.
+    Returns {(did_id, publisher_id): "Campaign A, Campaign B"}. Managers never get this."""
+    did_ids = sorted({r["did_id"] for r in rows if r.get("did_id")})
+    pub_ids = sorted({r["publisher_id"] for r in rows if r.get("publisher_id") and not r.get("did_id")})
+    by_did, by_pub = {}, {}
+    if did_ids:
+        for c in db.q("SELECT did_id, campaign_name FROM calls WHERE did_id = ANY(CAST(:ids AS int[])) AND campaign_name IS NOT NULL "
+                      "AND campaign_name <> '' GROUP BY did_id, campaign_name ORDER BY MAX(call_at) DESC", ids=did_ids):
+            by_did.setdefault(c["did_id"], []).append(c["campaign_name"])
+    if pub_ids:
+        for c in db.q("SELECT publisher_id, campaign_name FROM calls WHERE publisher_id = ANY(CAST(:ids AS int[])) "
+                      "AND call_at > NOW() - INTERVAL '90 days' AND campaign_name IS NOT NULL AND campaign_name <> '' "
+                      "GROUP BY publisher_id, campaign_name ORDER BY MAX(call_at) DESC", ids=pub_ids):
+            by_pub.setdefault(c["publisher_id"], []).append(c["campaign_name"])
+    out = {}
+    for r in rows:
+        found = by_did.get(r.get("did_id")) if r.get("did_id") else by_pub.get(r.get("publisher_id"))
+        out[(r.get("did_id"), r.get("publisher_id"))] = ", ".join((found or [])[:per_request]) or "-"
+    return out
 
 
 def tab_counts():

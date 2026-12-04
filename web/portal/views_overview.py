@@ -151,8 +151,12 @@ def dashboard(request):
     good = db.q1("SELECT MAX(finished_at) AS t FROM sync_runs WHERE kind='live' AND status='ok'")
     good = db.to_dt(good["t"]) if good and good["t"] else None
     newest = db.q1("SELECT status, error FROM sync_runs WHERE kind='live' ORDER BY id DESC LIMIT 1")
+    nobody = _one("SELECT COUNT(*) AS n FROM publishers p WHERE NOT EXISTS (SELECT 1 FROM publisher_managers pm JOIN affiliate_managers m "
+                  "ON m.id = pm.manager_id WHERE pm.publisher_id = p.id AND m.active = TRUE)")
     calls = db.q1("SELECT MIN(call_at) AS first, COUNT(*) AS n FROM calls")
     problems = []
+    if nobody:
+        problems.append(("bad", f"{nobody} publisher(s) have no affiliate manager. Open Publishers and assign them."))
     if good is None:
         problems.append(("warn", "The live engine has not run yet. GitHub Actions runs it every 5 minutes."))
     elif now - good > timedelta(minutes=30):
