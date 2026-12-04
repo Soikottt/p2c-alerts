@@ -299,20 +299,20 @@ class Confidentiality(Case):
             self.assertIn("Zebra Winter Offer", blob)
             self.assert_no_secrets(blob, "in the DID report")
         db.x("UPDATE calls SET campaign_name = campaign_name || ' ' || :b", b=fixtures.BUYER)
-        try:
+        try:                      # owner's decision (4 Dec 2026): a campaign name is shown as it is, whatever it contains
             blob = a.get("/manager/dids/").content.decode()
-            self.assert_no_secrets(blob, "DID report with a buyer in the campaign")
-            self.assertIn("(hidden)", blob)
+            self.assertIn(fixtures.BUYER, blob)
+            self.assertNotIn("(hidden)", blob)
         finally:
             db.x("UPDATE calls SET campaign_name = :c", c=fixtures.CAMPAIGN)
 
-    def test_a_campaign_name_that_holds_a_buyer_name_is_hidden(self):
+    def test_a_campaign_name_that_holds_a_buyer_name_is_shown_as_it_is(self):
         db.x("UPDATE calls SET campaign_name = campaign_name || ' ' || :b WHERE call_id = 'CALLID_SENTINEL_A1'", b=fixtures.BUYER)
         try:
             for blob in (self.alice().get("/manager/calls/?period=Today").content.decode(),
                          everything(self.alice().get("/manager/calls/?period=Today&download=csv"))):
-                self.assert_no_secrets(blob, "calls with a buyer in the campaign")
-                self.assertIn("(hidden)", blob)
+                self.assertIn(fixtures.BUYER, blob)         # owner's decision: campaign names are never hidden
+                self.assertNotIn("(hidden)", blob)
         finally:
             db.x("UPDATE calls SET campaign_name = :c WHERE call_id = 'CALLID_SENTINEL_A1'", c=fixtures.CAMPAIGN)
 

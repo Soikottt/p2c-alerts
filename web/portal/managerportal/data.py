@@ -95,9 +95,9 @@ def caller(number):
 
 
 def campaign(name, checker):
-    """The campaign name, unless it holds a buyer or target name: then the buyer would be visible."""
-    text = str(name or "").strip()
-    return "(hidden)" if text and checker.contains(text) else text
+    """The campaign name exactly as it is. Decision of the owner (4 Dec 2026): campaign names are always shown to managers,
+    even when a campaign name happens to contain a buyer name. (`checker` is kept so the callers do not change.)"""
+    return str(name or "").strip()
 
 
 # ------------------------------------------------------------------ official numbers (Ringba's daily report)

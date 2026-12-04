@@ -1,5 +1,11 @@
 # Django web app: what's new
 
+## 🆕 Web Stage 10, update 4b (4 Dec): campaign names are never hidden
+**Files to upload:** `p2c-stage10-update4b.zip` (1 file: `web/portal/managerportal/data.py`, plus the tests and this note). No SQL. Upload, wait for Render **Live**.
+Before, a campaign name that contained a buyer name was shown to managers as "(hidden)". Now the campaign name is **always shown exactly as it is** (manager Calls page, DID report, CSV/Excel). Buyer and target names everywhere else are still hidden from managers. **Note:** if a campaign is named after a buyer, the manager will see that buyer name there. 176 tests pass.
+
+---
+
 ## 🆕 Web Stage 10, update 4 (4 Dec): no publisher without a manager, answer alerts in the portal, one final e-mail, retire reasons
 **Files to upload:** `p2c-stage10-update4.zip`. **Seven files go in the MAIN folder of the repo (not in `web/`):** `actions.py`, `alerts.py`, `dids.py`, `retire_notes.py` (new), `rules.py`, `setup_db.py`, `templates.py`. The other files keep their `web/...` paths. **No SQL to run.** Upload, wait for Render **Live**, press **Ctrl+F5**. The 5-minute engine needs the main-folder files too (it sends the new urgent e-mail).
 
