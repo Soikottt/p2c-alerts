@@ -1,5 +1,21 @@
 # Django web app: what's new
 
+## 🆕 Web Stage 10, update 5 (5 Dec): see the owner and manager when you assign, and mark "owned by the boss"
+**Files to upload:** `p2c-stage10-update5.zip` (8 files, all under `web/`, plus this note and the test report). **No SQL.** Nothing in the main folder. Upload, wait for Render **Live**, press **Ctrl+F5**.
+
+| # | What | How it works |
+|---|------|--------------|
+| U21 | **Assign page shows who owns each publisher now** | Publishers → **Assign managers**: under every publisher you see **Owner: ...** and **Managed by: ...** (red **NO MANAGER - assign one** when nobody). A line on top counts publishers, how many have no manager and how many the boss owns, with filters **all / no manager / boss-owned**. |
+| U22 | **Boss-owner mark** | On the same page, step **4. Who is the real owner?**: "The boss is the real owner (the manager only looks after it)" or "Not boss-owned: the manager is the owner". You can also choose **"Do not change the managers: only save the owner"**. A publisher owned by the boss still needs a manager, so it stays on the urgent list until it has one. |
+| U23 | **Publishers list** | New columns **Real owner** (shows a **Boss** badge, or **NOBODY - urgent**), **Managed by** and **Assign**. Filter "Owned by the boss" and a link to mark owners. The publisher profile shows both facts too. |
+| U24 | **Manager side** | A manager looking after a boss-owned publisher sees "Owned by the boss (you look after it)". Managers never see other managers' names. The account form (Settings → manager accounts) follows the same mark. |
+
+**Honest notes**
+- The table `publisher_boss_owned` is created by itself on first use (not in the Stage 10 SQL; rollback SQL does not touch it). Publishers that already had a "manages for the boss" role show as boss-owned automatically.
+- Tested: **183 tests pass** (7 new) on a throw-away local database; real Chromium screenshots of the Publishers list and the assign page. **Not tested:** the real Neon database, Render, real e-mail, real Ringba.
+- Repo check: all 245 of my files are in your repo and identical. Nothing is missing.
+
+---
 ## 🆕 Web Stage 10, update 4b (4 Dec): campaign names are never hidden
 **Files to upload:** `p2c-stage10-update4b.zip` (1 file: `web/portal/managerportal/data.py`, plus the tests and this note). No SQL. Upload, wait for Render **Live**.
 Before, a campaign name that contained a buyer name was shown to managers as "(hidden)". Now the campaign name is **always shown exactly as it is** (manager Calls page, DID report, CSV/Excel). Buyer and target names everywhere else are still hidden from managers. **Note:** if a campaign is named after a buyer, the manager will see that buyer name there. 176 tests pass.

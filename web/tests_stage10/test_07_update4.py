@@ -109,7 +109,9 @@ class UnassignedPublishers(Case):
     def test_admin_publisher_list_shows_the_owner_and_flags_nobody(self):
         self.new_publisher("Orphan Media")
         page = self.admin().get(reverse("publishers")).content.decode()
-        self.assertIn("Alice Anders (owner)", page)
+        self.assertIn("Real owner", page)
+        self.assertIn("Managed by", page)
+        self.assertIn("Alice Anders", page)
         self.assertIn("NOBODY - urgent", page)
         self.assertIn("have no affiliate manager", page)
         self.assertIn("Assign now", page)
@@ -121,8 +123,10 @@ class UnassignedPublishers(Case):
         db.x("INSERT INTO manager_publisher_roles (publisher_id, manager_id, relation) VALUES (:p,:m,'managed') "
              "ON CONFLICT (publisher_id, manager_id) DO UPDATE SET relation='managed'", p=self.w.pa, m=self.w.ma)
         try:
-            self.assertIn("Alice Anders (manages for the boss)", self.admin().get(reverse("publishers")).content.decode())
-            self.assertIn("Alice Anders (manages for the boss)", self.admin().get(reverse("publisher_managers")).content.decode())
+            self.assertIn("Boss", self.admin().get(reverse("publishers")).content.decode())
+            page = self.admin().get(reverse("publisher_managers")).content.decode()
+            self.assertIn("Owner: <b>Boss</b>", page)
+            self.assertIn("Managed by: <b>Alice Anders</b>", page)
         finally:
             db.x("DELETE FROM manager_publisher_roles WHERE publisher_id=:p", p=self.w.pa)
 
@@ -202,6 +206,83 @@ class RetireReason(Case):
         didtools._retire_missing(seen)
         line = retire_notes.latest(self.w.da4)
         self.assertTrue(line and line["source"] == "auto" and "Ringba" in line["note"])
+
+
+from portal import bossowner  # noqa: E402
+
+
+class BossOwner(Case):
+    def setUp(self):
+        db.x("DELETE FROM publisher_boss_owned") if db.q1("SELECT to_regclass('publisher_boss_owned') AS t")["t"] else None
+        bossowner._ready = False
+        db.x("DELETE FROM manager_publisher_roles")
+        db.x("DELETE FROM publishers WHERE name LIKE 'Orphan%'")
+
+    def post(self, **data):
+        return self.admin().post(reverse("publisher_managers"), data)
+
+    def test_the_assign_page_shows_the_existing_owner_and_manager_of_every_publisher(self):
+        page = self.admin().get(reverse("publisher_managers")).content.decode()
+        self.assertIn("Owner: <b>Alice Anders</b>", page)
+        self.assertIn("Managed by: <b>Alice Anders</b>", page)
+        self.assertIn("owned by the boss", page)
+
+    def test_an_unassigned_publisher_can_be_marked_boss_owned_and_still_needs_a_manager(self):
+        pid = db.q1("INSERT INTO publishers (ringba_publisher_id, name) VALUES ('R_o1','Orphan Boss') RETURNING id")["id"]
+        r = self.post(publisher=[pid], mode="owner_only", owner="boss")
+        self.assertEqual(r.status_code, 302)
+        self.assertIn(pid, bossowner.flagged())
+        page = self.admin().get(reverse("publisher_managers") + "?show=boss").content.decode()
+        self.assertIn("Orphan Boss", page)
+        self.assertIn("NO MANAGER", page)
+        self.assertIn(pid, [r["id"] for r in rules.unassigned_publishers()])
+        listing = self.admin().get(reverse("publishers") + "?owner=boss").content.decode()
+        self.assertIn("Orphan Boss", listing)
+        self.assertNotIn("Bravo Traffic", listing)
+        self.assertTrue(db.q1("SELECT 1 AS x FROM audit_log WHERE detail LIKE 'real owner of Orphan Boss%'"))
+
+    def test_assigning_a_manager_to_a_boss_owned_publisher_shows_it_to_the_manager_as_managed(self):
+        pid = db.q1("INSERT INTO publishers (ringba_publisher_id, name) VALUES ('R_o2','Orphan Two') RETURNING id")["id"]
+        self.post(publisher=[pid], manager=[self.w.ma], mode="add", owner="boss")
+        info = self.admin().get(reverse("publisher_managers")).content.decode()
+        self.assertIn("Owner: <b>Boss</b>", info)
+        self.assertIn("Orphan Two", self.admin().get(reverse("publishers") + "?owner=boss").content.decode())
+        mine = self.alice().get("/manager/publishers/").content.decode()
+        self.assertIn("Orphan Two", mine)
+        self.assertIn("Owned by the boss (you look after it)", mine)
+
+    def test_marking_back_to_manager_clears_everything(self):
+        self.post(publisher=[self.w.pa], mode="owner_only", owner="boss")
+        self.assertIn(self.w.pa, bossowner.boss_ids())
+        self.post(publisher=[self.w.pa], mode="owner_only", owner="manager")
+        self.assertNotIn(self.w.pa, bossowner.boss_ids())
+        self.assertNotIn("Owned by the boss", self.alice().get("/manager/publishers/").content.decode())
+
+    def test_keep_changes_nothing_and_a_wrong_value_is_ignored(self):
+        self.post(publisher=[self.w.pa], manager=[self.w.ma], mode="add", owner="keep")
+        self.post(publisher=[self.w.pa], manager=[self.w.ma], mode="add", owner="nonsense")
+        self.assertEqual(bossowner.boss_ids(), set())
+        self.assertEqual(self.post(publisher=[self.w.pa], mode="owner_only", owner="keep").status_code, 400)
+
+    def test_the_account_form_follows_the_mark(self):
+        from portal.managerportal import maccounts
+        self.post(publisher=[self.w.pa], mode="owner_only", owner="boss")
+        row = next(r for r in maccounts.publisher_choices(self.w.ma) if r["id"] == self.w.pa)
+        self.assertTrue(row["boss_owns"])
+        maccounts.set_publishers(self.w.acc_a, {self.w.pa, self.w.pa2}, "boss", shown=[self.w.pa, self.w.pa2], boss_ids=set())
+        self.assertNotIn(self.w.pa, bossowner.flagged())
+
+    def test_profile_and_nothing_leaks_to_a_manager(self):
+        self.post(publisher=[self.w.pa], mode="owner_only", owner="boss")
+        page = self.admin().get(reverse("publisher_detail", args=[self.w.pa])).content.decode()
+        self.assertIn("Real owner", page)
+        self.assertIn("Boss", page)
+        self.assertEqual(self.alice().get("/manager/publishers/").status_code, 200)
+        self.assertIn(self.alice().get(reverse("publisher_managers")).status_code, (302, 403, 404))
+
+
+def rules_unassigned_ids():
+    return [r["id"] for r in rules.unassigned_publishers()]
 
 
 class ManagerAnswers(Case):

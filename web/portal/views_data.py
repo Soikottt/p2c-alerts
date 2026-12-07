@@ -8,8 +8,8 @@ from django.views.decorators.http import require_safe
 
 import db  # main project
 
-from . import display, filters as F, labels, tables
-from .views_edit import manager_labels
+from . import bossowner, display, filters as F, labels, tables
+from .views_edit import manager_labels, owner_info
 
 # the DID a DID alert is about is written in its snooze_key, for example "did:42"
 DID_OF_ALERT = ("CASE WHEN split_part(COALESCE(a.snooze_key,''),':',1)='did' AND split_part(COALESCE(a.snooze_key,''),':',2) "
@@ -51,6 +51,11 @@ def _entity_list(request, kind):
     if only_none:
         where += f" AND {nobody_sql}"
     nobody = _count(f"SELECT COUNT(*) AS n FROM publishers e WHERE {nobody_sql}") if kind == "publisher" else 0
+    boss_ids = sorted(bossowner.boss_ids()) if kind == "publisher" else []
+    only_boss = kind == "publisher" and request.GET.get("owner") == "boss"
+    if only_boss:
+        where += " AND e.id = ANY(CAST(:boss_ids AS int[]))"
+        values = {**values, "boss_ids": boss_ids}
     other = ("(SELECT COUNT(*) FROM dids d WHERE d.publisher_id=e.id AND d.status='active')" if kind == "publisher"
              else "(SELECT COUNT(*) FROM targets t WHERE t.buyer_id=e.id)")
     since = db.now_utc() - timedelta(days=30)
@@ -61,27 +66,31 @@ def _entity_list(request, kind):
                     f"FROM {table} e WHERE {where} ORDER BY LOWER(e.name), e.id LIMIT :limit OFFSET :offset",
                     since=since, limit=limit, offset=offset, **values)
 
-    names = manager_labels() if kind == "publisher" else {}
+    info = owner_info() if kind == "publisher" else {}
 
     def make(r):
         out = [tables.cell(r["name"] or f"(no name, id {r['id']})", url=reverse(f"{kind}_detail", args=[r["id"]])),
                tables.cell(r["status"]), tables.cell(r["email"]), number(r["other"]), number(r["calls"])]
         if kind != "publisher":
             return out
-        who = names.get(r["id"])
-        return out + [tables.cell(who) if who else tables.cell("NOBODY - urgent", colour="bad"),
-                      tables.cell("Change" if who else "Assign now", url=reverse("publisher_managers") + f"?publisher={r['id']}")]
+        found = info.get(r["id"]) or {}
+        who = found.get("managers")
+        owner = found.get("owner")
+        return out + [tables.cell("Boss", colour="warn") if found.get("boss") else (tables.cell(owner) if owner else tables.cell("NOBODY - urgent", colour="bad")),
+                      tables.cell(who) if who else tables.cell("NOBODY - urgent", colour="bad"),
+                      tables.cell("Change owner / manager" if who or found.get("boss") else "Assign now",
+                                  url=reverse("publisher_managers") + f"?publisher={r['id']}")]
 
     title = "Publishers" if kind == "publisher" else "Buyers"
     listing = tables.Listing(
         table, ["Name", "Status", "E-mail", "Active DIDs" if kind == "publisher" else "Targets", "Calls (30 days)"]
-        + (["Affiliate managers", "Assign"] if kind == "publisher" else []),
+        + (["Real owner", "Managed by", "Assign"] if kind == "publisher" else []),
         _count(f"SELECT COUNT(*) AS n FROM {table} e WHERE {where}", **values), fetch, make,
         f"No {table} match." if words else f"No {table} yet.")
     if tables.wants_csv(request):
         return listing.csv()
     return render(request, "portal/entities.html", {
-        "active": table, "title": title, "words": words, "grid": listing.show(request), "kind": kind, "nobody": nobody, "only_none": only_none,
+        "active": table, "title": title, "words": words, "grid": listing.show(request), "kind": kind, "nobody": nobody, "only_none": only_none, "boss_count": len(boss_ids), "only_boss": only_boss,
         "add_url": reverse(f"{kind}_add")})
 
 
@@ -194,7 +203,9 @@ def _profile(request, kind, pk):
     if kind == "buyer":
         facts.insert(2, ("Watchlist", "Yes" if row.get("watchlist") else "No"))
     else:
-        facts.insert(2, ("Affiliate managers", manager_labels().get(pk) or "NOBODY - assign one"))
+        found = owner_info().get(pk) or {}
+        facts.insert(2, ("Real owner", "Boss" if found.get("boss") else (found.get("owner") or "NOBODY - assign one")))
+        facts.insert(3, ("Managed by", found.get("managers") or "NOBODY - assign one"))
     return render(request, "portal/profile.html", {
         "active": table, "back_title": table.capitalize(), "back_url": reverse(table),
         "title": row["name"] or f"(no name, id {pk})", "facts": facts, "tiles": tiles, "kind": kind,

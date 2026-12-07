@@ -10,6 +10,7 @@ from sqlalchemy.exc import IntegrityError
 import audit  # main project
 import db  # main project
 
+from .. import bossowner
 from . import passwords, paudit, perms, schema, store
 
 LINK_HOURS = 72
@@ -54,11 +55,13 @@ def manager(manager_id):
 
 def publisher_choices(manager_id):
     roles = schema.has_roles()
-    return store.q("SELECT p.id, p.name, p.status, "
+    boss = bossowner.flagged()
+    rows = store.q("SELECT p.id, p.name, p.status, "
                    "EXISTS (SELECT 1 FROM publisher_managers pm WHERE pm.publisher_id = p.id AND pm.manager_id = :m) AS assigned, "
                    + ("COALESCE((SELECT r.relation FROM manager_publisher_roles r WHERE r.publisher_id = p.id AND r.manager_id = :m), 'own') = 'managed'"
                       if roles else "FALSE") + " AS boss_owns "
                    "FROM publishers p ORDER BY LOWER(p.name), p.id", m=manager_id)
+    return [{**r, "boss_owns": bool(r["boss_owns"]) or r["id"] in boss} for r in rows]
 
 
 def _set_owners(t, manager_id, boss_ids, shown, admin, account_id):
@@ -67,6 +70,7 @@ def _set_owners(t, manager_id, boss_ids, shown, admin, account_id):
         return
     mine = {r["publisher_id"] for r in t.q("SELECT publisher_id FROM publisher_managers WHERE manager_id=:m", m=manager_id)}
     old = {r["publisher_id"] for r in t.q("SELECT publisher_id FROM manager_publisher_roles WHERE manager_id=:m AND relation='managed'", m=manager_id)}
+    old |= bossowner.flagged() & mine                 # marked on the Publishers pages counts as "the boss owns it" here too
     in_form = set(shown) if shown is not None else mine
     new = ((set(boss_ids) & mine & in_form) | (old - in_form)) & mine
     for p in sorted(new - old):
@@ -75,6 +79,7 @@ def _set_owners(t, manager_id, boss_ids, shown, admin, account_id):
             p=p, m=manager_id, by=admin, at=db.now_utc())
     for p in sorted(old - new):
         t.x("DELETE FROM manager_publisher_roles WHERE publisher_id=:p AND manager_id=:m", p=p, m=manager_id)
+        t.x("DELETE FROM publisher_boss_owned WHERE publisher_id=:p", p=p)     # the admin ticked "not boss-owned" here
     if old != new:
         names = {r["id"]: r["name"] for r in t.q("SELECT id, name FROM publishers")}
         label = lambda ids: ", ".join(f"{names.get(i, '?')} (#{i})" for i in sorted(ids)) or "none"

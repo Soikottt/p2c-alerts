@@ -10,7 +10,7 @@ from django.views.decorators.http import require_http_methods
 import audit  # main project
 import db  # main project
 
-from . import display, editing, tables
+from . import bossowner, display, editing, tables
 from .editing import Field
 
 STATUSES = ("active", "paused", "terminated")
@@ -110,59 +110,89 @@ def manager_names():
 
 def manager_labels():
     """{publisher id: "Alice (owner), Bob (manages for the boss)"}: who looks after each publisher, active managers only.
-    The 'for the boss' mark exists after stage10_apply.sql 'Update 1'; before that every manager is the owner."""
-    roles = {}
-    try:
-        if (db.q1("SELECT to_regclass('manager_publisher_roles') IS NOT NULL AS there") or {}).get("there"):
-            roles = {(r["publisher_id"], r["manager_id"]): r["relation"]
-                     for r in db.q("SELECT publisher_id, manager_id, relation FROM manager_publisher_roles")}
-    except Exception:
-        roles = {}
+    A publisher the boss owns shows every manager as "manages for the boss"."""
+    boss = bossowner.boss_ids()
     out = {}
     for r in db.q("SELECT pm.publisher_id AS p, m.id AS m, m.name FROM publisher_managers pm JOIN affiliate_managers m ON m.id=pm.manager_id "
                   "WHERE m.active=TRUE ORDER BY LOWER(m.name), m.id"):
-        boss = roles.get((r["p"], r["m"])) == "managed"
-        out.setdefault(r["p"], []).append(f"{r['name']} (manages for the boss)" if boss else f"{r['name']} (owner)")
+        out.setdefault(r["p"], []).append(f"{r['name']} (manages for the boss)" if r["p"] in boss else f"{r['name']} (owner)")
     return {key: ", ".join(names) for key, names in out.items()}
+
+
+OWNERS = (("keep", "Do not change the owner"), ("boss", "The boss is the real owner (the manager only looks after it for the boss)"),
+          ("manager", "Not boss-owned: the manager is the owner"))
+
+
+def owner_info():
+    """{publisher id: {"boss": bool, "owner": text, "managers": text}} for every publisher that has a manager or a boss mark."""
+    names, boss = manager_names(), bossowner.boss_ids()
+    out = {}
+    for p in set(names) | boss:
+        out[p] = {"boss": p in boss, "managers": names.get(p, ""), "owner": "Boss" if p in boss else names.get(p, "")}
+    return out
 
 
 @require_http_methods(["GET", "HEAD", "POST"])
 def managers(request):
-    """Give one or many publishers their affiliate managers (they get a copy of the publisher's alerts)."""
+    """Give one or many publishers their affiliate managers (they get a copy of the publisher's alerts) and say who really owns them."""
     publishers = db.q("SELECT p.id, p.name, (SELECT COUNT(*) FROM dids d WHERE d.publisher_id=p.id AND d.status='active') AS dids "
                       "FROM publishers p ORDER BY LOWER(p.name), p.id")
     people = db.q("SELECT id, name, email FROM affiliate_managers WHERE active=TRUE ORDER BY LOWER(name), id")
     picked_p = _ids(request.POST.getlist("publisher") if request.method == "POST" else request.GET.getlist("publisher"))
-    picked_m, mode, code = set(), "add", 200
+    picked_m, mode, owner, code = set(), "add", "keep", 200
     if request.method == "POST":
         picked_m = _ids(request.POST.getlist("manager"))
         mode = request.POST.get("mode", "")
+        owner = request.POST.get("owner", "keep")
         picked_p &= {p["id"] for p in publishers}
         picked_m &= {m["id"] for m in people}
-        if mode not in dict(MODES):
+        if owner not in dict(OWNERS):
+            owner = "keep"
+        if mode != "owner_only" and mode not in dict(MODES):
             mode, problem = "add", "Choose what to do."
         elif not picked_p:
             problem = "Tick at least one publisher."
-        elif not picked_m and mode != "replace":
+        elif mode == "owner_only" and owner == "keep":
+            problem = "Choose who the real owner is (step 4), or choose another action."
+        elif mode != "owner_only" and not picked_m and mode != "replace":
             problem = "Tick at least one manager."
-        elif not picked_m and request.POST.get("empty") != "1":
+        elif mode != "owner_only" and not picked_m and request.POST.get("empty") != "1":
             problem = "To remove every manager from the ticked publishers, also tick “Yes, leave them without a manager”."
         else:
-            _apply_managers(publishers, picked_p, picked_m, people, mode)
+            if mode != "owner_only":
+                _apply_managers(publishers, picked_p, picked_m, people, mode)
+            if owner != "keep":
+                _apply_owner(publishers, picked_p, owner == "boss", request.p2c_user["name"])
             messages.success(request, f"Done for {len(picked_p)} publisher(s).")
             return HttpResponseRedirect(reverse("publisher_managers"))
         messages.error(request, f"{problem} Nothing was changed.")
         code = 400
-    names = manager_labels()
-    only = request.GET.get("show") == "none"
-    shown = [{**p, "managers": names.get(p["id"], ""), "on": p["id"] in picked_p} for p in publishers]
-    nobody = sum(1 for p in shown if not p["managers"])
-    if only:
-        shown = [p for p in shown if not p["managers"] or p["on"]]
+    info = owner_info()
+    show = request.GET.get("show", "")
+    rows = []
+    for p in publishers:
+        found = info.get(p["id"]) or {"boss": False, "managers": "", "owner": ""}
+        rows.append({**p, "boss": found["boss"], "managers": found["managers"], "owner": found["owner"], "on": p["id"] in picked_p})
+    nobody = sum(1 for p in rows if not p["managers"])
+    boss_count = sum(1 for p in rows if p["boss"])
+    if show == "none":
+        rows = [p for p in rows if not p["managers"] or p["on"]]
+    elif show == "boss":
+        rows = [p for p in rows if p["boss"] or p["on"]]
     return render(request, "portal/managers.html", {
-        "only_none": only, "nobody": nobody,
-        "active": "publishers", "modes": MODES, "mode": mode, "people": people, "picked_m": picked_m,
-        "publishers": shown}, status=code)
+        "nobody": nobody, "boss_count": boss_count, "total": len(publishers), "owners": OWNERS, "owner": owner,
+        "active": "publishers", "modes": MODES, "mode": mode, "people": people, "picked_m": picked_m, "publishers": rows}, status=code)
+
+
+def _apply_owner(publishers, picked_p, boss, who):
+    names = {p["id"]: p["name"] for p in publishers}
+    before = owner_info()
+    changed = bossowner.mark(picked_p, boss, who)
+    after = owner_info()
+    for p in changed:
+        audit.log("changed", "publishers", p, old=(before.get(p, {}).get("owner") or "nobody")[:200],
+                  new=(after.get(p, {}).get("owner") or "nobody")[:200],
+                  detail=f"real owner of {names.get(p, p)}: {'the boss' if boss else 'the affiliate manager'}"[:300])
 
 
 def _apply_managers(publishers, picked_p, picked_m, people, mode):

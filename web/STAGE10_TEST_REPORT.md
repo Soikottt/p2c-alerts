@@ -2,7 +2,7 @@
 
 Run on: a local throw-away PostgreSQL 16 test database (the test harness refuses any database that is not on localhost, has no "test" in its name, or has foreign tables). **No real database, e-mail server or Ringba account was used.**
 
-**Result: 176 tests, all pass** (`python -m unittest discover -s tests_stage10 -t . -p "test_0*.py"` from `web/`, with `P2C_TEST_DATABASE_URL` set).
+**Result: 183 tests, all pass** (update 5 added 7 boss-owner tests in test_07_update4) (`python -m unittest discover -s tests_stage10 -t . -p "test_0*.py"` from `web/`, with `P2C_TEST_DATABASE_URL` set).
 
 | File | Tests | Covers |
 |---|---|---|

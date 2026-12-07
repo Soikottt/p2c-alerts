@@ -7,6 +7,7 @@ from django.utils.crypto import constant_time_compare, salted_hmac
 
 import db  # main project
 
+from .. import bossowner
 from . import guard, perms, schema, store
 
 KEY = "p2c_manager"
@@ -62,6 +63,13 @@ def permissions_of(account_id):
 
 
 def publishers_of(manager_id, checker):
+    boss = bossowner.flagged()
+    rows = _publishers_of(manager_id)
+    return tuple(Publisher(r["id"], checker.publisher(r["id"], r["name"]), r["status"] or "",
+                           "managed" if r["id"] in boss else r["relation"]) for r in rows)
+
+
+def _publishers_of(manager_id):
     if schema.has_roles():
         rows = store.q("SELECT p.id, p.name, p.status, COALESCE(r.relation, 'own') AS relation FROM publisher_managers pm "
                        "JOIN publishers p ON p.id = pm.publisher_id "
@@ -70,7 +78,7 @@ def publishers_of(manager_id, checker):
     else:
         rows = store.q("SELECT p.id, p.name, p.status, 'own' AS relation FROM publisher_managers pm JOIN publishers p ON p.id = pm.publisher_id "
                        "WHERE pm.manager_id=:m ORDER BY LOWER(p.name), p.id", m=manager_id)
-    return tuple(Publisher(r["id"], checker.publisher(r["id"], r["name"]), r["status"] or "", r["relation"]) for r in rows)
+    return rows
 
 
 from django.contrib import messages  # noqa: E402

@@ -1,5 +1,9 @@
 # Stage 10 changelog
 
+## Update 5 (5 Dec)
+- New `portal/bossowner.py` (table `publisher_boss_owned`, auto-created). Assign page shows owner/managers, modes incl. owner-only, boss-owned mark; Publishers list columns Real owner / Managed by / Assign, filter `?owner=boss`; manager sessions/accounts follow the mark.
+- Files: portal/bossowner.py, views_edit.py, views_data.py, templates entities.html and managers.html, managerportal/maccounts.py, sessions.py, tests_stage10/test_07_update4.py.
+
 ## Update 4 (4 Dec)
 - Main folder: new `retire_notes.py` (table `did_retire_notes`, made on first use); `rules.py` (`rule_unassigned_publishers`), `setup_db.py` / `templates.py` / `alerts.py` (alert type `unassigned_publisher`: rule, wording, no manager copy), `actions.py` and `dids.py` (retire reason from answers and the automatic check).
 - Web: manager `views_alerts.py` + `alert_answer.html` (answer alerts, same `actions.respond`); DID report and admin request pages show the campaign; `IN_APP_ONLY` in `workflow.py` and `email=` in `notices.create` (one final e-mail); admin Publishers / assign page / dashboard show owners and unassigned; admin DIDs page is a table with retire reasons; `columns.js` drag-to-resize; guide updated.
