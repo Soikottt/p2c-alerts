@@ -78,7 +78,8 @@ def _entity_cc_uncached(rule, entity_type, entity_id):
     return cc
 
 
-NO_MANAGER_COPY = {"task_digest", "task_alert", "engine_stale", "sync_error", "alert_response", "unassigned_publisher"}   # your own / system mails
+NO_MANAGER_COPY = {"task_digest", "task_alert", "engine_stale", "sync_error", "alert_response", "unassigned_publisher",
+                   "new_buyer", "lapsed_buyer"}   # your own / system mails
 
 
 def all_alert_managers():

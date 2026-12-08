@@ -26,6 +26,8 @@ PLACEHOLDERS = {
     "target_cap": TARGET_PH,
     "new_publisher": [("call_number", "1 for the first call, 2 for the second ..."), ("first_n", "The N in 'first N calls'")] + CALL_PH,
     "lapsed_publisher": [("gap_days", "Days of silence"), ("last_call_time", "Time of the previous call")] + CALL_PH,
+    "new_buyer": [("call_number", "1 for the first call, 2 for the second ..."), ("first_n", "The N in 'first N calls'")] + CALL_PH,
+    "lapsed_buyer": [("gap_days", "Days without any call"), ("last_call_time", "Time of the previous call")] + CALL_PH,
     "watchlist_buyer": CALL_PH,
     "watchlist_target": [("target", "Target name"), ("target_id", "Target ID")] + CALL_PH,
     "publisher_cap": CAP_PH,
@@ -68,6 +70,10 @@ DEFAULTS = {
                       "A call arrived from publisher **{publisher}**.\nThis is **call #{call_number}** of the first {first_n} from this publisher.\n\n" + _CALL_BODY),
     "lapsed_publisher": ("Publisher {publisher} is back after {gap_days} days",
                          "Publisher **{publisher}** just sent a call after **{gap_days} days** of silence (previous call: {last_call_time}).\n\n" + _CALL_BODY),
+    "new_buyer": ("New buyer {buyer} got a call - call #{call_number}",
+                  "A call arrived for the **new buyer {buyer}**.\nThis is **call #{call_number}** of the first {first_n} for this buyer.\n\n" + _CALL_BODY),
+    "lapsed_buyer": ("Buyer {buyer} got a call after {gap_days} days",
+                     "Buyer **{buyer}** just got a call after **{gap_days} days** without any call (previous call: {last_call_time}).\n\n" + _CALL_BODY),
     "watchlist_buyer": ("Watchlist buyer {buyer} connected a call",
                         "A call **CONNECTED** to watchlist buyer **{buyer}**.\n\n" + _CALL_BODY),
     "watchlist_target": ("Watchlist target {target} connected a call",
@@ -131,6 +137,8 @@ SAMPLE = {
 }
 SAMPLE["new_publisher"] = {**SAMPLE["call"], "call_number": "3", "first_n": "10"}
 SAMPLE["lapsed_publisher"] = {**SAMPLE["call"], "gap_days": "41", "last_call_time": "2026-09-29 11:02 AM EDT"}
+SAMPLE["new_buyer"] = {**SAMPLE["call"], "call_number": "1", "first_n": "1"}
+SAMPLE["lapsed_buyer"] = {**SAMPLE["call"], "gap_days": "21", "last_call_time": "2026-11-18 02:40 PM EST"}
 SAMPLE["watchlist_buyer"] = SAMPLE["call"]
 SAMPLE["unassigned_publisher"] = {"count": "2", "publisher_list": "- Acme Media (last call 2026-12-01)\n- New Leads Co (no calls yet)",
                                   "app_url": "https://example.onrender.com"}

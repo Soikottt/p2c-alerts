@@ -16,6 +16,10 @@ RULE_SEEDS = [
      "One separate email for each of the first N calls from a publisher. N = 'Count'."),
     ("lapsed_publisher", "Publisher returned after silence", True, 30, None, True, True, True,
      "A publisher sends a call after not calling for N days. N = 'Days'."),
+    ("new_buyer", "New buyer got a call", True, None, 1, False, False, False,
+     "A buyer that never had a call before gets its first call(s). One e-mail for each of the first N calls. N = 'Count' (1 = only the first call). Goes to the admin address(es) only."),
+    ("lapsed_buyer", "Buyer got a call after silence", True, 15, None, False, False, False,
+     "A buyer gets a call after not having any call for N days. N = 'Days' (15). Goes to the admin address(es) only."),
     ("watchlist_buyer", "Watchlist buyer connected", True, None, None, False, True, True,
      "A call connected to a buyer that has Watchlist ticked on the Buyers tab."),
     ("watchlist_target", "Watchlist target connected", True, None, None, False, True, True,
@@ -215,6 +219,8 @@ def ensure_columns():
         db.q1("SELECT day FROM insight_days LIMIT 1")
         if not db.q1("SELECT 1 AS x FROM alert_rules WHERE alert_type='unassigned_publisher'"):
             raise LookupError("the 'publisher without a manager' alert is not set up yet")
+        if db.q1("SELECT COUNT(*) AS n FROM alert_rules WHERE alert_type IN ('new_buyer','lapsed_buyer')")["n"] < 2:
+            raise LookupError("the 'new buyer' / 'buyer after silence' alerts are not set up yet")
         return False
     except Exception:
         run(log=lambda m: None, migrate=False)          # safe to repeat: every step is 'IF NOT EXISTS' / 'ON CONFLICT DO NOTHING'

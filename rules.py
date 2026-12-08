@@ -108,6 +108,62 @@ def rule_new_and_lapsed_publisher(now):
     return made
 
 
+def _recent_live_calls_ranked_buyers(now):
+    """Like the publisher version, but per BUYER: position of each recent live call in that buyer's whole history
+    (call_rank 1 = the buyer's very first call) and the time of the buyer's previous call."""
+    since = now - timedelta(hours=LOOKBACK_HOURS)
+    return db.q("""WITH recent AS (
+                       SELECT c.call_id, c.call_at, c.publisher_id, c.buyer_id, c.connected, c.converted, c.paid,
+                              c.campaign_name, c.caller_number AS caller, p.name AS pub_name, b.name AS buyer_name,
+                              d.number AS did
+                       FROM calls c
+                       LEFT JOIN publishers p ON p.id = c.publisher_id
+                       LEFT JOIN buyers b ON b.id = c.buyer_id
+                       LEFT JOIN dids d ON d.id = c.did_id
+                       WHERE c.source = 'live' AND c.created_at >= :since AND c.buyer_id IS NOT NULL
+                         AND COALESCE(d.never_alert, FALSE) = FALSE
+                   ), ordered AS (
+                       SELECT x.call_id,
+                              ROW_NUMBER() OVER (PARTITION BY x.buyer_id ORDER BY x.call_at, x.call_id) AS call_rank,
+                              LAG(x.call_at) OVER (PARTITION BY x.buyer_id ORDER BY x.call_at, x.call_id) AS prev_call_at
+                       FROM calls x
+                       WHERE x.buyer_id IN (SELECT buyer_id FROM recent)
+                   )
+                   SELECT r.*, o.call_rank, o.prev_call_at
+                   FROM recent r JOIN ordered o ON o.call_id = r.call_id
+                   ORDER BY r.call_at, r.call_id""", since=since)
+
+
+def rule_new_and_lapsed_buyer(now):
+    """An e-mail (to the admin address only) when a NEW buyer gets a call (its first N calls, N = 1) and when a buyer gets a call
+    after N days without any call (N = 15)."""
+    nr, lr = alerts.get_rule("new_buyer"), alerts.get_rule("lapsed_buyer")
+    new_on, lap_on = bool(nr and nr["enabled"]), bool(lr and lr["enabled"])
+    if not (new_on or lap_on):
+        return 0
+    n_first = int((nr or {}).get("param_count") or 1)
+    lapse_days = int((lr or {}).get("param_days") or 15)
+    todo = []
+    for c in _recent_live_calls_ranked_buyers(now):
+        t = to_dt(c["call_at"])
+        rank = int(c["call_rank"])
+        if new_on and rank <= n_first:
+            todo.append(("new_buyer", f"newbuyer:{c['buyer_id']}:{c['call_id']}", c, {"call_number": rank, "first_n": n_first}))
+        if lap_on and rank > 1 and c["prev_call_at"]:
+            prev = to_dt(c["prev_call_at"])
+            if prev and (t - prev) > timedelta(days=lapse_days):
+                todo.append(("lapsed_buyer", f"lapsedbuyer:{c['buyer_id']}:{c['call_id']}", c,
+                             {"gap_days": (t - prev).days, "last_call_time": fmt(prev)}))
+    known = alerts.existing_keys([k for _, k, _, _ in todo])
+    made = 0
+    for atype, key, c, more in todo:
+        if key in known:
+            continue
+        if alerts.create_alert(atype, key, {**_call_ctx(c), **more}, publisher_id=c["publisher_id"], buyer_id=c["buyer_id"]):
+            made += 1
+    return made
+
+
 def rule_watchlist_buyer(now):
     if not alerts.rule_enabled("watchlist_buyer"):
         return 0
@@ -505,7 +561,7 @@ def run_all(now=None, log=None, max_new=None, seconds=None):
     _live["done"] = False                              # the live Ringba check for follow-ups runs at most once per run
     alerts.set_budget(max_new, seconds)
     try:
-        for name, fn in [("publishers", rule_new_and_lapsed_publisher), ("watchlist", rule_watchlist_buyer), ("watchlist_target", rule_watchlist_target),
+        for name, fn in [("publishers", rule_new_and_lapsed_publisher), ("buyers", rule_new_and_lapsed_buyer), ("watchlist", rule_watchlist_buyer), ("watchlist_target", rule_watchlist_target),
                          ("caps", rule_caps), ("targets", rule_target_caps), ("dids", rule_inactive_dids), ("new dids", rule_new_dids_no_calls), ("tasks", rule_task_digest), ("unassigned publishers", rule_unassigned_publishers)]:
             t0 = time.monotonic()
             out[name] = fn(now)
