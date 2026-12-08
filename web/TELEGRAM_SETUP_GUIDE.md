@@ -52,4 +52,4 @@ Close the browser tab after copying; the address contains your token.
 | `Forbidden: bot was blocked by the user` / `bot is not a member` | Unblock the bot, or add it to the group again. |
 | Test works but no real messages | The secrets are only on Render. Add them to GitHub Actions too, and tick the options on the Settings page. |
 
-**Note:** Telegram does not yet announce the new manager "pending answers". It sends the events listed on the Settings page. Tell me if you want Telegram for pending answers or new requests too (that needs a small change to the engine files in the main folder).
+**What Telegram sends (from update 8):** failed e-mails, new replies, engine/Ringba problems, overdue work, **new requests from affiliate managers**, and **pending manager answers** (a message when new alerts start waiting for a manager, and one reminder a day while something is still waiting, with the count per manager). Each one has its own tick box on the Settings page.

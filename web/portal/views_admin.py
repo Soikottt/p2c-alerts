@@ -26,7 +26,8 @@ from .views_alerts import MAX_ID
 log = logging.getLogger("portal")
 
 FLAGS = (("tg_on_failed", "Failed e-mails"), ("tg_on_reply", "New replies"), ("tg_on_engine", "Engine or Ringba problems"),
-         ("tg_on_due", "Overdue assigned work"), ("tg_on_summary", "Also send the daily summary"))
+         ("tg_on_due", "Overdue assigned work"), ("tg_on_requests", "New requests from affiliate managers"),
+         ("tg_on_pending", "Pending manager answers (new ones + one reminder a day)"), ("tg_on_summary", "Also send the daily summary"))
 MAX_RECIPIENTS = 10
 
 

@@ -361,3 +361,94 @@ class BuyerCallAlerts(Case):
 def alerts_rule(kind):
     import alerts
     return alerts.get_rule(kind)
+
+
+class NotificationsPage(Case):
+    def test_the_page_lists_what_the_bell_counts(self):
+        reset_alerts(self.w)
+        client = self.alice()
+        dash = everything(client.get(reverse("manager:dashboard")))
+        page = everything(client.get(reverse("manager:notifications")))
+        from portal.managerportal import pending, sessions
+        n = pending.for_manager(sessions.build(sessions.account_row(self.w.acc_a)))["alerts"]
+        self.assertGreater(n, 0)
+        self.assertIn(f"Waiting for your answer ({n})", page)
+        self.assertIn(reverse("manager:alert_answer", args=[self.w.al_did_a4]), page)
+        self.assertIn("answer now", page)
+        self.assertIn('class="bellnum"', dash)
+
+    def test_no_waiting_box_when_everything_is_answered(self):
+        db.x("UPDATE alerts SET responded_at=NOW(), response_label='x' WHERE alert_type IN ('did_inactive','did_new_no_calls','new_publisher','lapsed_publisher','publisher_cap')")
+        try:
+            page = everything(self.alice().get(reverse("manager:notifications")))
+            self.assertNotIn("Waiting for your answer", page)
+        finally:
+            reset_alerts(self.w)
+            db.x("UPDATE alerts SET responded_at=NULL, response_label=NULL WHERE alert_type IN ('did_inactive','did_new_no_calls','new_publisher','lapsed_publisher','publisher_cap') AND response_label='x'")
+
+
+class TelegramPortal(Case):
+    def setUp(self):
+        import notify
+        self.notify = notify
+        self.sent = []
+        self._cfg, self._send = notify.telegram_configured, notify.send_telegram
+        notify.telegram_configured = lambda: True
+        notify.send_telegram = lambda text: (self.sent.append(text), (True, "sent"))[1]
+        for k in ("tg_on_failed", "tg_on_reply", "tg_on_engine", "tg_on_due"):
+            db.set_setting(k, "false")
+        db.set_setting("tg_on_requests", "true")
+        db.set_setting("tg_on_pending", "true")
+        for k in ("tg_last_request_notice_id", "tg_last_pending_id", "tg_pending_day"):
+            db.x("DELETE FROM settings WHERE key=:k", k=k)
+        reset_alerts(self.w)
+        self.now = db.now_utc()
+        self.say = lambda m: None
+
+    def tearDown(self):
+        self.notify.telegram_configured, self.notify.send_telegram = self._cfg, self._send
+
+    def test_a_new_manager_request_is_announced_once(self):
+        self.notify._telegram_events(self.now, self.say)                      # first run only sets the pointer
+        self.sent.clear()
+        client = self.alice()
+        self.make_request(client)
+        self.notify._telegram_events(self.now, self.say)
+        texts = [t for t in self.sent if "Manager request" in t]
+        self.assertEqual(len(texts), 1)
+        self.sent.clear()
+        self.notify._telegram_events(self.now, self.say)
+        self.assertEqual([t for t in self.sent if "Manager request" in t], [])
+
+    def test_pending_answers_are_announced_with_a_daily_reminder_and_new_ones_at_once(self):
+        self.notify._telegram_events(self.now, self.say)
+        first = [t for t in self.sent if "pending" in t]
+        self.assertEqual(len(first), 1)
+        self.assertIn("Reminder", first[0])
+        self.assertIn("Alice Anders", first[0])
+        self.sent.clear()
+        self.notify._telegram_events(self.now, self.say)
+        self.assertEqual(self.sent, [])                                       # the same day, nothing new: silent
+        fixtures.alert("did_inactive", f"did:{self.w.da1}:telegram-test", "admin@p2c.example", self.now, status="sent")
+        self.notify._telegram_events(self.now, self.say)
+        self.assertEqual(len([t for t in self.sent if "New alert(s) wait" in t]), 1)
+
+    def test_the_switches_work(self):
+        db.set_setting("tg_on_requests", "false")
+        db.set_setting("tg_on_pending", "false")
+        self.make_request(self.alice())
+        self.notify._telegram_events(self.now, self.say)
+        self.assertEqual(self.sent, [])
+
+    def test_nothing_pending_means_no_message(self):
+        db.x("UPDATE alerts SET responded_at=NOW(), response_label='x' WHERE alert_type IN ('did_inactive','did_new_no_calls','new_publisher','lapsed_publisher','publisher_cap')")
+        try:
+            self.notify._telegram_events(self.now, self.say)
+            self.assertEqual([t for t in self.sent if "pending" in t], [])
+        finally:
+            db.x("UPDATE alerts SET responded_at=NULL, response_label=NULL WHERE response_label='x'")
+
+    def test_the_settings_page_has_the_two_new_switches(self):
+        page = everything(self.admin().get(reverse("settings")))
+        self.assertIn("New requests from affiliate managers", page)
+        self.assertIn("Pending manager answers", page)

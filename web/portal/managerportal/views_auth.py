@@ -11,7 +11,7 @@ from django.views.decorators.debug import sensitive_post_parameters, sensitive_v
 from django.views.decorators.http import require_http_methods, require_POST, require_safe
 
 from .. import impersonate
-from . import gate, maccounts, notices, pages, passwords, paudit, perms, prefs, present, sessions, throttle
+from . import data, gate, maccounts, notices, pages, passwords, paudit, pending, perms, prefs, present, sessions, throttle
 
 log = logging.getLogger("portal")
 WRONG = "Wrong e-mail or password, or this login is switched off."
@@ -188,7 +188,15 @@ def notifications(request):
     total, rows = notices.for_manager(manager, present.PER_PAGE, (page - 1) * present.PER_PAGE)
     zone = prefs.zone()
     base = reverse("manager:notifications")
+    waiting, waiting_total, kinds = [], 0, data.alert_types(manager)
+    if page == 1:
+        waiting, waiting_total = pending.waiting_alerts(manager)
     return pages.show(request, "manager/notifications.html", "notifications", {
+        "waiting": [{"title": f"Alert A{r['id']}: {kinds.get(r['alert_type'], r['alert_type'])}",
+                     "message": " · ".join(x for x in (r["did"] and f"DID {r['did']}", ) if x),
+                     "when": present.when(r["created_at"], zone),
+                     "url": reverse("manager:alert_answer", args=[r["id"]])} for r in waiting],
+        "waiting_total": waiting_total, "waiting_more": max(0, waiting_total - len(waiting)),
         "rows": [{"title": r["title"], "message": r["message"], "when": present.when(r["created_at"], zone),
                   "new": r["read_at"] is None, "url": reverse("manager:request_detail", args=[r["reference"]])} for r in rows],
         "page": {"page": page, "pages": max(1, (total + present.PER_PAGE - 1) // present.PER_PAGE)},

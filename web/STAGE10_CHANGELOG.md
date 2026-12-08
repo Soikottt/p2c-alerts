@@ -1,5 +1,8 @@
 # Stage 10 changelog
 
+## Update 8 (8 Dec)
+- Main folder: notify.py (`_request_lines`, `_pending_lines`, `pending_by_manager`). Web: pending.waiting_alerts, views_auth.notifications, notifications.html, views_admin.FLAGS. Tests: NotificationsPage, TelegramPortal.
+
 ## Update 7 (8 Dec)
 - Main folder: rules.py (`rule_new_and_lapsed_buyer`, registered in run_all as "buyers"), setup_db.py (seeds `new_buyer`, `lapsed_buyer`; ensure_columns checks them), templates.py (texts, placeholders, samples), alerts.py (no manager copy). Web: admin_views.py (buyer types for the buyer-name check). Tests: BuyerCallAlerts in test_08_update6.py.
 

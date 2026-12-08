@@ -5,6 +5,17 @@
   <h1>Notifications</h1>
   {% if unread %}<form method="post" action="{% url 'manager:notifications' %}">{% csrf_token %}<button type="submit" class="btn">Mark all as read</button></form>{% endif %}
 </div>
+{% if waiting %}
+<div class="card block pendingbox">
+  <h2 class="urgent">Waiting for your answer ({{ waiting_total }})</h2>
+  <ul class="list">
+    {% for n in waiting %}<li><div><a class="rowtitle urgent" href="{{ n.url }}"><b>{{ n.title }}</b></a> <span class="chip bad">answer now</span><div class="muted small">{% if n.message %}{{ n.message }} · {% endif %}{{ n.when }}</div></div></li>{% endfor %}
+  </ul>
+  {% if waiting_more %}<p class="muted small">… and {{ waiting_more }} more. <a href="{% url 'manager:email_alerts' %}?period=Last+30+days">See all in E-mail alerts</a>.</p>{% endif %}
+</div>
+{% endif %}
+{% if pending.info %}<p class="pendingbar"><a href="{% url 'manager:requests' %}?status=needs_info">{{ pending.info }} request(s) need more information from you</a></p>{% endif %}
+<h2>Updates on your requests</h2>
 <div class="card block">
   <ul class="list">
     {% for n in rows %}<li><div><a class="rowtitle" href="{{ n.url }}"><b>{{ n.title }}</b></a>{% if n.new %} <span class="chip info">new</span>{% endif %}<div class="muted small">{{ n.message }} · {{ n.when }}</div></div></li>

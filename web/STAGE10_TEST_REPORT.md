@@ -2,7 +2,7 @@
 
 Run on: a local throw-away PostgreSQL 16 test database (the test harness refuses any database that is not on localhost, has no "test" in its name, or has foreign tables). **No real database, e-mail server or Ringba account was used.**
 
-**Result: 213 tests, all pass** (updates 6 and 7 added 30 tests in test_08_update6)
+**Result: 220 tests, all pass** (updates 6, 7 and 8 added 37 tests in test_08_update6)
 
 | File | Tests | Covers |
 |---|---|---|

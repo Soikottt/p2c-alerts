@@ -33,6 +33,17 @@ def for_manager(manager):
     return {"alerts": alerts, "info": info, "total": alerts + info}
 
 
+def waiting_alerts(manager, limit=50):
+    """The alerts counted in for_manager()['alerts'], newest first: (rows, how many in total). The bell counts them, so the
+    notifications page lists them."""
+    if not data.alert_types(manager):
+        return [], 0
+    now = db.now_utc()
+    rows = data.alerts(manager, now - timedelta(days=WINDOW_DAYS), now + timedelta(days=1), limit=1000)
+    waiting = [r for r in rows if r["responded_at"] is None and (r["case_status"] or "open") not in ("done", "no_action")]
+    return waiting[:limit], len(waiting)
+
+
 def _safe_for_manager(manager):
     try:
         return for_manager(manager)

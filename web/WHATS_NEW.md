@@ -1,5 +1,21 @@
 # Django web app: what's new
 
+## 🆕 Web Stage 10, update 8 (8 Dec): notifications page fixed, Telegram for new requests and pending answers
+**Files to upload:** `p2c-stage10-update8.zip`. **One file goes in the MAIN folder of the repo (not in `web/`): `notify.py`** (the engine sends the Telegram messages). The others keep their `web/...` paths. **No SQL.** Wait for Render **Live**, press Ctrl+F5.
+
+| # | What | How it works |
+|---|------|--------------|
+| U35 | **Notifications page matches the bell** | The bell counted the alerts waiting for the manager's answer, but the page showed only request updates (so it looked empty). Now the page starts with a red box **Waiting for your answer (N)** listing those alerts with an **answer now** link (up to 50, link to see all), then **Updates on your requests**. |
+| U36 | **Telegram: new manager requests** | One Telegram line for each new request or answer a manager sends in the portal. |
+| U37 | **Telegram: pending answers** | When new alerts start waiting for a manager: "New alert(s) wait: 7 pending - Alice 4, Bob 3". Plus **one reminder a day** while something is still waiting (also counts requests where you asked for information, and alerts of publishers with no manager). |
+| U38 | **Switches** | Settings → Telegram: two new tick boxes, **New requests from affiliate managers** and **Pending manager answers**. Both are ON by default. |
+
+**Good to know**
+- Needs the Telegram token and chat id already set (see `TELEGRAM_SETUP_GUIDE.md`). Messages go out on the engine's next 5-minute run.
+- The first engine run after the upload sends one pending reminder (if something is pending) and does not send old requests (it starts from now).
+- Tested: **220 tests pass** (7 new). Telegram sending was tested with a fake sender. **Not tested:** the real Telegram, real Neon, GitHub Actions engine.
+
+---
 ## 🆕 Web Stage 10, update 7 (8 Dec): alert e-mails for a new buyer and for a buyer after 15 days of silence
 **Files to upload:** `p2c-stage10-update7.zip`. **Five files go in the MAIN folder of the repo (not in `web/`):** `rules.py`, `setup_db.py`, `templates.py`, `alerts.py`. One file keeps its `web/...` path: `web/portal/managerportal/admin_views.py`, plus the tests and this note. **No SQL.** Upload, wait for Render **Live**. The 5-minute engine needs the main-folder files (it sends the e-mails).
 
