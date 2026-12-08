@@ -1,5 +1,8 @@
 # Stage 10 changelog
 
+## Update 7 (8 Dec)
+- Main folder: rules.py (`rule_new_and_lapsed_buyer`, registered in run_all as "buyers"), setup_db.py (seeds `new_buyer`, `lapsed_buyer`; ensure_columns checks them), templates.py (texts, placeholders, samples), alerts.py (no manager copy). Web: admin_views.py (buyer types for the buyer-name check). Tests: BuyerCallAlerts in test_08_update6.py.
+
 ## Update 6 (7 Dec)
 - New: managerportal/pending.py, impersonate.py, templates pa_pending.html, _topbar.html, _bell.html. Changed: context.py, nav.py, sessions.py, gate.py, pages.py, present.py, admin_views.py/admin_urls.py, urls.py, views.py, views_auth.py, views_requests.py, views_reports.py, views_users.py, views_numbers.py, views_follow.py, templates (base, manager/base, report, did, numbers, users, pa_managers), app.css, main-folder retire_notes.py (retired_at, retired_map), tests test_08_update6.py.
 

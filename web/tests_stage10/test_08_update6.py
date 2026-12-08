@@ -233,3 +233,131 @@ class OldRetiredDids(Case):
         self.assertIn("saved by the app", how)
         self.admin().post(reverse("did_retire_reason", args=[did]), {"text": "later text"})
         self.assertEqual(retire_notes.retired_at(did)[0], when)            # writing a reason later does not move the time
+
+
+# ------------------------------------------------------------------ new buyer / buyer after silence (engine rules)
+class BuyerCallAlerts(Case):
+    @classmethod
+    def setUpClass(cls):
+        super().setUpClass()
+
+    def setUp(self):
+        from datetime import timedelta
+        import rules
+        self.rules, self.td = rules, timedelta
+        db.x("DELETE FROM alerts WHERE alert_type IN ('new_buyer','lapsed_buyer')")
+        db.x("DELETE FROM calls WHERE call_id LIKE 'NB-%'")
+        db.x("UPDATE calls SET source='history' WHERE call_id NOT LIKE 'NB-%'")      # the fixture's own calls are not part of these tests
+        db.x("DELETE FROM buyers WHERE name LIKE 'Nova%'")
+        db.x("UPDATE alert_rules SET enabled=TRUE WHERE alert_type IN ('new_buyer','lapsed_buyer')")
+        db.x("UPDATE alert_rules SET param_days=15 WHERE alert_type='lapsed_buyer'")
+        db.x("UPDATE alert_rules SET param_count=1 WHERE alert_type='new_buyer'")
+        db.x("UPDATE dids SET never_alert=FALSE")
+        self.now = db.now_utc()
+
+    def buyer(self, name="Nova Buyer"):
+        return db.q1("INSERT INTO buyers (ringba_buyer_id, name, buyer_email) VALUES (:r,:n,'nova@buyer.test') RETURNING id",
+                     r=f"R_{name}", n=name)["id"]
+
+    def call(self, key, buyer, days_ago=0, source="live", did=None):
+        when = self.now - self.td(days=days_ago, minutes=1 if not days_ago else 0)
+        db.x("INSERT INTO calls (call_id, call_at, publisher_id, buyer_id, did_id, source, created_at, connected) "
+             "VALUES (:i,:at,:p,:b,:d,:s,:cr,TRUE)", i=f"NB-{key}", at=when, p=self.w.pa, b=buyer, d=did or self.w.da1, s=source,
+             cr=self.now if source == "live" else when)
+
+    def mails(self, kind=None):
+        sql = "SELECT * FROM alerts WHERE alert_type IN ('new_buyer','lapsed_buyer')" + (" AND alert_type=:k" if kind else "") + " ORDER BY id"
+        return db.q(sql, k=kind) if kind else db.q(sql)
+
+    def test_a_new_buyers_first_call_gives_one_admin_mail(self):
+        b = self.buyer()
+        self.call("1", b)
+        self.assertEqual(self.rules.rule_new_and_lapsed_buyer(self.now), 1)
+        row = self.mails()[0]
+        self.assertEqual(row["alert_type"], "new_buyer")
+        self.assertIn("Nova Buyer", row["subject"])
+        self.assertIn("admin@p2c.example", row["to_emails"])
+        everyone = (row["to_emails"] or "") + (row["cc_emails"] or "")
+        for hidden in (fixtures.ALICE, fixtures.BOB, "nova@buyer.test", fixtures.BUYER_EMAIL):
+            self.assertNotIn(hidden, everyone)
+
+    def test_only_the_first_call_alerts_and_a_rerun_makes_nothing(self):
+        b = self.buyer()
+        self.call("1", b, days_ago=0)
+        self.call("2", b, days_ago=0)
+        self.assertEqual(self.rules.rule_new_and_lapsed_buyer(self.now), 1)
+        self.assertEqual(self.rules.rule_new_and_lapsed_buyer(self.now), 0)
+        self.assertEqual(len(self.mails("new_buyer")), 1)
+        self.assertEqual(self.mails("lapsed_buyer"), [])
+
+    def test_an_old_buyer_after_more_than_15_days_gives_a_lapsed_mail(self):
+        b = self.buyer()
+        self.call("old", b, days_ago=21, source="history")
+        self.call("new", b)
+        self.assertEqual(self.rules.rule_new_and_lapsed_buyer(self.now), 1)
+        row = self.mails()[0]
+        self.assertEqual(row["alert_type"], "lapsed_buyer")
+        self.assertIn("after 20 days", row["subject"])
+        self.assertNotIn(fixtures.ALICE, (row["to_emails"] or "") + (row["cc_emails"] or ""))
+
+    def test_a_gap_of_10_days_gives_nothing_and_the_days_can_be_changed(self):
+        b = self.buyer()
+        self.call("old", b, days_ago=10, source="history")
+        self.call("new", b)
+        self.assertEqual(self.rules.rule_new_and_lapsed_buyer(self.now), 0)
+        db.x("UPDATE alert_rules SET param_days=5 WHERE alert_type='lapsed_buyer'")
+        self.assertEqual(self.rules.rule_new_and_lapsed_buyer(self.now), 1)
+
+    def test_a_buyer_with_recent_history_is_not_new_and_not_lapsed(self):
+        b = self.buyer()
+        self.call("old", b, days_ago=3, source="history")
+        self.call("new", b)
+        self.assertEqual(self.rules.rule_new_and_lapsed_buyer(self.now), 0)
+
+    def test_old_history_calls_never_alert(self):
+        b = self.buyer()
+        self.call("h", b, days_ago=40, source="history")
+        self.assertEqual(self.rules.rule_new_and_lapsed_buyer(self.now), 0)
+
+    def test_switched_off_rules_and_never_alert_dids(self):
+        b = self.buyer()
+        self.call("1", b)
+        db.x("UPDATE alert_rules SET enabled=FALSE WHERE alert_type IN ('new_buyer','lapsed_buyer')")
+        self.assertEqual(self.rules.rule_new_and_lapsed_buyer(self.now), 0)
+        db.x("UPDATE alert_rules SET enabled=TRUE WHERE alert_type IN ('new_buyer','lapsed_buyer')")
+        db.x("UPDATE dids SET never_alert=TRUE WHERE id=:i", i=self.w.da1)
+        try:
+            self.assertEqual(self.rules.rule_new_and_lapsed_buyer(self.now), 0)
+        finally:
+            db.x("UPDATE dids SET never_alert=FALSE")
+
+    def test_the_rules_are_part_of_the_engine_run_and_can_be_seeded_later(self):
+        import setup_db
+        b = self.buyer()
+        self.call("1", b)
+        self.assertEqual(self.rules.run_all(self.now).get("buyers"), 1)
+        db.x("DELETE FROM alert_rules WHERE alert_type IN ('new_buyer','lapsed_buyer')")
+        self.assertTrue(setup_db.ensure_columns())
+        self.assertEqual(db.q1("SELECT COUNT(*) AS n FROM alert_rules WHERE alert_type IN ('new_buyer','lapsed_buyer')")["n"], 2)
+        self.assertEqual(db.q1("SELECT param_days FROM alert_rules WHERE alert_type='lapsed_buyer'")["param_days"], 15)
+
+    def test_the_wording_can_be_seen_and_edited_on_the_email_templates_page(self):
+        import templates
+        for kind in ("new_buyer", "lapsed_buyer"):
+            subject, body = templates.get_template(kind, alerts_rule(kind))
+            text = templates.render(subject, templates.SAMPLE[kind])
+            self.assertNotIn("{", text)
+        page = everything(self.admin().get(reverse("email_templates")))
+        self.assertIn("New buyer got a call", page)
+        self.assertIn("Buyer got a call after silence", page)
+
+    def test_managers_never_see_these_alerts(self):
+        b = self.buyer()
+        self.call("1", b)
+        self.rules.rule_new_and_lapsed_buyer(self.now)
+        self.assertNotIn("Nova Buyer", everything(self.alice().get(reverse("manager:email_alerts"))))
+
+
+def alerts_rule(kind):
+    import alerts
+    return alerts.get_rule(kind)

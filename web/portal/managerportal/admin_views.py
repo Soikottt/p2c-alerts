@@ -572,7 +572,7 @@ def settings_page(request):
         "login_url": request.build_absolute_uri(reverse("manager:login"))}, status=code)
 
 
-BUYER_TYPES = {"watchlist_buyer", "watchlist_target", "buyer_cap", "target_cap"}
+BUYER_TYPES = {"watchlist_buyer", "watchlist_target", "buyer_cap", "target_cap", "new_buyer", "lapsed_buyer"}
 
 
 def exposure_rows():

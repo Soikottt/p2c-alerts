@@ -1,5 +1,22 @@
 # Django web app: what's new
 
+## 🆕 Web Stage 10, update 7 (8 Dec): alert e-mails for a new buyer and for a buyer after 15 days of silence
+**Files to upload:** `p2c-stage10-update7.zip`. **Five files go in the MAIN folder of the repo (not in `web/`):** `rules.py`, `setup_db.py`, `templates.py`, `alerts.py`. One file keeps its `web/...` path: `web/portal/managerportal/admin_views.py`, plus the tests and this note. **No SQL.** Upload, wait for Render **Live**. The 5-minute engine needs the main-folder files (it sends the e-mails).
+
+| # | What | How it works |
+|---|------|--------------|
+| U32 | **New buyer got a call** | The engine looks at every new call. If it is the **first call ever** of that buyer, one e-mail is made: "New buyer NAME got a call - call #1". You can change "Count" (how many first calls give an e-mail; default 1). |
+| U33 | **Buyer got a call after silence** | If a buyer gets a call and had **no call for more than 15 days**, one e-mail is made: "Buyer NAME got a call after N days". The 15 can be changed (Settings → alert rules → Days). |
+| U34 | **Where they go** | To the admin e-mail address(es) only. **Not** to affiliate managers and **not** to the buyer (buyer names stay hidden from managers). The wording is in **Email templates** and can be edited; both can be switched off in Settings → alert rules. |
+
+**Good to know**
+- Only calls the live engine saved in the last 48 hours can alert, and each call alerts once (the same rule as for publishers). Old history never sends e-mails.
+- On the first engine run after the upload, a buyer whose first call is in the last 48 hours will alert once.
+- The rule is created by itself on the first engine run (no SQL). "New buyer" depends on the call history in your database: if some old history was never loaded, a long-time buyer can look new once.
+- The e-mails have no answer buttons (like the watchlist alerts).
+- Tested: **213 tests pass** (10 new) on a throw-away local database. **Not tested:** the real Neon database, GitHub Actions engine, real e-mail sending, real Ringba.
+
+---
 ## 🆕 Web Stage 10, update 6 (7 Dec): pending answers, red marks, bell, "Log in as", retired reason + time
 **Files to upload:** `p2c-stage10-update6.zip` (all under `web/`). **No SQL.** **One file goes in the MAIN folder of the repo (not in `web/`): `retire_notes.py`.** The rest keep their `web/...` paths. Upload, wait for Render **Live**, press **Ctrl+F5**.
 
