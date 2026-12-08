@@ -28,6 +28,7 @@
   </details>
   {% if not u.me %}
   <div class="actions wrap spaced">
+    {% if u.active and u.role != "admin" %}<form method="post" action="{% url 'user_login_as' u.id %}">{% csrf_token %}<button type="submit" class="btn">Log in as {{ u.name }}</button></form>{% endif %}
     <form method="post" action="{% url 'user_active' u.id %}" data-confirm="{% if u.active %}Switch off {{ u.name }}? That person can no longer sign in.{% else %}Switch on {{ u.name }}?{% endif %}">{% csrf_token %}<input type="hidden" name="active" value="{% if u.active %}0{% else %}1{% endif %}"><button type="submit" class="btn">{% if u.active %}Switch off{% else %}Switch on{% endif %}</button></form>
     <form method="post" action="{% url 'user_delete' u.id %}" data-confirm="Delete {{ u.name }} for good?">{% csrf_token %}<button type="submit" class="btn danger">Delete</button></form>
   </div>

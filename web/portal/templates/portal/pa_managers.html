@@ -3,11 +3,11 @@
 {% block content %}
 <h1>Manager logins</h1>
 <p class="sub">Affiliate managers sign in here with e-mail and password: <code>{{ login_url }}</code></p>
-<p><a href="{% url 'pa_exposure' %}">Buyer name check</a> · <a href="{% url 'pa_settings' %}">Portal settings</a></p>
+<p><a href="{% url 'pa_pending' %}">Pending answers</a> · <a href="{% url 'pa_exposure' %}">Buyer name check</a> · <a href="{% url 'pa_settings' %}">Portal settings</a></p>
 <h2>Logins</h2>
 {% if accounts %}
 <div class="tablewrap gridstack" tabindex="0" aria-label="Logins"><table class="snug">
-  <thead><tr><th>Manager</th><th>Sign-in e-mail</th><th>State</th><th>Publishers</th><th>Requests</th><th>Last sign-in</th></tr></thead>
+  <thead><tr><th>Manager</th><th>Sign-in e-mail</th><th>State</th><th>Publishers</th><th>Requests</th><th>Last sign-in</th><th>Open</th></tr></thead>
   <tbody>{% for a in accounts %}<tr>
     <td data-label="Manager" class="main"><a href="{% url 'pa_manager' a.id %}">{{ a.name }}</a></td>
     <td data-label="Sign-in e-mail" class="pub">{{ a.email }}</td>
@@ -15,6 +15,7 @@
     <td data-label="Publishers" class="num">{{ a.publishers }}</td>
     <td data-label="Requests" class="num">{{ a.requests }}</td>
     <td data-label="Last sign-in" class="num">{{ a.last }}</td>
+    <td data-label="Open">{% if a.linked and a.active and a.manager_active %}<form method="post" action="{% url 'pa_login_as' a.id %}">{% csrf_token %}<button type="submit" class="btn">Log in as</button></form>{% else %}-{% endif %}</td>
   </tr>{% endfor %}</tbody>
 </table></div>
 {% else %}<p class="muted">No login yet.</p>{% endif %}

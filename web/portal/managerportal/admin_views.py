@@ -16,8 +16,10 @@ import audit  # main project
 import db  # main project
 import templates as mailtemplates  # main project
 
+from .. import impersonate
+from ..views import _address
 from ..views_admin import admins_only
-from . import attachments, forms, guard, maccounts, notices, paudit, perms, prefs, present, schema, store, workflow
+from . import attachments, forms, guard, maccounts, notices, paudit, pending, perms, prefs, present, schema, sessions, store, workflow
 
 MAX_RECIPIENTS = 10
 NEW_ROWS = 5
@@ -618,3 +620,32 @@ def exposure(request):
 def _has_column():
     return bool(store.q1("SELECT 1 AS x FROM information_schema.columns WHERE table_schema = current_schema() "
                          "AND table_name='publishers' AND column_name='manager_id'"))
+
+
+# ------------------------------------------------------------------ pending answers, and "log in as"
+@admin_page
+@require_safe
+def pending_page(request):
+    view = pending.admin_overview(force=True)
+    rows = sorted(view["rows"], key=lambda r: (-r["total"], r["name"].lower()))
+    return render(request, "portal/pa_pending.html", {
+        "active": "pa_pending", "rows": rows, "total": view["total"], "managers": view["managers"],
+        "for_admin": view["for_admin"], "days": pending.WINDOW_DAYS})
+
+
+@admin_page
+@require_POST
+def manager_login_as(request, pk):
+    account = sessions.account_row(pk)
+    if not account:
+        raise Http404("No such login")
+    if not account["active"] or not account["manager_active"]:
+        messages.error(request, "This login or this affiliate manager is switched off, so it cannot be opened.")
+        return _back("pa_manager", pk)
+    admin = _admin(request)
+    if not sessions.log_in_as(request, account):
+        messages.error(request, "Could not switch. Sign in again and retry.")
+        return _back("pa_managers")
+    paudit.note("admin_login_as", "admin", admin, account_id=account["id"], target=account["email"],
+                detail="admin looks at the portal as this manager (no password used)", address=_address(request))
+    return HttpResponseRedirect(reverse("manager:home"))

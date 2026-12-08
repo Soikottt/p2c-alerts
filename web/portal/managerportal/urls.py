@@ -9,6 +9,7 @@ urlpatterns = [
     path("", views_reports.home, name="home"),
     path("login/", views_auth.login, name="login"),
     path("logout/", views_auth.logout, name="logout"),
+    path("back-to-admin/", views_auth.back_to_admin, name="back_to_admin"),
     path("setup/<slug:token>/", views_auth.setup_link, name="setup_link"),
     path("set-password/", views_auth.set_password, name="set_password"),
     path("account/", views_auth.account, name="account"),

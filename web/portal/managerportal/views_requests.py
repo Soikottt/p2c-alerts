@@ -6,6 +6,7 @@ from django.views.decorators.http import require_http_methods, require_safe
 
 import db  # main project
 
+from .. import impersonate
 from . import attachments, data, forms, gate, notices, pages, prefs, present, workflow
 
 
@@ -190,7 +191,7 @@ def request_detail(request, reference):
         row = workflow.visible(manager, reference)
         if not row:
             return gate.plain_page(request, "Page not found", "This request is not available to you.", 404)
-    elif request.method == "GET":
+    elif request.method == "GET" and not impersonate.by(request):
         notices.mark_read_by_manager(manager, row["id"])
     context = _detail_context(manager, row, prefs.zone())
     context.update(problem=problem, typed=typed, can_reply=row["status"] == "needs_info" and manager.has("requests_submit"),

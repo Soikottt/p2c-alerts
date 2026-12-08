@@ -12,22 +12,24 @@
 <div class="app">
   <header class="mobilebar">
     <span class="brand">P2C Manager Portal</span>
-    <button type="button" class="btn" data-menu aria-expanded="false" aria-controls="sidebar">Menu{% if unread %} ({{ unread }}){% endif %}</button>
+    <button type="button" class="btn" data-menu aria-expanded="false" aria-controls="sidebar">Menu{% if bell.count %} ({{ bell.count }}){% endif %}</button>
   </header>
   <nav class="sidebar" id="sidebar" aria-label="Main">
     <a class="brand" href="{% url 'manager:home' %}">P2C Manager Portal</a>
     {% for item in menu %}
-      <a class="navlink{% if item.key == active %} on{% endif %}" href="{{ item.url }}"{% if item.key == active %} aria-current="page"{% endif %}>{{ item.title }}{% if item.key == 'notifications' and unread %} <span class="chip info">{{ unread }}<span class="sr"> new</span></span>{% endif %}</a>
+      <a class="navlink{% if item.key == active %} on{% endif %}" href="{{ item.url }}"{% if item.key == active %} aria-current="page"{% endif %}>{{ item.title }}{% if item.key == 'notifications' and unread %} <span class="chip info">{{ unread }}<span class="sr"> new</span></span>{% endif %}{% if item.key == 'email_alerts' and pending.alerts %} <span class="chip bad">{{ pending.alerts }}<span class="sr"> waiting for your answer</span></span>{% endif %}{% if item.key == 'requests' and pending.info %} <span class="chip bad">{{ pending.info }}<span class="sr"> need your information</span></span>{% endif %}</a>
     {% endfor %}
     <div class="account">
       <div class="who">Signed in as <b>{{ manager.name }}</b></div>
       <form method="post" action="{% url 'manager:logout' %}">
         {% csrf_token %}
-        <button type="submit" class="btn">Sign out</button>
+        <button type="submit" class="btn">{% if viewing_admin %}Back to admin{% else %}Sign out{% endif %}</button>
       </form>
     </div>
   </nav>
   <main id="content">
+    {% include "portal/_topbar.html" %}
+    <div class="topbar"><span class="topspacer"></span>{% include "portal/_bell.html" %}</div>
     {% include "portal/_messages.html" %}
     {% block content %}{% endblock %}
   </main>

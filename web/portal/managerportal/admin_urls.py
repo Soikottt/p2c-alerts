@@ -6,6 +6,8 @@ from . import admin_views as v
 urlpatterns = [
     path("portal-admin/managers/", v.managers, name="pa_managers"),
     path("portal-admin/managers/new/", v.manager_new, name="pa_manager_new"),
+    path("portal-admin/pending/", v.pending_page, name="pa_pending"),
+    path("portal-admin/managers/<rid:pk>/login-as/", v.manager_login_as, name="pa_login_as"),
     path("portal-admin/managers/<rid:pk>/", v.manager_detail, name="pa_manager"),
     path("portal-admin/managers/<rid:pk>/email/", v.manager_email, name="pa_manager_email"),
     path("portal-admin/managers/<rid:pk>/active/", v.manager_active, name="pa_manager_active"),

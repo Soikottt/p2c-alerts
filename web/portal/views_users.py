@@ -10,7 +10,7 @@ import audit  # main project
 import auth  # main project
 import db  # main project
 
-from . import display, session
+from . import display, impersonate, session
 from .views_admin import admins_only
 
 
@@ -159,4 +159,27 @@ def user_delete(request, pk):
     auth.forget_cache()
     audit.log("user_deleted", "user", user["name"])
     messages.success(request, f"{user['name']} deleted.")
+    return _done()
+
+
+@require_POST
+def user_login_as(request, pk):
+    """The admin looks at the app as this user (no PIN needed). See impersonate.py."""
+    denied = admins_only(request)
+    if denied:
+        return denied
+    user, _ = _user(pk)
+    if user["role"] == "admin" or not user["active"]:
+        messages.error(request, "Only an active user with the role “user” can be opened this way.")
+        return _done()
+    if not impersonate.start_user(request, user):
+        messages.error(request, "Could not switch to this user.")
+        return _done()
+    return HttpResponseRedirect(reverse("needs_attention"))
+
+
+@require_POST
+def back_to_admin(request):
+    if not impersonate.stop(request):
+        return HttpResponseRedirect(reverse("needs_attention"))
     return _done()

@@ -63,6 +63,7 @@
   </section>
   {% if retired_line %}<section class="card block" id="retired">
     <h2>Why this DID is retired</h2>
+    <p><b>Found retired:</b> {% if retired_line.retired_when %}{{ retired_line.retired_when }} <span class="muted small">({{ retired_line.retired_how }})</span>{% else %}<span class="muted">the time was not recorded for this older DID</span>{% endif %}</p>
     {% if retired_line.note %}<p>{{ retired_line.note }}</p><p class="muted small">{{ retired_line.who }} &middot; {{ retired_line.when }}</p>
     {% else %}<p class="muted">No reason has been written yet.</p>{% endif %}
     <form method="post" action="{% url 'did_retire_reason' did.id %}">{% csrf_token %}

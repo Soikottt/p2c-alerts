@@ -1,5 +1,8 @@
 # Stage 10 changelog
 
+## Update 6 (7 Dec)
+- New: managerportal/pending.py, impersonate.py, templates pa_pending.html, _topbar.html, _bell.html. Changed: context.py, nav.py, sessions.py, gate.py, pages.py, present.py, admin_views.py/admin_urls.py, urls.py, views.py, views_auth.py, views_requests.py, views_reports.py, views_users.py, views_numbers.py, views_follow.py, templates (base, manager/base, report, did, numbers, users, pa_managers), app.css, main-folder retire_notes.py (retired_at, retired_map), tests test_08_update6.py.
+
 ## Update 5 (5 Dec)
 - New `portal/bossowner.py` (table `publisher_boss_owned`, auto-created). Assign page shows owner/managers, modes incl. owner-only, boss-owned mark; Publishers list columns Real owner / Managed by / Assign, filter `?owner=boss`; manager sessions/accounts follow the mark.
 - Files: portal/bossowner.py, views_edit.py, views_data.py, templates entities.html and managers.html, managerportal/maccounts.py, sessions.py, tests_stage10/test_07_update4.py.

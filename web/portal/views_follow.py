@@ -262,19 +262,23 @@ def did_detail(request, pk):
     alerts_ = _did_alerts(pk, 100)
     history = _did_history(pk, 100)
     here = reverse("did_detail", args=[pk])
-    retired_line = retire_notes.latest(pk) if d.get("status") == "retired" else None
+    retired = d.get("status") == "retired"
+    retired_line = retire_notes.latest(pk) if retired else None
+    retired_when, retired_how = retire_notes.retired_at(pk, d.get("notes")) if retired else (None, "")
     from datetime import timedelta
     return render(request, "portal/did.html", {
         "active": "dids", "did": d, "title": f"DID {d['number']}",
         "state": {"label": d["state"], "cls": followctl.STATE_COLOURS[d["state"]]},
         "facts": [("Label", display.text(d.get("label"))), ("Publisher", display.text(d["pub"])),
-                  ("DID status", display.text(d.get("status"))), ("Added", display.when(db.to_dt(d.get("added_at")), tz)),
+                  ("DID status", display.text(d.get("status")) + (f" (found retired {display.when(db.to_dt(retired_when), tz)})" if retired_when else "")), ("Added", display.when(db.to_dt(d.get("added_at")), tz)),
                   ("Last call", display.when(db.to_dt(d.get("last_call_at")), tz)),
                   ("Last alert", display.when(d["last_alert"], tz)),
                   ("Next charge", display.when(db.to_dt(d.get("next_charge_at")), tz)),
                   ("Never alert", display.yes_no(d.get("never_alert")))],
-        "retired_line": ({"note": retired_line["note"], "who": retired_line["noted_by"] or "-",
-                          "when": display.when(db.to_dt(retired_line["noted_at"]), tz)} if retired_line else None),
+        "retired_line": ({"note": (retired_line or {}).get("note") or "", "who": (retired_line or {}).get("noted_by") or "-",
+                          "when": display.when(db.to_dt(retired_line["noted_at"]), tz) if retired_line else "",
+                          "retired_when": display.when(db.to_dt(retired_when), tz) if retired_when else "",
+                          "retired_how": retired_how} if retired else None),
         "pause": {"kind": kind, "until": display.when(saved["until"], tz), "reason": saved["reason"]} if saved else None,
         "schedule": schedule, "broken": broken, "previews": previews,
         "preview_asked": request.GET.get("preview") == "1",

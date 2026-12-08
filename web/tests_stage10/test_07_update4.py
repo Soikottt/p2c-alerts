@@ -174,20 +174,20 @@ class RetireReason(Case):
         self.assertIn("Publisher stopped", self.admin().get(reverse("did_detail", args=[did])).content.decode())
         self.assertIn("Publisher stopped", self.admin().get(reverse("numbers") + "?show=retired").content.decode())
 
-    def test_an_already_retired_did_gets_no_box_and_no_line(self):
+    def test_an_already_retired_did_now_also_gets_a_reason_box(self):
         did = self.w.da3
         self.assertNotIn("retire_reason", self.admin().get(reverse("did_edit", args=[did])).content.decode())
         detail = self.admin().get(reverse("did_detail", args=[did])).content.decode()
-        self.assertNotIn("Why this DID is retired", detail)
-        self.assertIsNone(retire_notes.latest(did))
-        r = self.admin().post(reverse("did_retire_reason", args=[did]), {"text": "late"})
-        self.assertIsNone(retire_notes.latest(did))
+        self.assertIn("Why this DID is retired", detail)
+        self.admin().post(reverse("did_retire_reason", args=[did]), {"text": "late"})
+        self.assertEqual(retire_notes.latest(did)["note"], "late")
+        db.x("DELETE FROM did_retire_notes WHERE did_id=:d", d=did)
 
     def test_bulk_retire_with_a_reason_only_for_those_that_changed(self):
         ids = [self.w.da1, self.w.da3]
         self.admin().post(reverse("numbers_bulk"), {"action": "retire", "id": ids, "retire_reason": "Campaign ended"})
         self.assertEqual(retire_notes.latest(self.w.da1)["note"], "Campaign ended")
-        self.assertIsNone(retire_notes.latest(self.w.da3))
+        self.assertIsNone(retire_notes.latest(self.w.da3))          # it was retired already: the bulk reason is not written for it
 
     def test_the_reason_can_be_written_later_and_changed(self):
         self.admin().post(reverse("numbers_bulk"), {"action": "retire", "id": [self.w.da1]})

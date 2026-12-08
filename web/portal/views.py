@@ -93,6 +93,9 @@ def _record(action, name):
 
 @require_POST
 def logout_view(request):
+    if impersonate.by(request):
+        impersonate.stop(request)
+        return redirect("users")
     _record("logout", request.p2c_user["name"])
     session.log_out(request)
     return redirect("login")

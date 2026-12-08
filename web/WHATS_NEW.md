@@ -1,5 +1,24 @@
 # Django web app: what's new
 
+## 🆕 Web Stage 10, update 6 (7 Dec): pending answers, red marks, bell, "Log in as", retired reason + time
+**Files to upload:** `p2c-stage10-update6.zip` (all under `web/`). **No SQL.** **One file goes in the MAIN folder of the repo (not in `web/`): `retire_notes.py`.** The rest keep their `web/...` paths. Upload, wait for Render **Live**, press **Ctrl+F5**.
+
+| # | What | How it works |
+|---|------|--------------|
+| U25 | **Pending answers per manager (admin)** | New page **Affiliate portal → Pending answers**: for every active manager login: alerts to answer (last 30 days, nobody answered yet), requests where you asked for information, total (red when above 0), requests waiting for you. Also a number on the left menu. |
+| U26 | **Red marks for the manager** | A red bar at the top of every manager page ("4 alert(s) waiting for your answer", "1 request(s) need more information from you"), red numbers in the menu (E-mail alerts, My requests), and red **Answer now** links in the E-mail alerts list. |
+| U27 | **Bell with a number, top right (admin and manager)** | Click it to open the notifications. Manager: unread notices + alerts waiting. Admin: unread request notices from managers. A red bar with what is waiting is also shown at the top of every admin page. |
+| U28 | **Log in as (no password)** | Admin only. **Pending answers** and **Manager logins**: button **Log in as** (manager portal). **Users**: button **Log in as NAME** (staff users with role "user"). A yellow bar shows who you are looking as, with **Back to admin**. Everything is written in the audit trail ("admin boss looking"). While looking as a manager nothing is marked as read for them and the password cannot be changed. Admin-role users cannot be opened this way. |
+| U29 | **Retired reason for every retired DID** | Also DIDs retired long ago now have the box **Why this DID is retired** on the DID page. In the DIDs table the link **Add reason** shows for every retired DID without a reason. |
+| U30 | **When the app found the DID retired** | New column **Found retired** in the DIDs table and a line on the DID page. Time comes from: the app's own record (exact), else the audit log, else the date of the automatic Ringba check. Very old DIDs show "not recorded" (nothing was saved then). |
+| U31 | **Telegram guide** | New file `TELEGRAM_SETUP_GUIDE.md` (not needed on the server). Read it step by step. |
+
+**Honest notes**
+- "Pending alert" means: an alert of the last 30 days about the manager's publishers that has no answer and is not marked done. It is worked out when the page opens (admin numbers are kept 30 seconds).
+- The bell is for admin and affiliate managers. Staff users (role "user") have no bell.
+- Tested: **203 tests pass** on a throw-away local database, plus real Chromium screenshots (Pending answers page, "Log in as" bar, red banner, bell). **Not tested:** the real Neon database, Render, real e-mail, real Ringba, real Telegram.
+
+---
 ## 🆕 Web Stage 10, update 5 (5 Dec): see the owner and manager when you assign, and mark "owned by the boss"
 **Files to upload:** `p2c-stage10-update5.zip` (8 files, all under `web/`, plus this note and the test report). **No SQL.** Nothing in the main folder. Upload, wait for Render **Live**, press **Ctrl+F5**.
 

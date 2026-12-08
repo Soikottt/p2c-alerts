@@ -1,6 +1,8 @@
 import logging
 
-from . import nav
+from django.urls import reverse
+
+from . import impersonate, nav
 
 log = logging.getLogger("portal")
 
@@ -15,15 +17,39 @@ def _new_requests():
         return 0
 
 
+def _admin_bar():
+    """(bell, notes) for the admin: unread request notices, and answers that managers still owe."""
+    try:
+        from .managerportal import pending
+        n = pending.admin_numbers()
+    except Exception as e:
+        log.error("Admin top bar could not be built: %s", type(e).__name__)
+        return None, [], 0
+    notes = []
+    if n["unread"]:
+        notes.append({"text": f"{n['unread']} new request update(s) from managers", "url": reverse("pa_requests")})
+    if n["pending"]:
+        notes.append({"text": f"{n['pending']} answer(s) pending from {n['managers']} manager(s)", "url": reverse("pa_pending")})
+    title = f"{n['unread']} new request update(s)" if n["unread"] else "No new request updates"
+    return {"count": n["unread"], "url": reverse("pa_requests"), "title": title}, notes, n["pending"]
+
+
 def layout(request):
+    viewing = impersonate.by(request)
     user = getattr(request, "p2c_user", None)
     if not user:
-        return {"user": None}
+        return {"user": None, "viewing_admin": viewing}
     groups = nav.groups(user["role"] == "admin")
+    extra = {}
     if user["role"] == "admin":
         waiting = _new_requests()
         for group in groups:
             for item in group["items"]:
                 if item["key"] == "pa_requests":
                     item["badge"] = waiting
-    return {"user": user, "nav_groups": groups}
+        extra["bell"], extra["pending_notes"], total = _admin_bar()
+        for group in groups:
+            for item in group["items"]:
+                if item["key"] == "pa_pending":
+                    item["badge"] = total
+    return {"user": user, "nav_groups": groups, "viewing_admin": viewing, **extra}

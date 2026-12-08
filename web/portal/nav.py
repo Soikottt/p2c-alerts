@@ -44,7 +44,7 @@ STATUS_PAGE = ("status", "Admin", "System check", "status/")
 
 # The admin's pages of the affiliate manager portal (admin role only)
 PORTAL_GROUP = "Affiliate portal"
-PORTAL_PAGES = (("pa_managers", "Manager logins"), ("pa_requests", "Manager requests"),
+PORTAL_PAGES = (("pa_pending", "Pending answers"), ("pa_managers", "Manager logins"), ("pa_requests", "Manager requests"),
                 ("pa_categories", "Request categories"), ("pa_settings", "Portal settings"))
 
 

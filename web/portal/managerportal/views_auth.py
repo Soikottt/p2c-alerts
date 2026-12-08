@@ -10,6 +10,7 @@ from django.views.decorators.csrf import csrf_protect
 from django.views.decorators.debug import sensitive_post_parameters, sensitive_variables
 from django.views.decorators.http import require_http_methods, require_POST, require_safe
 
+from .. import impersonate
 from . import gate, maccounts, notices, pages, passwords, paudit, perms, prefs, present, sessions, throttle
 
 log = logging.getLogger("portal")
@@ -72,8 +73,19 @@ def login(request):
 
 @gate.signed_in
 @require_POST
+def back_to_admin(request):
+    """The admin was looking as this manager: put the admin login back."""
+    if not impersonate.stop(request):
+        return HttpResponseRedirect(reverse("manager:home"))
+    return HttpResponseRedirect(reverse("pa_pending"))
+
+
+@gate.signed_in
+@require_POST
 def logout(request):
     manager = request.manager
+    if impersonate.by(request):
+        return back_to_admin(request)
     maccounts.signed_out(manager.account_id, pages.address(request), manager.email)
     sessions.log_out(request)
     return HttpResponseRedirect(reverse("manager:login"))
@@ -128,7 +140,9 @@ def set_password(request):
 def account(request):
     manager = request.manager
     error, code = "", 200
-    if request.method == "POST":
+    if request.method == "POST" and impersonate.by(request):
+        error, code = "You are looking at this account as the admin. The password cannot be changed here.", 400
+    elif request.method == "POST":
         current = request.POST.get("current", "")
         password, again = request.POST.get("password", ""), request.POST.get("again", "")
         address = pages.address(request)
@@ -164,7 +178,8 @@ def account(request):
 def notifications(request):
     manager = request.manager
     if request.method == "POST":
-        notices.mark_read_by_manager(manager)
+        if not impersonate.by(request):
+            notices.mark_read_by_manager(manager)
         return HttpResponseRedirect(reverse("manager:notifications"))
     try:
         page = min(max(int(request.GET.get("page")), 1), 100000)

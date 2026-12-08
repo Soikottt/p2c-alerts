@@ -35,6 +35,7 @@ class Section:
 class Link:
     text: str
     url: str
+    urgent: bool = False                    # shown in red (an answer is still waiting)
 
 
 def listed(title, columns, rows, empty="Nothing to show.", paged=False):
@@ -169,7 +170,7 @@ def build(section, zone, request, number=1):
         raw = section.fetch(SCREEN_LIMIT, 0) if section.total else []
 
     rows = [[{"label": c.title, "text": screen(v, c.kind, zone), "url": v.url if isinstance(v, Link) else "",
-              "num": c.kind in ("int", "money", "time", "day")} for v, c in zip(row, section.columns)] for row in raw]
+              "urgent": isinstance(v, Link) and v.urgent, "num": c.kind in ("int", "money", "time", "day")} for v, c in zip(row, section.columns)] for row in raw]
 
     def url(page):
         query = request.GET.copy()

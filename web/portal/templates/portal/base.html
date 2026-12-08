@@ -13,7 +13,7 @@
 <div class="app">
   <header class="mobilebar">
     <span class="brand">P2C Alert Center</span>
-    <button type="button" class="btn" data-menu aria-expanded="false" aria-controls="sidebar">Menu</button>
+    <span class="mobilebell">{% include "portal/_bell.html" %}</span><button type="button" class="btn" data-menu aria-expanded="false" aria-controls="sidebar">Menu</button>
   </header>
   <nav class="sidebar" id="sidebar" aria-label="Main">
     <a class="brand" href="{% url 'needs_attention' %}">P2C Alert Center</a>
@@ -32,11 +32,15 @@
     </div>
   </nav>
   <main id="content">
+    {% include "portal/_topbar.html" %}
+    <div class="topbar">
     <form class="topsearch" method="get" action="{% url 'search' %}" role="search">
       <label class="sr" for="topsearch">Search everything</label>
       <input type="search" id="topsearch" name="q" maxlength="200" value="{% if request.resolver_match.url_name == 'search' %}{{ words }}{% endif %}" placeholder="Search alerts, DIDs, publishers, buyers" autocomplete="off">
       <kbd title="Press / to search">/</kbd>
     </form>
+    {% include "portal/_bell.html" %}
+    </div>
     {% if not panel_open %}{% include "portal/_messages.html" %}{% endif %}
     {% block content %}{% endblock %}
   </main>

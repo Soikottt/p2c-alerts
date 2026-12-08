@@ -1,0 +1,12 @@
+{% if viewing_admin %}
+<div class="viewingbar" role="status">
+  <span>👁 You are looking at the app as <b>{% if manager %}{{ manager.name }}{% else %}{{ user.name }}{% endif %}</b> (you are <b>{{ viewing_admin }}</b>, no password used). Nothing is marked as read for them.</span>
+  <form method="post" action="{% if manager %}{% url 'manager:back_to_admin' %}{% else %}{% url 'back_to_admin' %}{% endif %}">{% csrf_token %}<button type="submit" class="btn">Back to admin</button></form>
+</div>
+{% endif %}
+{% if pending_notes %}
+<div class="pendingbar" role="alert">
+  <b>Waiting:</b>
+  {% for n in pending_notes %}<a href="{{ n.url }}">{{ n.text }}</a>{% if not forloop.last %} · {% endif %}{% endfor %}
+</div>
+{% endif %}

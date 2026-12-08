@@ -3,7 +3,7 @@ from django.shortcuts import render
 from django.urls import reverse
 
 from ..views import _address
-from . import data, exports, notices, paudit, prefs, present
+from . import data, exports, notices, paudit, pending, prefs, present
 
 # (url name, title, rights: any of them; empty = every manager)
 MENU = (
@@ -28,8 +28,18 @@ def menu(manager):
 
 def show(request, template, active, context=None, status=200):
     manager = request.manager
-    full = {"manager": manager, "menu": menu(manager), "active": active,
-            "unread": notices.unread_for_manager(manager)}
+    unread = notices.unread_for_manager(manager)
+    waiting = pending.for_manager_page(manager)
+    notes = []
+    if waiting["alerts"] and manager.has_any("email_alerts", "did_alerts"):
+        notes.append({"text": f"{waiting['alerts']} alert(s) waiting for your answer", "url": reverse("manager:email_alerts")})
+    if waiting["info"]:
+        notes.append({"text": f"{waiting['info']} request(s) need more information from you",
+                      "url": reverse("manager:requests") + "?status=needs_info"})
+    full = {"manager": manager, "menu": menu(manager), "active": active, "unread": unread, "pending": waiting,
+            "pending_notes": notes,
+            "bell": {"count": unread + waiting["alerts"], "url": reverse("manager:notifications"),
+                     "title": f"{unread} new notification(s), {waiting['alerts']} alert(s) waiting for you"}}
     full.update(context or {})
     return render(request, template, full, status=status)
 

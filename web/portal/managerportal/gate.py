@@ -12,7 +12,7 @@ from django.urls import reverse
 
 import db  # main project
 
-from .. import actor
+from .. import actor, impersonate
 from . import perms, schema, sessions
 
 RULE = "manager_rule"
@@ -58,7 +58,8 @@ def check(request, view_func):
     manager = sessions.current(request)
     request.manager = manager
     if manager:
-        actor.set_actor(f"manager: {manager.email}")
+        via = impersonate.by(request)
+        actor.set_actor(f"manager: {manager.email}" + (f" (admin {via} looking)" if via else ""))
     kind, wanted = rule
     if kind == "public":
         return None

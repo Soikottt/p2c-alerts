@@ -293,6 +293,11 @@ def follow_ups(request):
     return pages.respond(request, report, "follow_ups", _controls(request, manager, None, publisher))
 
 
+def _waiting(row):
+    """An alert nobody has answered and that is still open: shown in red."""
+    return row["responded_at"] is None and (row["case_status"] or "open") not in ("done", "no_action")
+
+
 @gate.needs("email_alerts", "did_alerts")
 @require_safe
 def email_alerts(request):
@@ -313,7 +318,8 @@ def email_alerts(request):
         return [[f"A{r['id']}", types.get(r["alert_type"], "Other"), _name(manager, r["publisher_id"]), r["did"],
                  r["created_at"], _status(SEND_STATUS, r["status"]), r["sent_at"], r["mine"], r["responded_at"] is not None,
                  _status(CASE_STATUS, r["case_status"] or "open"),
-                 Link("View" if r["responded_at"] else "Answer", reverse("manager:alert_answer", args=[r["id"]]))]
+                 Link("View" if r["responded_at"] else ("Answer now" if _waiting(r) else "Answer"),
+                      reverse("manager:alert_answer", args=[r["id"]]), urgent=_waiting(r))]
                 for r in data.alerts(manager, period.start, period.end, publisher, kind, limit, offset)]
 
     report = _report("email-alerts", "E-mail alerts", manager, period, publisher, latest_call=False)

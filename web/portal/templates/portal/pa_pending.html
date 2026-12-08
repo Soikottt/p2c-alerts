@@ -1,0 +1,21 @@
+{% extends "portal/pa_base.html" %}
+{% block title %}Pending answers{% endblock %}
+{% block content %}
+<h1>Pending answers</h1>
+<p class="sub">What each affiliate manager still has to answer. Alerts of the last {{ days }} days that nobody answered yet, plus requests where you asked for more information. Red = something is waiting.</p>
+{% if total %}<p class="pendingbar">{{ total }} answer(s) are pending from {{ managers }} manager(s).</p>{% else %}<p class="msg ok">Nothing is pending. Every manager has answered.</p>{% endif %}
+{% if rows %}
+<div class="tablewrap gridstack" tabindex="0" aria-label="Pending answers"><table class="snug">
+  <thead><tr><th>Manager</th><th>Alerts to answer</th><th>Requests needing their information</th><th>Total pending</th><th>Requests waiting for you</th><th>Open</th></tr></thead>
+  <tbody>{% for r in rows %}<tr{% if r.total %} class="urgentrow"{% endif %}>
+    <td data-label="Manager" class="main"><a href="{% url 'pa_manager' r.id %}">{{ r.name }}</a><div class="muted small">{{ r.email }}</div></td>
+    <td data-label="Alerts to answer" class="num">{% if not r.alert_rights %}<span class="muted">no alert right</span>{% elif r.alerts %}<b class="urgent">{{ r.alerts }}</b>{% else %}0{% endif %}</td>
+    <td data-label="Requests needing their information" class="num">{% if r.info %}<b class="urgent">{{ r.info }}</b>{% else %}0{% endif %}</td>
+    <td data-label="Total pending" class="num">{% if r.total %}<span class="chip bad">{{ r.total }}</span>{% else %}<span class="chip ok">0</span>{% endif %}</td>
+    <td data-label="Requests waiting for you" class="num">{% if r.for_admin %}<a href="{% url 'pa_requests' %}?manager={{ r.id }}">{{ r.for_admin }}</a>{% else %}0{% endif %}</td>
+    <td data-label="Open"><form method="post" action="{% url 'pa_login_as' r.id %}">{% csrf_token %}<button type="submit" class="btn">Log in as</button></form></td>
+  </tr>{% endfor %}</tbody>
+</table></div>
+{% else %}<p class="muted">No active manager login yet.</p>{% endif %}
+<p class="muted small">"Log in as" opens the manager's portal without a password. Everything you do there is written in the audit trail as "admin … looking". Nothing is marked as read for the manager. Use "Back to admin" to return.</p>
+{% endblock %}

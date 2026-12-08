@@ -53,6 +53,7 @@ def _rows(now, tz):
     calls, connected = didtools.calls_last_30d(now), didtools.connected_last_30d(now)
     notes, states = cases.latest_by_did(), cases.status_by_did()
     reasons = retire_notes.latest_map()
+    retired_times = retire_notes.retired_map()
     out = []
     for r in rows:
         last = db.to_dt(r["last_call_at"]) if r["last_call_at"] else None
@@ -64,7 +65,8 @@ def _rows(now, tz):
                     "calls": calls.get(r["id"], 0), "connected": connected.get(r["id"], 0),
                     "note": cases.one_line(notes.get(r["id"]), fmt) or "",
                     "reason": ((reasons.get(r["id"]) or {}).get("note") or "") if r["status"] == "retired" else "",
-                    "reason_known": r["status"] == "retired" and r["id"] in reasons,
+                    "reason_known": r["status"] == "retired",
+                    "retired_text": display.when(db.to_dt(retired_times[r["id"]]), tz) if r["status"] == "retired" and r["id"] in retired_times else "",
                     "case": cases.label(states[r["id"]]) if r["id"] in states else "",
                     "idle": (now - since).days if since else None})
     out.sort(key=lambda d: (d["status"] == "retired", d["idle"] is None, -(d["idle"] or 0), d["number"]))
@@ -208,17 +210,17 @@ def did_note(request, pk):
 
 @require_POST
 def did_retire_reason(request, pk):
-    """Write (or change) the reason of a DID that was retired from 4 December 2026 on. An older retired DID has no line: nothing to do."""
+    """Write (or change) the reason of any DID that is retired now, also one retired long ago."""
     row = _row(pk)
     back = HttpResponseRedirect(reverse("did_detail", args=[pk]) + "#retired")
-    if row["status"] != "retired" or not retire_notes.latest(pk):
-        messages.error(request, "This number was not retired with the reason feature, so there is nothing to write. Nothing was saved.")
+    if row["status"] != "retired":
+        messages.error(request, "This number is not retired, so there is no reason to write. Nothing was saved.")
         return back
     text = F.clean_text(request.POST.get("text"), retire_notes.MAX_NOTE)
     if not text:
         messages.error(request, "Write the reason. Nothing was saved.")
         return back
-    retire_notes.record(pk, text, request.p2c_user["name"], "admin")
+    retire_notes.record(pk, text, request.p2c_user["name"], "edit")
     audit.log("changed", "dids", pk, did_id=pk, old="", new=text[:200], detail="retire reason")
     messages.success(request, "The reason was saved.")
     return back

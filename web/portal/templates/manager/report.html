@@ -27,7 +27,7 @@
     <table class="snug">
       <thead><tr>{% for title in table.columns %}<th>{{ title }}</th>{% endfor %}</tr></thead>
       <tbody>{% for row in table.rows %}
-        <tr>{% for c in row %}<td data-label="{{ c.label }}" class="{% if forloop.first %}main{% elif c.num %}num{% else %}pub{% endif %}">{% if c.url %}<a href="{{ c.url }}">{{ c.text }}</a>{% else %}{{ c.text }}{% endif %}</td>{% endfor %}</tr>
+        <tr>{% for c in row %}<td data-label="{{ c.label }}" class="{% if forloop.first %}main{% elif c.num %}num{% else %}pub{% endif %}">{% if c.url %}<a href="{{ c.url }}"{% if c.urgent %} class="urgent"{% endif %}>{{ c.text }}</a>{% else %}{{ c.text }}{% endif %}</td>{% endfor %}</tr>
       {% endfor %}</tbody>
     </table>
   </div>

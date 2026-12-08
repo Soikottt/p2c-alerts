@@ -99,6 +99,23 @@ def log_in(request, row):
     rotate_token(request)
 
 
+def log_in_as(request, row):
+    """The admin looks at the portal as this manager. The admin's own login is kept in the cookie (see ../impersonate.py)."""
+    from .. import impersonate, session as staff
+    back = request.session.get(staff.KEY)
+    if not isinstance(back, dict):
+        return False
+    request.session.flush()
+    _forget_messages(request)
+    now = _now()
+    request.session[KEY] = {"id": row["id"], "sv": row["session_version"], "pv": row["perm_version"],
+                            "fp": fingerprint(row["password_hash"]), "t0": now, "seen": now, "imp": 1}
+    request.session[impersonate.BACK] = {"login": back, "kind": "manager"}
+    request.session.set_expiry(settings.MANAGER_SESSION_SECONDS)
+    rotate_token(request)
+    return True
+
+
 def _forget_messages(request):
     """Notes waiting for the previous user (an admin, say) are never shown to a manager."""
     try:
@@ -125,13 +142,15 @@ def current(request):
                  and now - int(data["seen"]) < settings.MANAGER_IDLE_SECONDS)
         if fresh:
             row = account_row(int(data["id"]))
-        valid = bool(row and row["active"] and row["manager_active"] and row["password_hash"]
+        valid = bool(row and row["active"] and row["manager_active"] and (row["password_hash"] or data.get("imp"))
                      and data["sv"] == row["session_version"]
                      and constant_time_compare(str(data["fp"]), fingerprint(row["password_hash"])))
     except (KeyError, TypeError, ValueError):
         valid = False
     if not valid:
-        request.session.flush()
+        from .. import impersonate
+        if not impersonate.stop(request):        # an admin who was looking as this manager gets the admin login back
+            request.session.flush()
         return None
     if data.get("pv") != row["perm_version"]:        # rights changed: a new cookie
         request.session.cycle_key()
@@ -139,6 +158,11 @@ def current(request):
         request.session[KEY] = data
     if now - int(data["seen"]) >= TOUCH_EVERY:
         request.session[KEY] = {**data, "seen": now}
+    return build(row)
+
+
+def build(row):
+    """The Manager object for an account row (also used by the admin pages, to count what is waiting)."""
     checker = guard.Guard()
     name = row["current_name"] or row["manager_name"]
     return Manager(row["id"], row["manager_id"], name, row["email"], permissions_of(row["id"]),
