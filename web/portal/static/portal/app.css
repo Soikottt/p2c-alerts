@@ -404,3 +404,22 @@ table.resized td, table.resized th { overflow-wrap: break-word; }
 tr.urgentrow td { background: var(--bad-bg); }
 .mobilebell { display: none; }
 @media (max-width: 760px) { .mobilebell { display: inline-flex; } .topbar .bell { display: none; } .mobilebar .bell { width: 36px; height: 36px; } }
+
+/* conversation: every kind of entry has its own colour, a big label and a step number */
+.badge { display: inline-block; padding: 2px 9px; border-radius: 6px; font-weight: 800; font-size: 12px; letter-spacing: .02em; border: 1px solid transparent; }
+.step { display: inline-flex; align-items: center; justify-content: center; min-width: 24px; height: 24px; border-radius: 999px; background: var(--line); font-weight: 700; font-size: 12px; }
+.badge.first { background: var(--ok-bg); color: var(--ok); border-color: var(--ok); }
+.badge.reminder { background: var(--warn-bg); color: var(--warn); border-color: var(--warn); }
+.badge.followup { background: #efe7fb; color: #5b35a6; border-color: #5b35a6; }
+.badge.answer { background: var(--info-bg); color: var(--info); border-color: var(--info); }
+.badge.reply { background: #dff3f6; color: #0b6574; border-color: #0b6574; }
+.badge.note { background: var(--surface); color: var(--text, inherit); border-color: var(--line); }
+.badge.stat { background: var(--surface); color: var(--muted); border-color: var(--line); }
+.msg.tone-first { border-left-color: var(--ok); }
+.msg.tone-reminder { border-left-color: var(--warn); background: var(--warn-bg); }
+.msg.tone-followup { border-left-color: #5b35a6; }
+.msg.tone-answer { border-left-color: var(--info); background: var(--info-bg); }
+.msg.tone-reply { border-left-color: #0b6574; background: #eef9fb; }
+.msg.tone-note { border-left-color: var(--line); }
+.tlsummary { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; margin: 0 0 10px; }
+@media (prefers-color-scheme: dark) { .badge.followup { background: #2a2140; color: #cdb8f5; border-color: #cdb8f5; } .badge.reply { background: #0f2a30; color: #7fd3e0; border-color: #7fd3e0; } .msg.tone-reply { background: #0f2a30; } }

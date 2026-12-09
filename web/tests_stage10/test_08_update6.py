@@ -452,3 +452,50 @@ class TelegramPortal(Case):
         page = everything(self.admin().get(reverse("settings")))
         self.assertIn("New requests from affiliate managers", page)
         self.assertIn("Pending manager answers", page)
+
+
+class ConversationLabels(Case):
+    """The alert panel: first e-mail, reminders, manager answer, manager reply and team note must be easy to tell apart."""
+
+    def setUp(self):
+        from datetime import timedelta
+        now = db.now_utc()
+        base = f"did:{self.w.da1}:2026-12-01:x:"
+        self.root = fixtures.alert("did_inactive", base, "admin@p2c.example", now - timedelta(days=9))
+        self.r1 = fixtures.alert("did_inactive", base + "r1", "admin@p2c.example", now - timedelta(days=6), thread_id=self.root)
+        self.r2 = fixtures.alert("did_inactive", base + "r2", "admin@p2c.example", now - timedelta(days=3), thread_id=self.root)
+        db.x("INSERT INTO alert_notes (alert_id, created_at, source, author, text) VALUES (:a,:at,'answer','Alice Anders','Will fix it')",
+             a=self.root, at=now - timedelta(days=8))
+        db.x("INSERT INTO alert_notes (alert_id, created_at, source, author, text) VALUES (:a,:at,'email','alice@aff.example','Checking now')",
+             a=self.r1, at=now - timedelta(days=5))
+        db.x("INSERT INTO alert_notes (alert_id, created_at, source, author, text) VALUES (:a,:at,'team','Admin','Called the publisher')",
+             a=self.r2, at=now - timedelta(days=2))
+
+    def tearDown(self):
+        db.x("DELETE FROM alert_notes WHERE alert_id IN (:a,:b,:c)", a=self.root, b=self.r1, c=self.r2)
+        db.x("DELETE FROM alerts WHERE id IN (:a,:b,:c)", a=self.r1, b=self.r2, c=self.root)
+
+    def test_every_kind_has_its_own_label_and_a_step_number(self):
+        page = everything(self.admin().get(reverse("alert_panel", args=[self.root])))
+        for label in ("FIRST E-MAIL", "REMINDER 1", "REMINDER 2", "MANAGER ANSWERED", "MANAGER REPLIED BY E-MAIL", "TEAM NOTE"):
+            self.assertIn(label, page)
+        self.assertEqual(page.count("FIRST E-MAIL"), 1)
+        self.assertIn('class="step"', page)
+        self.assertLess(page.index("TEAM NOTE"), page.index("REMINDER 2"))              # newest first
+        self.assertLess(page.index("REMINDER 2"), page.index("FIRST E-MAIL"))
+        self.assertIn("1 alert e-mail", page)
+        self.assertIn("2 reminders", page)
+        self.assertIn("1 manager answer", page)
+        self.assertIn("Step 1 is the oldest", page)
+
+    def test_the_steps_run_from_1_for_the_oldest(self):
+        from portal import timeline
+        built = timeline.build(self.root, __import__("portal.display", fromlist=["x"]).timezone())
+        steps = [(i["step"], i["label"]) for i in built["items"]]
+        self.assertEqual(steps[-1], (1, "FIRST E-MAIL"))
+        self.assertEqual(steps[0][0], len(steps))
+        self.assertEqual(sorted(s for s, _ in steps), list(range(1, len(steps) + 1)))
+
+    def test_the_manager_portal_never_gets_this_panel(self):
+        r = self.alice().get(reverse("alert_panel", args=[self.root]))
+        self.assertNotEqual(r.status_code, 200)

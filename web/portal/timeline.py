@@ -61,10 +61,44 @@ def _received_mail(row, tz):
     return {"facts": facts, "body": _plain(row), "error": ""}
 
 
+def _label(event, kind, counters):
+    """(tone, big label, short note) of one entry. Entries are given oldest first so that 'First alert' and 'Reminder 2' count right."""
+    what = event.get("event") or ""
+    if what == "Email":
+        if kind == "New alert":
+            counters["alerts"] += 1
+            return ("first", "FIRST E-MAIL", "the alert e-mail") if counters["alerts"] == 1 else ("first", "NEW ALERT E-MAIL", "a new alert in the same conversation")
+        if "reminder" in kind:
+            counters["reminders"] += 1
+            return "reminder", f"REMINDER {counters['reminders']}", "nobody answered, so the app sent a reminder"
+        if "pause ended" in kind:
+            return "followup", "FOLLOW-UP", "the waiting time ended, so the app followed up"
+        if "repeat" in kind:
+            return "reminder", "REPEAT ALERT", "still no calls, so the app sent it again"
+        return "first", kind.upper() or "E-MAIL", ""
+    if what == "Answer":
+        return "answer", "MANAGER ANSWERED", "chose an answer (button or portal)"
+    if what == "Reply":
+        return "reply", "MANAGER REPLIED BY E-MAIL", "replied to the alert e-mail"
+    if what == "Note":
+        return "note", "TEAM NOTE", "written by your team, no e-mail sent"
+    if what == "Cancelled":
+        return "stat", "CANCELLED", ""
+    return "stat", (kind or "CHANGE").upper(), ""
+
+
 def build(alert_id, tz, show_all=False):
     root, alerts, events = v2_features.conversation(alert_id)
     by_id = {int(a["id"]): a for a in alerts}
     shown = events if show_all else events[:FIRST]
+    # number every entry from the oldest (1) to the newest, and name it, before the list is turned around for the page
+    counters, labelled = {"alerts": 0, "reminders": 0}, {}
+    for number, event in enumerate(reversed(events), 1):
+        labelled[id(event)] = (number,) + _label(event, event.get("kind") or "", counters)
+    totals = {"first": 0, "reminder": 0, "answer": 0, "reply": 0, "note": 0}
+    for value in labelled.values():
+        if value[1] in totals:
+            totals[value[1]] += 1
     items = []
     for event in shown:
         kind = event.get("event") or ""
@@ -87,7 +121,12 @@ def build(alert_id, tz, show_all=False):
                 css = "failed"
         elif event.get("kind") == "Status change":          # "open → waiting" becomes "Open → Waiting"
             text = " → ".join(labels.team(part.strip())["label"] for part in text.split("→") if part.strip())
+        step, tone, label, note = labelled[id(event)]
+        sub = ""
+        if mail and kind == "Email":
+            sub = "To: " + display.text(by_id[int(event["alert_id"])].get("to_emails")) if record else ""
         items.append({
+            "step": step, "tone": tone, "label": label, "note": note, "sub": sub,
             "css": css, "title": event.get("kind") or fallback, "who": event.get("who") or "",
             "when": display.when(event.get("when"), tz), "alert_id": event.get("alert_id"), "text": _cut(text),
             "status": status, "mail": mail, "open": False,
@@ -98,4 +137,7 @@ def build(alert_id, tz, show_all=False):
                 item["open"] = True
                 break
     emails = sum(1 for a in alerts if a.get("alert_type") != "alert_response")
-    return {"root": root, "items": items, "total": len(events), "hidden": len(events) - len(shown), "emails": emails}
+    return {"root": root, "items": items, "total": len(events), "hidden": len(events) - len(shown), "emails": emails,
+            "summary": [("first", totals["first"], "alert e-mail"), ("reminder", totals["reminder"], "reminder"),
+                        ("answer", totals["answer"], "manager answer"), ("reply", totals["reply"], "manager e-mail reply"),
+                        ("note", totals["note"], "team note")]}

@@ -1,5 +1,8 @@
 # Stage 10 changelog
 
+## Update 9 (9 Dec)
+- Web only: timeline.py (labels, step numbers, summary), templates/portal/_panel.html, static app.css (badge colours), tests ConversationLabels.
+
 ## Update 8 (8 Dec)
 - Main folder: notify.py (`_request_lines`, `_pending_lines`, `pending_by_manager`). Web: pending.waiting_alerts, views_auth.notifications, notifications.html, views_admin.FLAGS. Tests: NotificationsPage, TelegramPortal.
 

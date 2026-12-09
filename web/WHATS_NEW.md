@@ -1,5 +1,20 @@
 # Django web app: what's new
 
+## 🆕 Web Stage 10, update 9 (9 Dec): the alert conversation is easy to read
+**Files to upload:** `p2c-stage10-update9.zip` (5 files, all under `web/`). **No SQL. Nothing in the main folder.** Upload, wait for Render **Live**, press **Ctrl+F5**.
+
+| # | What | How it works |
+|---|------|--------------|
+| U39 | **Every entry has its own big label and colour** | Open an alert (Alerts → click the row). In **Conversation**: green **FIRST E-MAIL**, orange **REMINDER 1 / REMINDER 2 ...** (the card is tinted orange), purple **FOLLOW-UP**, orange **REPEAT ALERT**, blue **MANAGER ANSWERED** (button or portal), teal **MANAGER REPLIED BY E-MAIL**, grey **TEAM NOTE**. |
+| U40 | **Step numbers** | Each entry has a number: Step 1 is the oldest. The list is still newest first. |
+| U41 | **Count line** | Above the list: "1 alert e-mail, 2 reminders, 1 manager answer, 1 manager e-mail reply, 1 team note". |
+| U42 | **Who got it** | Sent e-mails show "To: ..." under the time, and each entry says in words what it is ("nobody answered, so the app sent a reminder"). |
+
+**Honest notes**
+- The labels come from the existing alert keys; nothing in the data changed. Very old reminders made by earlier versions are named the same way as long as their key has the usual form.
+- Tested: **223 tests pass** (3 new) and a real Chromium screenshot of the panel. **Not tested:** your real data on Render.
+
+---
 ## 🆕 Web Stage 10, update 8 (8 Dec): notifications page fixed, Telegram for new requests and pending answers
 **Files to upload:** `p2c-stage10-update8.zip`. **One file goes in the MAIN folder of the repo (not in `web/`): `notify.py`** (the engine sends the Telegram messages). The others keep their `web/...` paths. **No SQL.** Wait for Render **Live**, press Ctrl+F5.
 

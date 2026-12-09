@@ -63,12 +63,14 @@
 
     <h3>Conversation <span class="muted">· {{ history.emails }} e-mail{{ history.emails|pluralize }} · {{ history.total }} entr{{ history.total|pluralize:"y,ies" }} · newest first</span></h3>
     {% if not history.items %}<p class="muted">Nothing has happened yet.</p>{% endif %}
+    {% if history.items %}<p class="tlsummary">{% for tone, n, name in history.summary %}{% if n %}<span class="badge {{ tone }}">{{ n }} {{ name }}{{ n|pluralize }}</span> {% endif %}{% endfor %}<span class="muted small">Step 1 is the oldest.</span></p>{% endif %}
     <ol class="timeline">
       {% for item in history.items %}
-      <li class="msg {{ item.css }}">
-        <div class="msghead"><b>{{ item.title }}</b>{% if item.alert_id != alert.id %} <span class="muted">A{{ item.alert_id }}</span>{% endif %}
+      <li class="msg {{ item.css }} tone-{{ item.tone }}">
+        <div class="msghead"><span class="step" title="Step {{ item.step }} of {{ history.total }}">{{ item.step }}</span> <span class="badge {{ item.tone }}">{{ item.label }}</span>{% if item.alert_id != alert.id %} <span class="muted">A{{ item.alert_id }}</span>{% endif %}
           {% if item.status %}<span class="chip {{ item.status.cls }}">{{ item.status.label }}</span>{% endif %}</div>
-        <div class="muted small">{{ item.when }}{% if item.who %} · {{ item.who }}{% endif %}</div>
+        <div class="muted small">{{ item.when }}{% if item.who %} · {{ item.who }}{% endif %}{% if item.note %} · {{ item.note }}{% endif %}</div>
+        {% if item.sub %}<div class="muted small">{{ item.sub }}</div>{% endif %}
         {% if item.text %}<div class="msgtext">{{ item.text }}</div>{% endif %}
         {% if item.mail %}
         <details{% if item.open %} open{% endif %}>
