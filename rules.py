@@ -553,6 +553,36 @@ def rule_unassigned_publishers(now):
     return 1 if alerts.create_alert("unassigned_publisher", key, ctx) else 0
 
 
+def rule_blacklisted_publisher_calls(now):
+    """An immediate warning (admin address only) when a BLACKLISTED publisher still sends live calls. One e-mail per run and
+    publisher, listing the new calls and the reason it was blacklisted. Calls already warned about are not counted again."""
+    if not alerts.rule_enabled("blacklisted_publisher"):
+        return 0
+    import actions
+    import blacklist
+    made = 0
+    for b in blacklist.rows():
+        since = max(filter(None, [to_dt(b["last_alert_at"]), to_dt(b["added_at"])]))
+        calls = db.q("""SELECT c.call_id, c.call_at, c.created_at, c.connected, c.converted, c.paid, c.campaign_name, c.caller_number AS caller,
+                               d.number AS did
+                        FROM calls c LEFT JOIN dids d ON d.id = c.did_id
+                        WHERE c.publisher_id = :p AND c.source = 'live' AND c.created_at > :since
+                        ORDER BY c.created_at, c.call_id""", p=b["publisher_id"], since=since)
+        if not calls:
+            continue
+        last = calls[-1]
+        lines = [f"- {fmt(c['call_at'])} | DID {c['did'] or '-'} | caller {c['caller'] or '-'} | {c['campaign_name'] or '-'}" for c in calls[:10]]
+        if len(calls) > 10:
+            lines.append(f"- ... and {len(calls) - 10} more")
+        ctx = {"publisher": b["name"], "reason": b["note"] or "(no reason written)", "added_by": b["added_by"] or "-",
+               "added_at": fmt(b["added_at"]), "count": len(calls), "call_list": "\n".join(lines),
+               "app_url": actions.app_url() or "(open your P2C app)"}
+        if alerts.create_alert("blacklisted_publisher", f"blk:{b['publisher_id']}:{last['call_id']}", ctx, publisher_id=b["publisher_id"]):
+            made += 1
+            db.x("UPDATE publisher_blacklist SET last_alert_at=:t WHERE publisher_id=:p", t=last["created_at"], p=b["publisher_id"])
+    return made
+
+
 def run_all(now=None, log=None, max_new=None, seconds=None):
     """Every rule once. `max_new` / `seconds` limit how many alerts one run may create (the rest comes next run)."""
     import time
@@ -562,7 +592,7 @@ def run_all(now=None, log=None, max_new=None, seconds=None):
     alerts.set_budget(max_new, seconds)
     try:
         for name, fn in [("publishers", rule_new_and_lapsed_publisher), ("buyers", rule_new_and_lapsed_buyer), ("watchlist", rule_watchlist_buyer), ("watchlist_target", rule_watchlist_target),
-                         ("caps", rule_caps), ("targets", rule_target_caps), ("dids", rule_inactive_dids), ("new dids", rule_new_dids_no_calls), ("tasks", rule_task_digest), ("unassigned publishers", rule_unassigned_publishers)]:
+                         ("caps", rule_caps), ("targets", rule_target_caps), ("dids", rule_inactive_dids), ("new dids", rule_new_dids_no_calls), ("tasks", rule_task_digest), ("unassigned publishers", rule_unassigned_publishers), ("blacklisted publishers", rule_blacklisted_publisher_calls)]:
             t0 = time.monotonic()
             out[name] = fn(now)
             if log:

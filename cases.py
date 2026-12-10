@@ -52,7 +52,8 @@ def set_status(alert_id, status, now=None):
 
 # Alerts made for each new call. One publisher / buyer can have many of them: one "Done" closes the whole group.
 # The alert's key tells who it is about: newpub:<publisher>:<call>, lapsed:<publisher>:<call>, newbuyer:<buyer>:<call>, lapsedbuyer:<buyer>:<call>.
-KEY_PREFIX = {"new_publisher": "newpub", "lapsed_publisher": "lapsed", "new_buyer": "newbuyer", "lapsed_buyer": "lapsedbuyer"}
+KEY_PREFIX = {"new_publisher": "newpub", "lapsed_publisher": "lapsed", "new_buyer": "newbuyer", "lapsed_buyer": "lapsedbuyer",
+              "blacklisted_publisher": "blk"}
 CLOSED = ("done", "no_action")
 
 

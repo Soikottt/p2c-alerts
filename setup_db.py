@@ -20,6 +20,8 @@ RULE_SEEDS = [
      "A buyer that never had a call before gets its first call(s). One e-mail for each of the first N calls. N = 'Count' (1 = only the first call). Goes to the admin address(es) only."),
     ("lapsed_buyer", "Buyer got a call after silence", True, 15, None, False, False, False,
      "A buyer gets a call after not having any call for N days. N = 'Days' (15). Goes to the admin address(es) only."),
+    ("blacklisted_publisher", "Blacklisted publisher sent a call", True, None, None, False, False, False,
+     "A publisher on the Blacklist still sends a call. An immediate warning with the reason goes to the admin address(es) only."),
     ("watchlist_buyer", "Watchlist buyer connected", True, None, None, False, True, True,
      "A call connected to a buyer that has Watchlist ticked on the Buyers tab."),
     ("watchlist_target", "Watchlist target connected", True, None, None, False, True, True,
@@ -221,6 +223,8 @@ def ensure_columns():
             raise LookupError("the 'publisher without a manager' alert is not set up yet")
         if db.q1("SELECT COUNT(*) AS n FROM alert_rules WHERE alert_type IN ('new_buyer','lapsed_buyer')")["n"] < 2:
             raise LookupError("the 'new buyer' / 'buyer after silence' alerts are not set up yet")
+        if not db.q1("SELECT 1 AS x FROM alert_rules WHERE alert_type='blacklisted_publisher'"):
+            raise LookupError("the 'blacklisted publisher' alert is not set up yet")
         return False
     except Exception:
         run(log=lambda m: None, migrate=False)          # safe to repeat: every step is 'IF NOT EXISTS' / 'ON CONFLICT DO NOTHING'

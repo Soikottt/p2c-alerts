@@ -28,6 +28,9 @@ PLACEHOLDERS = {
     "lapsed_publisher": [("gap_days", "Days of silence"), ("last_call_time", "Time of the previous call")] + CALL_PH,
     "new_buyer": [("call_number", "1 for the first call, 2 for the second ..."), ("first_n", "The N in 'first N calls'")] + CALL_PH,
     "lapsed_buyer": [("gap_days", "Days without any call"), ("last_call_time", "Time of the previous call")] + CALL_PH,
+    "blacklisted_publisher": [("publisher", "Publisher name"), ("reason", "Why it was blacklisted (the note)"), ("added_by", "Who blacklisted it"),
+                              ("added_at", "When it was blacklisted"), ("count", "How many new calls"), ("call_list", "The new calls (time, DID, caller, campaign)"),
+                              ("app_url", "Address of this app")],
     "watchlist_buyer": CALL_PH,
     "watchlist_target": [("target", "Target name"), ("target_id", "Target ID")] + CALL_PH,
     "publisher_cap": CAP_PH,
@@ -74,6 +77,11 @@ DEFAULTS = {
                   "A call arrived for the **new buyer {buyer}**.\nThis is **call #{call_number}** of the first {first_n} for this buyer.\n\n" + _CALL_BODY),
     "lapsed_buyer": ("Buyer {buyer} got a call after {gap_days} days",
                      "Buyer **{buyer}** just got a call after **{gap_days} days** without any call (previous call: {last_call_time}).\n\n" + _CALL_BODY),
+    "blacklisted_publisher": ("WARNING: blacklisted publisher {publisher} sent {count} call(s)",
+                              "**WARNING: blacklisted publisher {publisher} is still sending calls.**\n\n"
+                              "- **Why it was blacklisted:** {reason}\n- **Blacklisted by:** {added_by} on {added_at}\n- **New calls:** {count}\n\n{call_list}\n\n"
+                              "**You decide:** open the app, go to **Blacklist**, and either **Allow** this publisher again (remove it from the list) "
+                              "or keep it paused and blacklisted (then pause its numbers in Ringba).\n\n{app_url}"),
     "watchlist_buyer": ("Watchlist buyer {buyer} connected a call",
                         "A call **CONNECTED** to watchlist buyer **{buyer}**.\n\n" + _CALL_BODY),
     "watchlist_target": ("Watchlist target {target} connected a call",
@@ -139,6 +147,9 @@ SAMPLE["new_publisher"] = {**SAMPLE["call"], "call_number": "3", "first_n": "10"
 SAMPLE["lapsed_publisher"] = {**SAMPLE["call"], "gap_days": "41", "last_call_time": "2026-09-29 11:02 AM EDT"}
 SAMPLE["new_buyer"] = {**SAMPLE["call"], "call_number": "1", "first_n": "1"}
 SAMPLE["lapsed_buyer"] = {**SAMPLE["call"], "gap_days": "21", "last_call_time": "2026-11-18 02:40 PM EST"}
+SAMPLE["blacklisted_publisher"] = {"publisher": "Acme Media", "reason": "Fake calls, 80% under 5 seconds", "added_by": "boss",
+                                   "added_at": "2026-12-01 10:00 AM EST", "count": "2", "call_list": "- 2026-12-10 02:40 PM EST | DID +15550001111 | caller +15557778888 | Rehab",
+                                   "app_url": "https://example.onrender.com"}
 SAMPLE["watchlist_buyer"] = SAMPLE["call"]
 SAMPLE["unassigned_publisher"] = {"count": "2", "publisher_list": "- Acme Media (last call 2026-12-01)\n- New Leads Co (no calls yet)",
                                   "app_url": "https://example.onrender.com"}
