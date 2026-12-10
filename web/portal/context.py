@@ -53,3 +53,14 @@ def layout(request):
                 if item["key"] == "pa_pending":
                     item["badge"] = total
     return {"user": user, "nav_groups": groups, "viewing_admin": viewing, **extra}
+
+
+def blacklisted(request):
+    """Names of blacklisted publishers, for signed-in staff and managers only. The page paints them red (blacklist.js)."""
+    if getattr(request, "p2c_user", None) or getattr(request, "manager", None):
+        import blacklist
+        try:
+            return {"blacklisted_names": blacklist.names()}
+        except Exception:
+            pass
+    return {"blacklisted_names": []}

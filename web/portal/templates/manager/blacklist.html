@@ -1,0 +1,25 @@
+{% extends "manager/base.html" %}
+{% block title %}Blacklisted publishers{% endblock %}
+{% block content %}
+<h1>Blacklisted publishers</h1>
+<p class="sub">Do not send calls from these publishers, whoever owns them. The admin decides if one is allowed again.</p>
+<section class="card block">
+  <div class="cardhead"><h2>On the blacklist</h2><span class="chip bad">{{ rows|length }}</span></div>
+  {% if not rows %}<p class="muted">No publisher is blacklisted.</p>{% else %}
+  <div class="formrow"><label class="sr" for="blfilter">Search the blacklist</label>
+    <input type="search" id="blfilter" data-live-filter="#bltable" data-live-count="#blcount" placeholder="Search publisher, owner or reason…" autocomplete="off">
+    <span id="blcount" class="muted small" role="status"></span></div>
+  <div class="tablewrap" id="bltable"><table class="snug">
+    <thead><tr><th>Publisher</th><th>Owner</th><th>Whose</th><th>Reason</th><th>Blacklisted</th><th>Last call</th></tr></thead>
+    <tbody>{% for r in rows %}
+      <tr class="bl-row" data-filter-text="{{ r.name }} {{ r.owner }} {{ r.whose }} {{ r.note }}">
+        <td data-label="Publisher" class="main"><span class="bl-red">{{ r.name }}</span></td>
+        <td data-label="Owner">{{ r.owner }}</td>
+        <td data-label="Whose">{{ r.whose }}</td>
+        <td data-label="Reason">{{ r.note }}</td>
+        <td data-label="Blacklisted">{{ r.added }}</td>
+        <td data-label="Last call">{{ r.last_call }}</td>
+      </tr>{% endfor %}</tbody>
+  </table></div>{% endif %}
+</section>
+{% endblock %}

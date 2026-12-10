@@ -423,3 +423,8 @@ tr.urgentrow td { background: var(--bad-bg); }
 .msg.tone-note { border-left-color: var(--line); }
 .tlsummary { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; margin: 0 0 10px; }
 @media (prefers-color-scheme: dark) { .badge.followup { background: #2a2140; color: #cdb8f5; border-color: #cdb8f5; } .badge.reply { background: #0f2a30; color: #7fd3e0; border-color: #7fd3e0; } .msg.tone-reply { background: #0f2a30; } }
+
+/* Blacklisted publishers are red everywhere */
+.bl-red { color: var(--bad, #b42318) !important; font-weight: 700; }
+.bl-tag { display: inline-block; margin-left: .4em; padding: 0 .4em; border-radius: 4px; font-size: .68em; font-weight: 700; letter-spacing: .03em; vertical-align: middle; background: var(--bad-bg, #fee4e2); color: var(--bad, #b42318); }
+tr.bl-row td { background: var(--bad-bg, #fff5f4); }

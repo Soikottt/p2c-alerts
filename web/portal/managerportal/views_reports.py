@@ -4,7 +4,7 @@ from django.urls import reverse
 from django.views.decorators.http import require_safe
 
 from .. import reportdata
-from . import data, followups_scoped, gate, guard, pages, present, workflow
+from . import data, followups_scoped, gate, guard, pages, prefs, present, workflow
 from .present import Column, Link, Report, listed
 
 PUBLISHER_STATUS = {"active": "Active", "paused": "Paused", "inactive": "Inactive", "retired": "Retired"}
@@ -344,11 +344,10 @@ def blacklist(request):
     rows = store_list.rows()
     owners = owners_of([r["publisher_id"] for r in rows])
     checker = guard.Guard()
-    shown = [[r["name"], owners[r["publisher_id"]], "Yours" if manager.publisher(r["publisher_id"]) else "Other manager",
-              checker.clean(r["note"], "(reason not shown here)"), r["added_at"], r["last_call"]] for r in rows]
-    report = Report("blacklist", "Blacklisted publishers", filters=[])
-    report.sections = [listed("Blacklisted publishers",
-                              [Column("Publisher"), Column("Owner"), Column("Whose"), Column("Reason"), Column("Blacklisted", "time"), Column("Last call", "time")],
-                              shown, "No publisher is blacklisted.")]
-    report.notes.append("Do not send calls from these publishers. The admin decides if one is allowed again.")
-    return pages.respond(request, report, "blacklist", {})
+    zone = prefs.zone()
+    shown = [{"name": r["name"], "owner": owners[r["publisher_id"]],
+              "whose": "Yours" if manager.publisher(r["publisher_id"]) else "Other manager",
+              "note": checker.clean(r["note"], "(reason not shown here)"),
+              "added": present.when(r["added_at"], zone), "last_call": present.when(r["last_call"], zone) if r["last_call"] else "no calls yet"}
+             for r in rows]
+    return pages.show(request, "manager/blacklist.html", "blacklist", {"rows": shown})

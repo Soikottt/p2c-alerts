@@ -6,8 +6,11 @@
 <title>{% block title %}Manager portal{% endblock %} · P2C Manager Portal</title>
 <script src="{% static 'portal/app.js' %}" defer></script>
 <script src="{% static 'portal/columns.js' %}" defer></script>
+<script src="{% static 'portal/blacklist.js' %}" defer></script>
+<script src="{% static 'portal/livefilter.js' %}" defer></script>
 </head>
 <body data-user="{{ manager.email }}">
+{{ blacklisted_names|json_script:"blacklisted-names" }}
 <a class="skip" href="#content">Skip to content</a>
 <div class="app">
   <header class="mobilebar">

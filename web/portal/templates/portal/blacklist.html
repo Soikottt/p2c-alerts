@@ -14,25 +14,32 @@
 </form>
 {% else %}<p class="muted">Only the admin can add or remove a publisher.</p>{% endif %}
 <section class="card block">
-  <div class="cardhead"><h2>On the blacklist</h2><span class="chip gray">{{ rows|length }}</span></div>
-  {% if not rows %}<p class="muted">No publisher is blacklisted.</p>{% endif %}
-  <ul class="list">
-  {% for r in rows %}
-    <li><div>
-      <a class="rowtitle" href="{% url 'publisher_detail' r.publisher_id %}"><b>{{ r.name }}</b></a> <span class="chip bad">Blacklisted</span>
-      <div class="small">Owner: <b>{{ r.owner }}</b> · added by {{ r.added_by }}, {{ r.added }} · last call: {{ r.last_call }}</div>
-      <div class="small"><b>Reason:</b> {{ r.note }}</div>
-      {% if can_edit %}
-      <details><summary class="small">Change the reason or allow again</summary>
-        <form method="post" action="{% url 'blacklist_note' r.publisher_id %}">{% csrf_token %}
-          <label for="n{{ r.publisher_id }}">Reason</label><textarea id="n{{ r.publisher_id }}" name="note" rows="2" maxlength="{{ max_note }}">{{ r.note }}</textarea>
-          <button type="submit" class="btn">Save reason</button></form>
-        <form method="post" action="{% url 'blacklist_remove' r.publisher_id %}">{% csrf_token %}
-          <label for="r{{ r.publisher_id }}">Why is it allowed again? <span class="muted">(optional)</span></label><input id="r{{ r.publisher_id }}" name="note" maxlength="{{ max_note }}">
-          <button type="submit" class="btn primary">Allow this publisher again</button></form>
-      </details>{% endif %}
-    </div></li>
-  {% endfor %}
-  </ul>
+  <div class="cardhead"><h2>On the blacklist</h2><span class="chip bad">{{ rows|length }}</span></div>
+  {% if not rows %}<p class="muted">No publisher is blacklisted.</p>{% else %}
+  <div class="formrow"><label class="sr" for="blfilter">Search the blacklist</label>
+    <input type="search" id="blfilter" data-live-filter="#bltable" data-live-count="#blcount" placeholder="Search publisher, owner or reason…" autocomplete="off">
+    <span id="blcount" class="muted small" role="status"></span></div>
+  <div class="tablewrap" id="bltable"><table class="snug">
+    <thead><tr><th>Publisher</th><th>Owner</th><th>Reason</th><th>Blacklisted</th><th>Last call</th>{% if can_edit %}<th>Action</th>{% endif %}</tr></thead>
+    <tbody>
+    {% for r in rows %}
+      <tr class="bl-row" data-filter-text="{{ r.name }} {{ r.owner }} {{ r.note }} {{ r.added_by }}">
+        <td data-label="Publisher" class="main"><a href="{% url 'publisher_detail' r.publisher_id %}"><span class="bl-red">{{ r.name }}</span></a></td>
+        <td data-label="Owner">{{ r.owner }}</td>
+        <td data-label="Reason">{{ r.note }}</td>
+        <td data-label="Blacklisted">{{ r.added }}<div class="muted small">by {{ r.added_by }}</div></td>
+        <td data-label="Last call">{{ r.last_call }}</td>
+        {% if can_edit %}<td data-label="Action"><details><summary class="small">Change / allow again</summary>
+          <form method="post" action="{% url 'blacklist_note' r.publisher_id %}">{% csrf_token %}
+            <label for="n{{ r.publisher_id }}">Reason</label><textarea id="n{{ r.publisher_id }}" name="note" rows="2" maxlength="{{ max_note }}">{{ r.note }}</textarea>
+            <button type="submit" class="btn">Save reason</button></form>
+          <form method="post" action="{% url 'blacklist_remove' r.publisher_id %}">{% csrf_token %}
+            <label for="r{{ r.publisher_id }}">Why allowed again? <span class="muted">(optional)</span></label><input id="r{{ r.publisher_id }}" name="note" maxlength="{{ max_note }}">
+            <button type="submit" class="btn primary">Allow this publisher again</button></form>
+        </details></td>{% endif %}
+      </tr>
+    {% endfor %}
+    </tbody>
+  </table></div>{% endif %}
 </section>
 {% endblock %}

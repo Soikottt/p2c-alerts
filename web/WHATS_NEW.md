@@ -1,5 +1,18 @@
 # Django web app: what's new
 
+## 🆕 Web Stage 10, update 12 (11 Dec): blacklisted publishers are red everywhere, tidy Blacklist table with search
+**Files to upload:** `p2c-stage10-update12.zip`. **One file goes in the MAIN folder of the repo: `blacklist.py`.** The others keep their `web/...` paths (including `web/p2cweb/settings.py`). No SQL. Wait for Render **Live**, press Ctrl+F5.
+
+| # | What | How it works |
+|---|------|--------------|
+| U53 | **Red everywhere** | A blacklisted publisher's name is shown in **red bold with a small BLACKLISTED tag** on every page of the admin app and the manager portal (tables, alerts, reports, search results, requests, numbers...). In dropdown lists it shows "(BLACKLISTED)" in red. The list refreshes within 30 seconds of a change. CSV downloads and e-mails are not changed. |
+| U54 | **Tidy Blacklist tab with search** | Admin and manager Blacklist pages are now a table: Publisher, Owner, Reason, Blacklisted (by whom/when), Last call (+ Action for admin). The new box searches publisher, owner and reason while you type. |
+
+**Honest notes**
+- The red mark is added by a small script in the page by matching the exact publisher name, so two publishers with the same name would both turn red, and a name inside a long text (over 300 characters) is not marked.
+- Tested: **242 tests pass**. The script was checked in a real browser engine on a small test page only; **not** looked at on your real pages, and not tested with real Neon / Render.
+
+---
 ## 🆕 Web Stage 10, update 11 (11 Dec): This month, caller-ID search, manager search, blacklisted publishers
 **Files to upload:** `p2c-stage10-update11.zip`. **Six files go in the MAIN folder of the repo (not in `web/`): `blacklist.py` (new), `rules.py`, `templates.py`, `setup_db.py`, `alerts.py`, `cases.py`.** The others keep their `web/...` paths. **No SQL to run:** the blacklist table and the new alert rule are created by themselves (the engine's next 5-minute run does it, or the first time you open the Blacklist page). Wait for Render **Live**, press Ctrl+F5.
 
