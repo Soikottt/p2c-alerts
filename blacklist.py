@@ -14,6 +14,7 @@ import db
 log = logging.getLogger("blacklist")
 MAX_NOTE = 1000
 _ready = False
+_names = (0.0, [])
 
 
 def ensure():
@@ -28,6 +29,11 @@ def ensure():
               added_at TIMESTAMPTZ NOT NULL DEFAULT NOW(),
               last_alert_at TIMESTAMPTZ)""")
     _ready = True
+
+
+def _names_reset():
+    global _names
+    _names = (0.0, [])
 
 
 def clean(text):
@@ -54,6 +60,7 @@ def add(publisher_id, note, by):
                 "ON CONFLICT (publisher_id) DO NOTHING RETURNING id", p=int(publisher_id), n=note, b=(by or "")[:120] or None, t=db.now_utc())
     if not row:
         return False, "This publisher is already blacklisted."
+    _names_reset()
     _audit("publisher_blacklisted", publisher_id, by, note[:300])
     return True, ""
 
@@ -63,6 +70,7 @@ def remove(publisher_id, by, note=""):
     row = db.q1("DELETE FROM publisher_blacklist WHERE publisher_id=:p RETURNING note", p=int(publisher_id))
     if not row:
         return False
+    _names_reset()
     _audit("publisher_unblacklisted", publisher_id, by, f"was: {row['note'][:200]}" + (f" | now: {clean(note)[:300]}" if clean(note) else ""))
     return True
 
@@ -92,6 +100,15 @@ def rows():
             if attempt == 2:
                 log.error("Blacklist not read: %s", type(e).__name__)
     return []
+
+
+def names():
+    """The names of all blacklisted publishers, longest first (the app paints them red). Cached for 30 seconds."""
+    global _names
+    import time
+    if time.time() - _names[0] > 30:
+        _names = (time.time(), sorted({r["name"] for r in rows() if r["name"]}, key=lambda n: (-len(n), n)))
+    return _names[1]
 
 
 def ids():
