@@ -29,7 +29,10 @@
   </nav>
   <main id="content">
     {% include "portal/_topbar.html" %}
-    <div class="topbar"><span class="topspacer"></span>{% include "portal/_bell.html" %}</div>
+    <div class="topbar"><form class="topsearch" method="get" action="{% url 'manager:search' %}" role="search">
+      <label class="sr" for="topsearch">Search</label>
+      <input type="search" id="topsearch" name="q" maxlength="100" value="{{ words|default:'' }}" placeholder="Search publishers, numbers, caller ID, requests" autocomplete="off">
+    </form><span class="topspacer"></span>{% include "portal/_bell.html" %}</div>
     {% include "portal/_messages.html" %}
     {% block content %}{% endblock %}
   </main>

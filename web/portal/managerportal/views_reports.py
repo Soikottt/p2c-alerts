@@ -201,7 +201,8 @@ def calls(request):
     if wrong:
         return _bad_publisher(request)
     period, problem = present.read_period(request.GET, "Today")
-    found = data.count_calls(manager, period.start, period.end, publisher)
+    caller = " ".join(request.GET.get("caller", "").replace("\x00", "").split())[:30]
+    found = data.count_calls(manager, period.start, period.end, publisher, None, caller)
     money = data.money_for(manager)
     columns = [Column("Time", "time"), Column("Publisher"), Column("DID"), Column("Caller"), Column("Campaign"),
                Column("Connected", "bool"), Column("Converted", "bool"), Column("Paid", "bool"), Column("Duplicate", "bool"),
@@ -214,12 +215,12 @@ def calls(request):
         return [[r["call_at"], _name(manager, r["publisher_id"]), r["did"], data.caller(r["caller"]), data.campaign(r["campaign"], checker), r["connected"],
                  r["converted"], r["paid"], r["is_duplicate"], r["blocked"], r["duration_sec"], r["connected_sec"]]
                 + [r[key] for key, _ in money]
-                for r in data.calls(manager, period.start, period.end, publisher, None, limit, offset)]
+                for r in data.calls(manager, period.start, period.end, publisher, None, limit, offset, caller)]
 
     report = _report("calls", "Calls", manager, period, publisher, latest_call=found["latest"])
     report.sections = [present.Section("Calls", columns, found["n"], fetch, True,
                                        "No calls in this period." if manager.publishers else NO_PUBLISHERS)]
-    return pages.respond(request, report, "calls", _controls(request, manager, period, publisher),
+    return pages.respond(request, report, "calls", _controls(request, manager, period, publisher, caller=caller, has_caller=True),
                          extra={"problem": problem})
 
 
@@ -331,3 +332,23 @@ def email_alerts(request):
     return pages.respond(request, report, "email_alerts",
                          _controls(request, manager, period, publisher, kinds=sorted(types.items(), key=lambda x: x[1]), kind=kind),
                          extra={"problem": problem})
+
+
+@gate.signed_in
+@require_safe
+def blacklist(request):
+    """Every blacklisted publisher with its owner, whoever the owner is. The reason is shown unless it names a buyer or target."""
+    import blacklist as store_list  # main project
+    from ..views_blacklist import owners_of
+    manager = request.manager
+    rows = store_list.rows()
+    owners = owners_of([r["publisher_id"] for r in rows])
+    checker = guard.Guard()
+    shown = [[r["name"], owners[r["publisher_id"]], "Yours" if manager.publisher(r["publisher_id"]) else "Other manager",
+              checker.clean(r["note"], "(reason not shown here)"), r["added_at"], r["last_call"]] for r in rows]
+    report = Report("blacklist", "Blacklisted publishers", filters=[])
+    report.sections = [listed("Blacklisted publishers",
+                              [Column("Publisher"), Column("Owner"), Column("Whose"), Column("Reason"), Column("Blacklisted", "time"), Column("Last call", "time")],
+                              shown, "No publisher is blacklisted.")]
+    report.notes.append("Do not send calls from these publishers. The admin decides if one is allowed again.")
+    return pages.respond(request, report, "blacklist", {})

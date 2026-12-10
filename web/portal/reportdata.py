@@ -12,7 +12,7 @@ from dateutil.relativedelta import relativedelta
 import db  # main project
 from timeutil import tz  # main project
 
-PRESETS = ["Today", "Yesterday", "Last 7 days", "This week", "Last week", "Last 30 days", "Last month",
+PRESETS = ["Today", "Yesterday", "Last 7 days", "This week", "Last week", "Last 30 days", "This month", "Last month",
            "Last 3 months", "Last 6 months", "This year", "Last year", "Custom range"]
 
 PRESET_HELP = {
@@ -22,6 +22,7 @@ PRESET_HELP = {
     "This week": "Monday until today",
     "Last week": "Monday to Sunday of the previous week",
     "Last 30 days": "Today and the 29 days before it",
+    "This month": "1st of this month until today",
     "Last month": "The full previous calendar month",
     "Last 3 months": "Same day 3 months ago until today",
     "Last 6 months": "Same day 6 months ago until today",
@@ -46,6 +47,7 @@ def preset_range(name, today=None):
         "This week": (monday, t),
         "Last week": (monday - timedelta(days=7), monday - timedelta(days=1)),
         "Last 30 days": (t - timedelta(days=29), t),
+        "This month": (first_this, t),
         "Last month": (first_this - relativedelta(months=1), first_this - timedelta(days=1)),
         "Last 3 months": (t - relativedelta(months=3), t),
         "Last 6 months": (t - relativedelta(months=6), t),
@@ -77,8 +79,12 @@ FROM = ("FROM calls c LEFT JOIN publishers p ON p.id = c.publisher_id LEFT JOIN 
         "LEFT JOIN dids d ON d.id = c.did_id")
 
 
-def where(start, end, publisher_id=None, buyer_id=None):
+def where(start, end, publisher_id=None, buyer_id=None, caller=None):
     sql, values = "c.call_at >= :s AND c.call_at < :e", {"s": start, "e": end}
+    digits = "".join(ch for ch in str(caller or "") if ch.isdigit())
+    if digits:                       # the caller number as written in Ringba (+1...), found by its digits
+        sql += " AND regexp_replace(COALESCE(c.caller_number,''), '[^0-9]', '', 'g') LIKE :caller"
+        values["caller"] = f"%{digits[:20]}%"
     if publisher_id:
         sql += " AND c.publisher_id = :p"
         values["p"] = publisher_id
@@ -98,8 +104,8 @@ def percent(part, whole):
     return round(part / whole * 100, 1) if whole else 0.0
 
 
-def summary(start, end, publisher_id=None, buyer_id=None):
-    sql, values = where(start, end, publisher_id, buyer_id)
+def summary(start, end, publisher_id=None, buyer_id=None, caller=None):
+    sql, values = where(start, end, publisher_id, buyer_id, caller)
     r = db.q1(f"SELECT {SUMS}, AVG(c.connected_sec) FILTER (WHERE c.connected_sec > 0) AS talk FROM calls c WHERE {sql}", **values)
     return {"Calls": r["calls"], "Connected": r["connected"], "Converted": r["converted"], "Paid": r["paid"],
             "Blocked": r["blocked"], "Duplicates": r["duplicates"], "Connect %": percent(r["connected"], r["calls"]),
@@ -113,9 +119,9 @@ GROUPS = {"day": "to_char(c.call_at AT TIME ZONE :zone, 'YYYY-MM-DD')", "publish
 BREAKDOWN_COLUMNS = ["Calls", "Connected", "Converted", "Paid", "Blocked", "Revenue", "Payout", "Profit", "Connect %"]
 
 
-def breakdown(by, start, end, publisher_id=None, buyer_id=None):
+def breakdown(by, start, end, publisher_id=None, buyer_id=None, caller=None):
     """[(name, {column: number})] — days oldest first, everything else with the most calls first."""
-    sql, values = where(start, end, publisher_id, buyer_id)
+    sql, values = where(start, end, publisher_id, buyer_id, caller)
     if by == "day":
         values["zone"] = zone_name()
     order = "1" if by == "day" else "2 DESC, 1"
@@ -129,16 +135,16 @@ CALL_COLUMNS = ["Call id", "Time", "Publisher", "Buyer", "DID", "Campaign", "Tar
                 "Duplicate", "Blocked", "Duration (sec)", "Talk (sec)", "Revenue", "Payout", "Profit"]
 
 
-def calls(start, end, publisher_id, buyer_id, limit, offset):
-    sql, values = where(start, end, publisher_id, buyer_id)
+def calls(start, end, publisher_id, buyer_id, limit, offset, caller=None):
+    sql, values = where(start, end, publisher_id, buyer_id, caller)
     return db.q(f"SELECT c.call_id, c.call_at, p.name AS publisher, b.name AS buyer, d.number AS did, c.campaign_name AS campaign, "
                 f"c.target_name AS target, c.caller_number AS caller, c.connected, c.converted, c.paid, c.is_duplicate, c.blocked, "
                 f"c.duration_sec, c.connected_sec, c.revenue, c.payout, c.profit {FROM} WHERE {sql} "
                 f"ORDER BY c.call_at, c.call_id LIMIT :limit OFFSET :offset", limit=limit, offset=offset, **values)
 
 
-def count_calls(start, end, publisher_id=None, buyer_id=None):
-    sql, values = where(start, end, publisher_id, buyer_id)
+def count_calls(start, end, publisher_id=None, buyer_id=None, caller=None):
+    sql, values = where(start, end, publisher_id, buyer_id, caller)
     return db.q1(f"SELECT COUNT(*) AS n FROM calls c WHERE {sql}", **values)["n"]
 
 

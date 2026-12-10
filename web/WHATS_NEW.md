@@ -1,5 +1,23 @@
 # Django web app: what's new
 
+## 🆕 Web Stage 10, update 11 (11 Dec): This month, caller-ID search, manager search, blacklisted publishers
+**Files to upload:** `p2c-stage10-update11.zip`. **Six files go in the MAIN folder of the repo (not in `web/`): `blacklist.py` (new), `rules.py`, `templates.py`, `setup_db.py`, `alerts.py`, `cases.py`.** The others keep their `web/...` paths. **No SQL to run:** the blacklist table and the new alert rule are created by themselves (the engine's next 5-minute run does it, or the first time you open the Blacklist page). Wait for Render **Live**, press Ctrl+F5.
+
+| # | What | How it works |
+|---|------|--------------|
+| U47 | **"This month" period** | Added to every period list: admin Reports, manager Dashboard / Calls / DID report / E-mail alerts / Reports, and Analytics. It means the 1st of this month until today. |
+| U48 | **Search caller ID on the calls reports** | New "Search caller ID" box on the admin Reports page (filters the totals, every table and the CSV) and on the manager Calls page. Type any part of the number, with or without + or dashes. |
+| U49 | **Search box for managers** | Same top box as the admin. Finds the manager's own publishers, numbers (DIDs), calls by caller ID (last 90 days) and request codes. A manager never sees another manager's publishers here. |
+| U50 | **Blacklisted publishers** | New admin page **Data → Blacklist**: choose a publisher, write the reason (required), add. You can change the reason or **Allow this publisher again** (with an optional note). Only the admin role can change it; other staff can read it. Who added or removed it is in the Audit log. |
+| U51 | **Every manager sees the blacklist** | New menu item **Blacklisted publishers** for all managers: all blacklisted publishers, whoever owns them, with the **Owner** (boss or manager name), "Yours / Other manager", the reason and the last call. A reason that names a buyer or target is replaced by "(reason not shown here)". |
+| U52 | **Immediate warning** | If a blacklisted publisher still sends a live call, the engine sends an e-mail **WARNING: blacklisted publisher X sent N call(s)** to the admin address only: the reason, who blacklisted it and when, the new calls, and the decision: **Allow** it again on the Blacklist page, or keep it paused and blacklisted. One e-mail per run, never twice for the same call; a new call warns again. One **Done** closes all of its warnings. You can edit the e-mail text under Email templates and switch the rule off under Alert rules ("Blacklisted publisher sent a call"). |
+
+**Honest notes**
+- The warning cannot pause the publisher in Ringba by itself: the app only reads Ringba. "Keep blacklisted" means you pause its numbers in Ringba yourself. Until you allow it again, every new call keeps warning you (one e-mail per 5-minute run).
+- "Done" on the Blacklist warnings does not remove the publisher from the list; use "Allow this publisher again" for that.
+- Tested: **240 tests pass** (11 new), including the alert rule, the reason in the e-mail, owners across managers, and the search limits. **Not tested:** real Neon / Render / e-mail sending / Ringba, and I did not look at the new pages in a real browser.
+
+---
 ## 🆕 Web Stage 10, update 10 (10 Dec): one Done closes all the same alerts, e-mail shows notes, Ringba invitation request
 **Files to upload:** `p2c-stage10-update10.zip`. **One file goes in the MAIN folder of the repo (not in `web/`): `cases.py`.** The others keep their `web/...` paths. **No SQL.** Wait for Render **Live**, press Ctrl+F5.
 

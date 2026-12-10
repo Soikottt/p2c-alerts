@@ -10,6 +10,7 @@
     <div><label for="to">To</label><input type="date" id="to" name="to" value="{{ c.last|date:'Y-m-d' }}"></div>
     <div><label for="pub">Publisher</label><select id="pub" name="pub"><option value="">All</option>{% for p in c.publishers %}<option value="{{ p.id }}"{% if p.id == c.publisher.id %} selected{% endif %}>{{ p.name|default:"(no name)" }}</option>{% endfor %}</select></div>
     <div><label for="buy">Buyer</label><select id="buy" name="buy"><option value="">All</option>{% for b in c.buyers %}<option value="{{ b.id }}"{% if b.id == c.buyer.id %} selected{% endif %}>{{ b.name|default:"(no name)" }}</option>{% endfor %}</select></div>
+    <div><label for="caller">Search caller ID</label><input id="caller" name="caller" type="search" maxlength="30" value="{{ c.caller }}" placeholder="e.g. 5551234567" autocomplete="off"></div>
   </div>
   <p><button type="submit" class="btn primary">Show report</button></p>
 </form>

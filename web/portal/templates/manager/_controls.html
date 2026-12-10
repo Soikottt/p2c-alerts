@@ -16,6 +16,9 @@
     <div><label for="type">Alert type</label>
       <select id="type" name="type"><option value="">All</option>{% for value, text in controls.kinds %}<option value="{{ value }}"{% if value == controls.kind %} selected{% endif %}>{{ text }}</option>{% endfor %}</select></div>
     {% endif %}
+    {% if controls.has_caller %}
+    <div><label for="caller">Search caller ID</label><input id="caller" name="caller" type="search" maxlength="30" value="{{ controls.caller }}" placeholder="e.g. 5551234567" autocomplete="off"></div>
+    {% endif %}
     {% if controls.has_number %}
     <div><label for="number">DID number contains</label><input id="number" name="number" type="search" maxlength="30" value="{{ controls.number }}"></div>
     {% endif %}

@@ -25,6 +25,7 @@ PAGES = (
     Page("numbers", "Data", "DIDs"),
     Page("dids", "Data", "DID lifecycle"),
     Page("publishers", "Data", "Publishers"),
+    Page("blacklist", "Data", "Blacklist"),
     Page("buyers", "Data", "Buyers"),
     Page("caps", "Data", "Caps"),
     Page("cap_overview", "Data", "Cap overview"),

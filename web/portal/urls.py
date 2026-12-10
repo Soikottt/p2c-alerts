@@ -1,6 +1,6 @@
 from django.urls import path, register_converter
 
-from . import (converters, views, views_admin, views_alertlog, views_alerts, views_analytics, views_caps, views_data,
+from . import (converters, views_blacklist, views, views_admin, views_alertlog, views_alerts, views_analytics, views_caps, views_data,
                views_edit, views_email, views_follow, views_mailsetup, views_mailtpl, views_numbers, views_overview,
                views_reports, views_sync, views_tasks, views_users, views_work)
 
@@ -54,6 +54,10 @@ urlpatterns = [
     path("caps/targets/<rid:pk>/", views_caps.target_cap, name="target_cap"),
     path("caps/read-targets/", views_caps.targets_sync, name="targets_sync"),
     path("caps/read-publishers/", views_caps.pubcaps_sync, name="pubcaps_sync"),
+    path("blacklist/", views_blacklist.blacklist_page, name="blacklist"),
+    path("blacklist/add/", views_blacklist.blacklist_add, name="blacklist_add"),
+    path("blacklist/<rid:pk>/remove/", views_blacklist.blacklist_remove, name="blacklist_remove"),
+    path("blacklist/<rid:pk>/note/", views_blacklist.blacklist_note, name="blacklist_note"),
     path("publishers/add/", views_edit.add, {"kind": "publisher"}, name="publisher_add"),
     path("publishers/managers/", views_edit.managers, name="publisher_managers"),
     path("publishers/<rid:pk>/edit/", views_edit.edit, {"kind": "publisher"}, name="publisher_edit"),

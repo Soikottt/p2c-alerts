@@ -37,7 +37,7 @@ def _sums(money):
     return ", ".join(parts)
 
 
-def _where(scope, start, end, publisher_id=None, did_id=None):
+def _where(scope, start, end, publisher_id=None, did_id=None, caller=None):
     sql = f"c.publisher_id {SCOPE} AND c.call_at >= :s AND c.call_at < :e"
     values = {"scope": list(scope), "s": start, "e": end}
     if publisher_id:
@@ -46,6 +46,10 @@ def _where(scope, start, end, publisher_id=None, did_id=None):
     if did_id:
         sql += " AND c.did_id = :did"
         values["did"] = did_id
+    digits = "".join(ch for ch in str(caller or "") if ch.isdigit())
+    if digits:
+        sql += " AND regexp_replace(COALESCE(c.caller_number,''), '[^0-9]', '', 'g') LIKE :caller"
+        values["caller"] = f"%{digits[:20]}%"
     return sql, values
 
 
@@ -74,13 +78,13 @@ def by_did(manager, start, end, publisher_id=None, did_id=None):
                    f"WHERE {where} GROUP BY c.did_id, d.number ORDER BY COUNT(*) DESC, d.number", **values)
 
 
-def count_calls(manager, start, end, publisher_id=None, did_id=None):
-    where, values = _where(manager.scope, start, end, publisher_id, did_id)
+def count_calls(manager, start, end, publisher_id=None, did_id=None, caller=None):
+    where, values = _where(manager.scope, start, end, publisher_id, did_id, caller)
     return store.q1(f"SELECT COUNT(c.publisher_id) AS n, MAX(c.call_at) AS latest FROM calls c WHERE {where}", **values)
 
 
-def calls(manager, start, end, publisher_id, did_id, limit, offset):
-    where, values = _where(manager.scope, start, end, publisher_id, did_id)
+def calls(manager, start, end, publisher_id, did_id, limit, offset, caller=None):
+    where, values = _where(manager.scope, start, end, publisher_id, did_id, caller)
     money = "".join(f", c.{key}" for key, _ in money_for(manager))
     # the stored call key is used for a steady order only; it is never selected
     return store.q(f"SELECT c.call_at, c.publisher_id, d.number AS did, c.caller_number AS caller, c.campaign_name AS campaign, c.connected, c.converted, "

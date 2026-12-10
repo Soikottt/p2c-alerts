@@ -60,6 +60,7 @@ def _choice(data):
         return next((r for r in rows if str(r["id"]) == raw), None)
 
     publisher, buyer = picked("pub", publishers), picked("buy", buyers)
+    caller = " ".join(str(data.get("caller", "")).replace("\x00", "").split())[:30]
     pairs = [("preset", preset)]
     if preset == "Custom range":
         pairs += [("from", first.isoformat()), ("to", last.isoformat())]
@@ -67,7 +68,9 @@ def _choice(data):
         pairs.append(("pub", publisher["id"]))
     if buyer:
         pairs.append(("buy", buyer["id"]))
-    return {"preset": preset, "first": first, "last": last, "problem": problem, "publisher": publisher, "buyer": buyer,
+    if caller:
+        pairs.append(("caller", caller))
+    return {"caller": caller, "preset": preset, "first": first, "last": last, "problem": problem, "publisher": publisher, "buyer": buyer,
             "publishers": publishers, "buyers": buyers, "pairs": pairs, "query": urlencode(pairs)}
 
 
@@ -124,9 +127,10 @@ def _official_listing(c, by, name):
 
 def _stored_listing(c, by, name, start, end):
     ids = (c["publisher"]["id"] if c["publisher"] else None, c["buyer"]["id"] if c["buyer"] else None)
+    caller = c.get("caller")
     if by == "calls":
         zone = tz()
-        total = R.count_calls(start, end, *ids)
+        total = R.count_calls(start, end, *ids, caller)
 
         def make(r):
             yes = lambda v: tables.cell("Yes" if v else "No")
@@ -140,8 +144,8 @@ def _stored_listing(c, by, name, start, end):
                     tables.cell(r["connected_sec"], num=True), money(r["revenue"]), money(r["payout"]), money(r["profit"])]
 
         return tables.Listing(f"calls_{c['first']}_{c['last']}", R.CALL_COLUMNS, total,
-                              lambda limit, offset: R.calls(start, end, *ids, limit, offset), make, "No calls in this range.")
-    rows = R.breakdown(by, start, end, *ids)
+                              lambda limit, offset: R.calls(start, end, *ids, limit, offset, caller), make, "No calls in this range.")
+    rows = R.breakdown(by, start, end, *ids, caller)
     return tables.Listing.of(f"by_{by}_{c['first']}_{c['last']}", [name] + R.BREAKDOWN_COLUMNS, rows,
                              lambda r: [tables.cell(r[0])] + _cells(r[1]), "No calls in this range.")
 
@@ -184,7 +188,7 @@ def reports(request):
     if stored == 0 or start < first_stored - timedelta(days=1):
         context["missing"] = (f"Your stored history starts {first_stored.astimezone(tz()):%d %b %Y}." if first_stored
                               else "No calls are stored yet.")
-    summary = R.summary(start, end, c["publisher"] and c["publisher"]["id"], c["buyer"] and c["buyer"]["id"])
+    summary = R.summary(start, end, c["publisher"] and c["publisher"]["id"], c["buyer"] and c["buyer"]["id"], c["caller"])
     context["stored_tiles"] = [
         (k, _money(v) if k in ("Revenue", "Payout", "Profit") else f"{v}%" if k == "Connect %" else f"{v:,}")
         for k, v in summary.items()]

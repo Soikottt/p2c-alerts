@@ -11,6 +11,7 @@ MENU = (
     ("publishers", "Publishers", ("publishers",)),
     ("calls", "Calls", ("calls",)),
     ("dids", "DID report", ("dids",)),
+    ("blacklist", "Blacklisted publishers", ()),
     ("follow_ups", "Follow-up alerts", ("followups",)),
     ("email_alerts", "E-mail alerts", ("email_alerts", "did_alerts")),
     ("reports", "Reports", ("analytics",)),

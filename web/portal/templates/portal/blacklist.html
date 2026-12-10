@@ -1,0 +1,38 @@
+{% extends "portal/base.html" %}
+{% block title %}Blacklist{% endblock %}
+{% block content %}
+<div class="pagehead"><div><h1>Blacklisted publishers</h1><p class="sub">Every manager sees this list too, whoever owns the publisher. If a blacklisted publisher still sends calls, you get an immediate warning with the reason.</p></div></div>
+{% if can_edit %}
+<form method="post" action="{% url 'blacklist_add' %}" class="card block">
+  {% csrf_token %}
+  <h2>Blacklist a publisher</h2>
+  <label for="bl-pub">Publisher</label>
+  <select id="bl-pub" name="publisher" required><option value="">Choose a publisher</option>{% for p in choices %}<option value="{{ p.id }}">{{ p.name|default:"(no name)" }}</option>{% endfor %}</select>
+  <label for="bl-note">Reason (note)</label>
+  <textarea id="bl-note" name="note" rows="3" maxlength="{{ max_note }}" required placeholder="Why is this publisher blacklisted?"></textarea>
+  <div class="formrow"><button type="submit" class="btn primary">Add to blacklist</button></div>
+</form>
+{% else %}<p class="muted">Only the admin can add or remove a publisher.</p>{% endif %}
+<section class="card block">
+  <div class="cardhead"><h2>On the blacklist</h2><span class="chip gray">{{ rows|length }}</span></div>
+  {% if not rows %}<p class="muted">No publisher is blacklisted.</p>{% endif %}
+  <ul class="list">
+  {% for r in rows %}
+    <li><div>
+      <a class="rowtitle" href="{% url 'publisher_detail' r.publisher_id %}"><b>{{ r.name }}</b></a> <span class="chip bad">Blacklisted</span>
+      <div class="small">Owner: <b>{{ r.owner }}</b> · added by {{ r.added_by }}, {{ r.added }} · last call: {{ r.last_call }}</div>
+      <div class="small"><b>Reason:</b> {{ r.note }}</div>
+      {% if can_edit %}
+      <details><summary class="small">Change the reason or allow again</summary>
+        <form method="post" action="{% url 'blacklist_note' r.publisher_id %}">{% csrf_token %}
+          <label for="n{{ r.publisher_id }}">Reason</label><textarea id="n{{ r.publisher_id }}" name="note" rows="2" maxlength="{{ max_note }}">{{ r.note }}</textarea>
+          <button type="submit" class="btn">Save reason</button></form>
+        <form method="post" action="{% url 'blacklist_remove' r.publisher_id %}">{% csrf_token %}
+          <label for="r{{ r.publisher_id }}">Why is it allowed again? <span class="muted">(optional)</span></label><input id="r{{ r.publisher_id }}" name="note" maxlength="{{ max_note }}">
+          <button type="submit" class="btn primary">Allow this publisher again</button></form>
+      </details>{% endif %}
+    </div></li>
+  {% endfor %}
+  </ul>
+</section>
+{% endblock %}

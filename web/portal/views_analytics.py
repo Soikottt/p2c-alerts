@@ -7,11 +7,11 @@ from django.views.decorators.http import require_safe
 
 import db  # main project
 
-from . import display, labels, tables
+from . import display, labels, reportdata, tables
 from .views_alerts import MAX_ID
 from .views_data import DID_OF_ALERT, money, number
 
-PERIODS = (("7", "7 days", 7), ("30", "30 days", 30), ("90", "90 days", 90), ("365", "365 days", 365), ("all", "All time", 36500))
+PERIODS = (("month", "This month", 0), ("7", "7 days", 7), ("30", "30 days", 30), ("90", "90 days", 90), ("365", "365 days", 365), ("all", "All time", 36500))
 TABS = (("overview", "Overview"), ("publishers", "Publishers"), ("buyers", "Buyers"), ("dids", "DIDs"), ("alerts", "Alerts"),
         ("managers", "Managers"), ("followups", "Follow-ups"), ("delivery", "E-mail delivery"), ("recovery", "DID recovery"),
         ("cost", "DID cost"))
@@ -170,7 +170,10 @@ def analytics(request):
     tab = tab if tab in dict(TABS) else "overview"
     period = request.GET.get("period", "")
     period = period if period in {p[0] for p in PERIODS} else "30"
-    since = db.now_utc() - timedelta(days=next(p[2] for p in PERIODS if p[0] == period))
+    if period == "month":
+        since = reportdata.utc_bounds(reportdata.preset_range("This month")[0], reportdata.today_local())[0]
+    else:
+        since = db.now_utc() - timedelta(days=next(p[2] for p in PERIODS if p[0] == period))
     publishers = db.q("SELECT id, name FROM publishers ORDER BY LOWER(name), id")
     raw = request.GET.get("publisher", "")
     publisher = int(raw) if raw.isascii() and raw.isdigit() and len(raw) <= 10 and 0 < int(raw) <= MAX_ID else None
