@@ -22,6 +22,7 @@ urlpatterns = [
     path("portal-admin/requests/<slug:reference>/email/<rid:notice_id>/retry/", v.request_retry, name="pa_request_retry"),
     path("portal-admin/requests/<slug:reference>/do/<slug:action>/", v.request_action, name="pa_request_action"),
     path("portal-admin/categories/", v.categories, name="pa_categories"),
+    path("portal-admin/categories/ringba/", v.category_add_ringba, name="pa_category_ringba"),
     path("portal-admin/categories/new/", v.category_edit, name="pa_category_new"),
     path("portal-admin/categories/<rid:pk>/", v.category_edit, name="pa_category"),
     path("portal-admin/settings/", v.settings_page, name="pa_settings"),

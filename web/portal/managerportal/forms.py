@@ -6,7 +6,7 @@ import re
 from datetime import date
 from decimal import Decimal, InvalidOperation
 
-TYPES = (("text", "Short text"), ("textarea", "Long text"), ("date", "Date"), ("integer", "Whole number"),
+TYPES = (("text", "Short text"), ("email", "E-mail address"), ("textarea", "Long text"), ("date", "Date"), ("integer", "Whole number"),
          ("decimal", "Number with decimals"), ("select", "Choice from a list"), ("checkbox", "Tick box"))
 TYPE_NAMES = dict(TYPES)
 KEY = re.compile(r"^[a-z][a-z0-9_]{0,39}$")
@@ -14,7 +14,8 @@ MAX_FIELDS = 30
 MAX_LABEL = 120
 MAX_HELP = 300
 MAX_OPTION = 120
-LENGTHS = {"text": 200, "textarea": 2000}
+LENGTHS = {"text": 200, "email": 200, "textarea": 2000}
+EMAIL = re.compile(r"^[A-Za-z0-9._%+\-']{1,64}@[A-Za-z0-9\-]+(\.[A-Za-z0-9\-]+)*\.[A-Za-z]{2,24}$")
 LENGTH_TOP = 2000
 NUMBER_TOP = Decimal("1000000000000")
 FORBIDDEN = ("<", ">", "{{", "{%")
@@ -139,6 +140,11 @@ def parse_value(field, raw):
     if kind in LENGTHS:
         if kind == "text":
             value = " ".join(value.split())
+        if kind == "email":
+            value = value.replace(" ", "")
+            if not EMAIL.match(value):
+                raise ValueError("Write one e-mail address, like name@company.com.")
+            value = value.lower()
         top = field.get("max_length") or LENGTHS[kind]
         if len(value) > top:
             raise ValueError(f"At most {top} characters.")

@@ -42,7 +42,7 @@
 {{ f.value }}</textarea>
         {% elif f.type == "select" %}<select id="{{ f.name }}" name="{{ f.name }}"><option value="">Choose…</option>{% for o in f.options %}<option{% if o == f.value %} selected{% endif %}>{{ o }}</option>{% endfor %}</select>
         {% elif f.type == "date" %}<input id="{{ f.name }}" name="{{ f.name }}" type="date" value="{{ f.value }}">
-        {% else %}<input id="{{ f.name }}" name="{{ f.name }}" type="text" value="{{ f.value }}"{% if f.length %} maxlength="{{ f.length }}"{% endif %}{% if f.type == "integer" %} inputmode="numeric"{% elif f.type == "decimal" %} inputmode="decimal"{% endif %}>{% endif %}
+        {% else %}<input id="{{ f.name }}" name="{{ f.name }}" type="text" value="{{ f.value }}"{% if f.length %} maxlength="{{ f.length }}"{% endif %}{% if f.type == "email" %} inputmode="email" autocomplete="off"{% elif f.type == "integer" %} inputmode="numeric"{% elif f.type == "decimal" %} inputmode="decimal"{% endif %}>{% endif %}
       {% endif %}
       {% if f.help %}<p class="help muted small">{{ f.help }}</p>{% endif %}
       {% if f.problem %}<p class="fielderror">{{ f.problem }}</p>{% endif %}

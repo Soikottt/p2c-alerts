@@ -405,6 +405,42 @@ def categories(request):
     return render(request, "portal/pa_categories.html", {"active": "pa_categories", "categories": rows})
 
 
+RINGBA_NAME = "Ringba invitation"
+RINGBA_FIELDS = [
+    {"key": "person_name", "label": "Person's name", "type": "text", "required": True, "help": "Who should get the invitation.", "max_length": 100},
+    {"key": "person_email", "label": "Person's e-mail address", "type": "email", "required": True, "help": "The address the Ringba invitation is sent to."},
+    {"key": "who_is_it", "label": "Who is this person?", "type": "select", "required": True, "help": "",
+     "options": ["Publisher team mate", "Publisher, other e-mail address", "Other"]},
+    {"key": "reason", "label": "Reason", "type": "textarea", "required": True, "help": "Why does this person need access?", "max_length": 1000},
+]
+
+
+@admin_page
+@require_POST
+def category_add_ringba(request):
+    """One click adds the ready-made 'Ringba invitation' category. Nothing happens if it already exists."""
+    admin, now = _admin(request), db.now_utc()
+    with store.tx() as t:
+        if t.q1("SELECT id FROM manager_request_categories WHERE LOWER(name)=LOWER(:n)", n=RINGBA_NAME):
+            messages.info(request, "The Ringba invitation category is already there.")
+            return _back("pa_categories")
+        fields, problems = forms.clean_definition([{**f, "order": i * 10, "existing": False, "options": "\n".join(f.get("options", [])),
+                                                    "min": "", "max": "", "max_length": f.get("max_length", "")}
+                                                   for i, f in enumerate(RINGBA_FIELDS, 1)])
+        if problems:
+            messages.error(request, "Could not build the category: " + " ".join(problems))
+            return _back("pa_categories")
+        pk = t.q1("INSERT INTO manager_request_categories (name, description, publisher_required, did_required, attachment, "
+                  "audience, enabled, sort_order, fields, created_at, created_by, updated_at, updated_by) VALUES "
+                  "(:n,:d,TRUE,FALSE,'none','all',TRUE,90,CAST(:f AS jsonb),:now,:by,:now,:by) RETURNING id",
+                  n=RINGBA_NAME, d="Ask the admin to send a Ringba invitation to a publisher team mate or another e-mail address.",
+                  f=json.dumps(fields, ensure_ascii=False), now=now, by=admin)["id"]
+        paudit.write(t, "category_created", "admin", admin, target=f"category #{pk}", new=RINGBA_NAME, detail="ready-made Ringba invitation")
+    audit.log("manager_category", "manager_request_category", pk, new=RINGBA_NAME, detail="affiliate portal")
+    messages.success(request, "Added the Ringba invitation category. Managers can use it now.")
+    return _back("pa_category", pk)
+
+
 def _field_rows(fields, extra=NEW_ROWS):
     rows = []
     for number, f in enumerate(fields, 1):

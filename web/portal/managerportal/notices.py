@@ -35,6 +35,48 @@ def _recipients(row):
     return found, "No recipient e-mail address is set (Portal settings, or the admin e-mails on the Emails page)."
 
 
+HIDDEN = "(not shown here: it names a protected party. Open the request to read it.)"
+MAX_SHOWN = 1500
+_WHO = {"submitted": "Manager's note", "reply": "Manager's answer"}
+
+
+def _shown(checker, text):
+    text = str(text or "").replace("\r\n", "\n").strip()
+    if not text:
+        return ""
+    if checker.contains(text):
+        return HIDDEN
+    return text[:MAX_SHOWN] + (" ... (shortened)" if len(text) > MAX_SHOWN else "")
+
+
+def _reason_fields(row):
+    """[(label, text)] of the request fields called 'reason' (in the key or the label) that were filled in."""
+    values = row.get("current_values") or {}
+    snapshot = row.get("category_snapshot") or {}
+    out = []
+    for f in (snapshot.get("fields") if isinstance(snapshot, dict) else snapshot) or []:
+        key, label = str(f.get("key", "")), str(f.get("label", ""))
+        if "reason" in key.lower() or "reason" in label.lower():
+            value = values.get(key)
+            if isinstance(value, str) and value.strip():
+                out.append((label or "Reason", value))
+    return out
+
+
+def _words_of_the_event(row, checker):
+    """The note or reason text that belongs to this e-mail. A note kept inside the admin team is never put in an e-mail to a manager."""
+    lines = []
+    message = str(row.get("event_message") or "").strip()
+    if message and (row["audience"] == "admin" or row.get("event_visibility") == "manager"):
+        who = _WHO.get(row.get("event_type"), "Note from the admin") if row["audience"] == "admin" else \
+            ("Reason" if row.get("event_type") in ("decline", "cancel") else "Message from the admin")
+        lines += [f"{who}:", _shown(checker, message), ""]
+    if row["audience"] == "admin":
+        for label, text in _reason_fields(row):
+            lines += [f"{label}:", _shown(checker, text), ""]
+    return lines
+
+
 def _email_text(row, checker, link):
     category = checker.clean(row["category_name"], f"Category #{row['category_id']}")
     publisher = checker.publisher(row["publisher_id"], row["publisher_name"]) if row["publisher_id"] else "-"
@@ -43,15 +85,22 @@ def _email_text(row, checker, link):
     lines = [row["title"], "", f"Reference: {row['reference']}", f"Category: {category}", f"Publisher: {publisher}"]
     if row["audience"] == "admin":
         lines.append("Manager: " + checker.clean(row["manager_name"], f"Manager #{row['manager_id']}"))
-    lines += ["", "Open the request:", link, "", "Details are shown only after signing in."]
+    lines.append("")
+    words = _words_of_the_event(row, checker)
+    if words:
+        lines += words
+    lines += ["Open the request (all details, files and history):", link]
     return subject, "\n".join(lines)
 
 
 def _queue_one(notification_id, link_for, checker):
     row = store.q1(
         "SELECT n.id, n.audience, n.event_id, n.account_id, n.title, n.email_state, r.reference, r.category_id, r.category_name, "
-        "r.publisher_id, r.publisher_name, r.manager_id, r.manager_name, a.email AS account_email "
+        "r.publisher_id, r.publisher_name, r.manager_id, r.manager_name, a.email AS account_email, "
+        "r.current_values, r.category_snapshot, e.message AS event_message, e.visibility AS event_visibility, "
+        "e.event_type AS event_type "
         "FROM manager_notifications n JOIN manager_requests r ON r.id = n.request_id "
+        "LEFT JOIN manager_request_events e ON e.id = n.event_id "
         "LEFT JOIN manager_accounts a ON a.id = n.account_id WHERE n.id=:i", i=notification_id)
     if not row or row["email_state"] != "waiting":
         return

@@ -1,5 +1,20 @@
 # Django web app: what's new
 
+## 🆕 Web Stage 10, update 10 (10 Dec): one Done closes all the same alerts, e-mail shows notes, Ringba invitation request
+**Files to upload:** `p2c-stage10-update10.zip`. **One file goes in the MAIN folder of the repo (not in `web/`): `cases.py`.** The others keep their `web/...` paths. **No SQL.** Wait for Render **Live**, press Ctrl+F5.
+
+| # | What | How it works |
+|---|------|--------------|
+| U43 | **One Done closes the whole group** | When you set an alert to **Done** or **No action**, the other open alerts of the same kind for the same publisher (new publisher, lapsed publisher) or buyer (new buyer, lapsed buyer) are closed too. Each gets a note "Closed together with alert A123". 5 new calls = 1 click. Other statuses (In progress, Pending...) do not spread. Already closed alerts are not touched. Later new calls make new open alerts again. |
+| U44 | **Request e-mail shows the manager's note and reason** | The admin e-mail shows "Manager's note" and any "Reason" field. Manager e-mails show the admin's message only when it was written for the manager. Internal notes are never e-mailed. Text that names a buyer is replaced by a short "not shown" line. |
+| U45 | **New field type: E-mail address** | Check and lower-cases the address. Available when you build a category. |
+| U46 | **Ringba invitation category** | Admin: Request categories → **Add Ringba invitation category** (one click, only once). Fields: person name, e-mail, who (publisher team mate / other e-mail / other), reason. You can edit it like any category. |
+
+**Honest notes**
+- Grouping uses the alert's key (publisher or buyer number), so no database change. Alerts made by very old versions with a different key are not grouped.
+- Tested: **229 tests pass** (6 new). **Not tested:** real Neon, Render, e-mail sending, Ringba. The Ringba invitation itself is still sent by you in Ringba; the category only collects the request.
+
+---
 ## 🆕 Web Stage 10, update 9 (9 Dec): the alert conversation is easy to read
 **Files to upload:** `p2c-stage10-update9.zip` (5 files, all under `web/`). **No SQL. Nothing in the main folder.** Upload, wait for Render **Live**, press **Ctrl+F5**.
 
