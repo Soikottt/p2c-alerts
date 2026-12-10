@@ -46,6 +46,43 @@ def set_status(alert_id, status, now=None):
                 audit.log("status_change", "alert", alert_id, alert_id=alert_id, old=old, new=status)
             except Exception:
                 pass
+        if old != status and status in CLOSED:
+            close_siblings(alert_id, status, now)
+
+
+# Alerts made for each new call. One publisher / buyer can have many of them: one "Done" closes the whole group.
+# The alert's key tells who it is about: newpub:<publisher>:<call>, lapsed:<publisher>:<call>, newbuyer:<buyer>:<call>, lapsedbuyer:<buyer>:<call>.
+KEY_PREFIX = {"new_publisher": "newpub", "lapsed_publisher": "lapsed", "new_buyer": "newbuyer", "lapsed_buyer": "lapsedbuyer"}
+CLOSED = ("done", "no_action")
+
+
+def close_siblings(alert_id, status, now=None):
+    """Closing one per-call alert (Done / No action) closes the other open alerts of the same kind for the same
+    publisher or buyer. Alerts that are already closed are left alone. Returns the ids that were closed."""
+    me = db.q1("SELECT alert_type, dedupe_key FROM alerts WHERE id=:i", i=alert_id)
+    prefix = KEY_PREFIX.get((me or {}).get("alert_type"))
+    parts = str((me or {}).get("dedupe_key") or "").split(":")
+    if not prefix or len(parts) < 3 or parts[0] != prefix or not parts[1].isdigit():
+        return []
+    now = now or db.now_utc()
+    like = f"{prefix}:{parts[1]}:%"
+    rows = db.q("""SELECT id, case_status FROM alerts WHERE alert_type=:t AND dedupe_key LIKE :k AND id<>:i
+                   AND status<>'skipped' AND COALESCE(case_status,'open') NOT IN ('done','no_action')""",
+                t=me["alert_type"], k=like, i=alert_id)
+    ids = []
+    for r in rows:
+        db.x("UPDATE alerts SET case_status=:s, case_updated_at=:n WHERE id=:i", s=status, n=now, i=r["id"])
+        db.x("INSERT INTO alert_notes (alert_id, source, author, text, status_after, created_at) VALUES (:a,'team',:w,:t,:st,:n)",
+             a=r["id"], w="system", t=f"Closed together with alert A{alert_id} (same {me['alert_type'].replace('_', ' ')} group).",
+             st=status, n=now)
+        try:
+            import audit
+            audit.log("status_change", "alert", r["id"], alert_id=r["id"], old=r["case_status"] or "open", new=status,
+                      detail=f"closed together with A{alert_id}")
+        except Exception:
+            pass
+        ids.append(r["id"])
+    return ids
 
 
 def mark_follow_up_if_open(alert_id):
