@@ -1,7 +1,7 @@
 streamlit>=1.40
 pandas>=2.0
 requests
-sqlalchemy>=2.0
+sqlalchemy>=2.1.10
 psycopg2-binary
 python-dateutil
 python-dotenv
