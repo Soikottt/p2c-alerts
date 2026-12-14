@@ -32,6 +32,21 @@ def yn(v):
     return "Yes" if v else "No"
 
 
+OVERLAP_HOURS = 1       # a finished run is trusted up to one hour before it started
+WATERMARK = "rules_ok_at"
+
+
+def _since(now):
+    """Only calls saved since the last COMPLETE rules run (minus one hour of overlap) can still need an alert; never more than
+    LOOKBACK_HOURS back. Before, every run re-read the calls of the whole 48 hours (about 575 times a day) - the biggest part of the
+    database data transfer. If a run did not finish, or hit its limit, the mark is not moved, so the next run looks further back."""
+    floor = now - timedelta(hours=LOOKBACK_HOURS)
+    mark = to_dt(db.get_setting(WATERMARK))
+    if mark is None:
+        return floor
+    return max(floor, mark - timedelta(hours=OVERLAP_HOURS))
+
+
 def _call_ctx(c):
     return {"time": fmt(c["call_at"]), "publisher": c.get("pub_name") or "-", "buyer": c.get("buyer_name") or "-",
             "did": c.get("did") or "-", "caller": c.get("caller") or "-", "campaign": c.get("campaign_name") or "-",
@@ -39,7 +54,7 @@ def _call_ctx(c):
 
 
 def _recent_live_calls(now, extra_where=""):
-    since = now - timedelta(hours=LOOKBACK_HOURS)
+    since = _since(now)
     return db.q(f"""SELECT c.call_id, c.call_at, c.publisher_id, c.buyer_id, c.connected, c.converted, c.paid,
                            c.campaign_name, c.caller_number AS caller, p.name AS pub_name, b.name AS buyer_name,
                            d.number AS did
@@ -56,7 +71,7 @@ def _recent_live_calls_ranked(now):
     """The recent live calls of publishers, each with its position in that publisher's history (call_rank: 1 = the
     publisher's very first call) and the time of the publisher's previous call (prev_call_at). ONE query does it all;
     before, the database was asked two extra questions for every single call (162 calls = 324 round trips = minutes)."""
-    since = now - timedelta(hours=LOOKBACK_HOURS)
+    since = _since(now)
     return db.q("""WITH recent AS (
                        SELECT c.call_id, c.call_at, c.publisher_id, c.buyer_id, c.connected, c.converted, c.paid,
                               c.campaign_name, c.caller_number AS caller, p.name AS pub_name, b.name AS buyer_name,
@@ -111,7 +126,7 @@ def rule_new_and_lapsed_publisher(now):
 def _recent_live_calls_ranked_buyers(now):
     """Like the publisher version, but per BUYER: position of each recent live call in that buyer's whole history
     (call_rank 1 = the buyer's very first call) and the time of the buyer's previous call."""
-    since = now - timedelta(hours=LOOKBACK_HOURS)
+    since = _since(now)
     return db.q("""WITH recent AS (
                        SELECT c.call_id, c.call_at, c.publisher_id, c.buyer_id, c.connected, c.converted, c.paid,
                               c.campaign_name, c.caller_number AS caller, p.name AS pub_name, b.name AS buyer_name,
@@ -184,7 +199,7 @@ def rule_watchlist_target(now):
     Calls only store the target NAME, so the match is by name (and by buyer when both sides know the buyer)."""
     if not alerts.rule_enabled("watchlist_target"):
         return 0
-    since = now - timedelta(hours=LOOKBACK_HOURS)
+    since = _since(now)
     rows = db.q("""SELECT c.call_id, c.call_at, c.publisher_id, c.buyer_id, c.connected, c.converted, c.paid,
                           c.campaign_name, c.caller_number AS caller, p.name AS pub_name, b.name AS buyer_name,
                           d.number AS did, t.name AS target_name, t.ringba_target_id AS target_id, t.buyer_name AS t_buyer_name
@@ -597,8 +612,11 @@ def run_all(now=None, log=None, max_new=None, seconds=None):
             out[name] = fn(now)
             if log:
                 log(f"  rule {name}: {out[name]} new alert(s), {time.monotonic() - t0:.1f}s")
-        if alerts.over_budget() and log:
-            log("  (limit for one run reached: the remaining alerts are created on the next runs)")
+        if alerts.over_budget():
+            if log:
+                log("  (limit for one run reached: the remaining alerts are created on the next runs)")
+        else:
+            db.set_setting(WATERMARK, now.isoformat())      # everything up to this run's start is done
     finally:
         alerts.set_budget(None, None)
     return out

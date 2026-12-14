@@ -65,7 +65,7 @@ def upcoming(now=None):
     rule_new = db.q1("SELECT param_days, param_count FROM alert_rules WHERE alert_type='did_new_no_calls'") or {}
     idle_days = int(rule.get("param_days") or 30)
     every = max(int(rule_new.get("param_days") or 3), 1)
-    dids = {d["id"]: d for d in db.q("SELECT * FROM dids")}
+    dids = {d["id"]: d for d in db.q("SELECT * FROM dids")}   # (all columns on purpose: the chain/campaign code reads several)
     pub = {p["id"]: p["name"] for p in db.q("SELECT id, name FROM publishers")}
     camp = didtools.campaign_names(list(dids.values())) if dids else {}
     snoozes = {r["entity_key"]: r for r in db.q("SELECT entity_key, snooze_until, reason FROM snoozes WHERE entity_key LIKE 'did:%'")}
