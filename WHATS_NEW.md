@@ -57,3 +57,10 @@ Every change has its own number. The newest (Update 16) is on top and marked ðŸ†
 
 ## Updates 1 to 3: Engine and database fixes, snooze and reminders, never-alert DIDs, target and publisher caps, column order and width
 - See "Update notes (Nov 2026)" in SETUP_GUIDE.md.
+
+## Update 15 - find out what eats Neon's 5 GB transfer
+Files to upload (main folder, 2 files): `db.py`, `engine.py`.
+- The engine log now ends with "about N KB read" and the 5 biggest reads of that run.
+- Nothing else changed. 264 tests pass.
+- Not tested: real Neon / GitHub Actions (the numbers appear only after the first real run).
+- To cut use right now (no code): in `.github/workflows/engine.yml` change `*/5` to `*/15` (3x less transfer).

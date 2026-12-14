@@ -256,6 +256,8 @@ def run_once(log=_emit, time_limit=None):
             say(f"notifications FAILED: {e}")
     CURRENT["step"] = "finished"
     say(db.stats_text())
+    for b, t, r, k in db.top_reads(5):
+        say(f"  biggest read: {b / 1024:,.0f} KB ({t}x, {r} rows) {k}")
     say(f"done in {elapsed():.1f}s" + ("" if ok else " (with errors)"))
     return ok, "\n".join(lines)
 

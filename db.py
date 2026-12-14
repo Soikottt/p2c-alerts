@@ -54,6 +54,7 @@ SETTING_DEFAULTS = {
 
 
 PRE_PING = True          # the app keeps this on; the short-lived engine turns it off (saves one round trip per query, the retry in _run covers dead connections)
+BYTES_BY_SQL = {}        # statement start -> (bytes read, times run, rows read)
 MEMO_TTL = 0             # seconds; the engine sets it so rules / templates are not re-read for every single alert (0 = off)
 STATS = {"queries": 0, "seconds": 0.0}
 _memo = {}
@@ -127,9 +128,36 @@ def memo(key, fn):
     return v
 
 
+def _size(rows):
+    """About how many bytes these rows are on the wire (the text form of every value). Only for the engine log."""
+    total = 0
+    for r in rows:
+        for v in r.values():
+            total += 1 if v is None else len(str(v))
+    return total
+
+
+def _count(sql, rows):
+    """Remember how much data a statement read from the database (Neon's monthly 'network transfer' counts what is read)."""
+    n = _size(rows)
+    STATS["bytes"] = STATS.get("bytes", 0) + n
+    key = " ".join(sql.split())[:90]
+    old = BYTES_BY_SQL.get(key, (0, 0, 0))
+    BYTES_BY_SQL[key] = (old[0] + n, old[1] + 1, old[2] + len(rows))
+    return rows
+
+
+def top_reads(limit=5):
+    """The statements that read the most data in this process: [(bytes, times, rows, sql start)]."""
+    best = sorted(BYTES_BY_SQL.items(), key=lambda kv: -kv[1][0])[:limit]
+    return [(b, t, r, k) for k, (b, t, r) in best]
+
+
 def stats_text():
     n, sec = STATS["queries"], STATS["seconds"]
-    return f"database: {n} queries, {sec:.1f}s spent waiting for it" + (f" (average {sec / n * 1000:.0f} ms each)" if n else "")
+    kb = STATS.get("bytes", 0) / 1024
+    return (f"database: {n} queries, {sec:.1f}s spent waiting for it" + (f" (average {sec / n * 1000:.0f} ms each)" if n else "")
+            + f", about {kb:,.0f} KB read")
 
 
 def _run(fn):
@@ -166,7 +194,7 @@ def _run(fn):
 
 def q(sql, **params):
     """Run a SELECT (or INSERT ... RETURNING) and return a list of dicts."""
-    return _run(lambda c: [dict(r) for r in c.execute(text(sql), params).mappings().all()])
+    return _count(sql, _run(lambda c: [dict(r) for r in c.execute(text(sql), params).mappings().all()]))
 
 
 def q1(sql, **params):
@@ -182,7 +210,7 @@ def x(sql, **params):
 def q_in(sql, list_name, values, **params):
     """SELECT with an IN :list_name clause."""
     stmt = text(sql).bindparams(bindparam(list_name, expanding=True))
-    return _run(lambda c: [dict(r) for r in c.execute(stmt, {list_name: list(values), **params}).mappings().all()])
+    return _count(sql, _run(lambda c: [dict(r) for r in c.execute(stmt, {list_name: list(values), **params}).mappings().all()]))
 
 
 def x_in(sql, list_name, values, **params):
