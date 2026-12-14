@@ -76,3 +76,9 @@ def release(name, address, success):
 def reset():
     with _lock:
         _fails.clear()
+
+
+def is_locked(name, address):
+    """True when this name or address is waiting after too many wrong tries (used to send one security e-mail)."""
+    with _lock:
+        return _wait_locked(name, address, time.monotonic()) > 0

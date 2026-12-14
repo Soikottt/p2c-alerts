@@ -1,6 +1,7 @@
 import ipaddress
 import logging
 import os
+import time
 
 from django.http import (HttpResponse, HttpResponseNotAllowed, HttpResponseNotFound, HttpResponseRedirect,
                          HttpResponseServerError)
@@ -16,7 +17,7 @@ from django.views.decorators.http import require_http_methods, require_POST, req
 import audit  # main project
 import config  # main project
 
-from . import dbcheck, limiter, session, views_answer
+from . import dbcheck, limiter, secnotice, session, twofa, views_answer
 from .models import AppUser
 
 log = logging.getLogger("portal")
@@ -77,13 +78,70 @@ def login_view(request):
                     raise
                 if data:
                     limiter.release(name, address, success=True)
-                    session.log_in(request, data)
-                    _record("login", data["name"])
-                    return HttpResponseRedirect(next_url)
+                    if data["source"] == "db" and twofa.enabled(data["name"]):      # the password was right, now the code
+                        request.session.flush()
+                        request.session[session.PENDING] = {"data": data, "t": int(time.time()), "next": next_url}
+                        return HttpResponseRedirect(reverse("login_verify"))
+                    return finish_login(request, data, next_url, address)
                 log.info("Wrong name or PIN from %s", address.replace("\n", " ").replace("\r", " "))
                 error = "Wrong name or PIN."
+                if limiter.is_locked(name, address):
+                    secnotice.send("lockout", name, "after wrong PIN tries", address)
     return render(request, "portal/login.html", {
         "error": error, "name": name, "next": next_url, "nobody": not _has_any_login()}, status=code)
+
+
+def finish_login(request, data, next_url, address, how=""):
+    """Everything that happens once a person is fully signed in (password, and the code when two-step login is on)."""
+    session.log_in(request, data)
+    _record("login", data["name"])
+    if data["source"] == "env":
+        secnotice.send("login_backup_admin", "admin", "signed in with the backup admin PIN (ADMIN_PIN)", address)
+    elif data["role"] == "admin" and twofa.new_address(data["name"], address):
+        secnotice.send("login_new_address", data["name"], "an admin signed in from an address not seen before", address)
+    if data["role"] == "admin" and data["source"] == "db" and os.environ.get("REQUIRE_2FA", "").lower() in ("1", "true", "yes") \
+            and not twofa.enabled(data["name"]):
+        return HttpResponseRedirect(reverse("security"))
+    return HttpResponseRedirect(next_url)
+
+
+@sensitive_post_parameters("code")
+@csrf_protect
+@require_http_methods(["GET", "HEAD", "POST"])
+def login_verify(request):
+    """Second step of the login: the 6-digit code from the authenticator app, or one recovery code."""
+    pending = request.session.get(session.PENDING)
+    fresh = isinstance(pending, dict) and int(time.time()) - int(pending.get("t", 0)) < 600
+    if request.p2c_user or not fresh:
+        request.session.pop(session.PENDING, None)
+        return HttpResponseRedirect(reverse("login") if not request.p2c_user else reverse("home"))
+    data, error, code_status = pending["data"], "", 200
+    if request.method == "POST":
+        typed = request.POST.get("code", "").strip()[:30]
+        address = _address(request)
+        key = "2fa:" + data["name"]
+        wait = limiter.reserve(key, address)
+        if wait:
+            error, code_status = f"Too many wrong codes. Wait {max(1, (wait + 59) // 60)} minute(s) and try again.", 429
+        else:
+            digits = "".join(ch for ch in typed if ch.isdigit())
+            ok, used_recovery = False, False
+            if len(digits) == twofa.DIGITS and typed.replace(" ", "").isdigit():
+                ok = twofa.check_code(data["name"], typed)
+            if not ok and len(typed.replace("-", "").replace(" ", "")) == 12:
+                ok = used_recovery = twofa.use_recovery(data["name"], typed)
+            if ok:
+                limiter.release(key, address, success=True)
+                request.session.pop(session.PENDING, None)
+                if used_recovery:
+                    secnotice.send("recovery_used", data["name"], f"{twofa.recovery_left(data['name'])} recovery code(s) left", address)
+                response = finish_login(request, data, pending.get("next") or reverse("home"), address)
+                request.session[session.STEPUP] = int(time.time())
+                return response
+            error = "That code is not right. Use the newest code from your app."
+            if limiter.is_locked(key, address):
+                secnotice.send("lockout", data["name"], "after wrong two-step codes", address)
+    return render(request, "portal/login_verify.html", {"error": error, "name": data["name"]}, status=code_status)
 
 
 def _record(action, name):
@@ -125,6 +183,23 @@ SECRET_NAMES = (
 )
 
 
+def security_checks():
+    """(ok?, sentence) lines for the System check page."""
+    import auth
+    out = []
+    try:
+        admins = [u for u in auth.users() if u["role"] == "admin" and u["active"]]
+    except Exception:
+        admins = []
+    out.append((not config.get_secret("ADMIN_PIN"), "The backup admin PIN (ADMIN_PIN) is not set." if not config.get_secret("ADMIN_PIN")
+                else "ADMIN_PIN is set. It skips two-step login. Remove it once a normal admin has two-step login on."))
+    without = [u["name"] for u in admins if not twofa.enabled(u["name"])]
+    out.append((not without and bool(admins), "Every admin has two-step login ON." if not without and admins
+                else "Two-step login is OFF for admin(s): " + (", ".join(without) or "(no admin user yet)") + "."))
+    out.append((bool(os.getenv("DJANGO_SECRET_KEY")), "The web app secret key is set." if os.getenv("DJANGO_SECRET_KEY") else "DJANGO_SECRET_KEY is missing."))
+    return out
+
+
 @require_safe
 def status(request):
     if request.p2c_user["role"] != "admin":
@@ -132,8 +207,9 @@ def status(request):
             "title": "Admins only", "message": "This page is only for an admin."}, status=403)
     results, unknown = dbcheck.check()
     secrets = [(name, note, bool(config.get_secret(name) or os.getenv(name))) for name, note in SECRET_NAMES]
+    checks = security_checks()
     return render(request, "portal/status.html", {
-        "active": "status", "results": results, "unknown": unknown,
+        "active": "status", "results": results, "unknown": unknown, "sec_checks": checks,
         "healthy": dbcheck.is_healthy(results), "secrets": secrets})
 
 

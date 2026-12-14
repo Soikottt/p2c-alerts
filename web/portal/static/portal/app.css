@@ -428,3 +428,5 @@ tr.urgentrow td { background: var(--bad-bg); }
 .bl-red { color: var(--bad, #b42318) !important; font-weight: 700; }
 .bl-tag { display: inline-block; margin-left: .4em; padding: 0 .4em; border-radius: 4px; font-size: .68em; font-weight: 700; letter-spacing: .03em; vertical-align: middle; background: var(--bad-bg, #fee4e2); color: var(--bad, #b42318); }
 tr.bl-row td { background: var(--bad-bg, #fff5f4); }
+
+pre.codes { font-size: 1.1rem; line-height: 1.7; background: var(--card, #f6f6f6); padding: .8rem 1rem; border-radius: 8px; user-select: all; }

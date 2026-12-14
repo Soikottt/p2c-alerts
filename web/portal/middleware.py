@@ -14,7 +14,7 @@ from .managerportal import gate
 log = logging.getLogger("portal")
 
 # Pages anyone may open without logging in (URL names)
-PUBLIC = {"login", "healthz"}
+PUBLIC = {"login", "login_verify", "healthz"}
 
 CSP = ("default-src 'self'; script-src 'self'; style-src 'self' https://fonts.googleapis.com; "
        "font-src 'self' https://fonts.gstatic.com; img-src 'self' data:; connect-src 'self'; "

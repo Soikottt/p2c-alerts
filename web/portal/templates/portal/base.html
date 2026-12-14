@@ -27,6 +27,7 @@
     {% endfor %}
     <div class="account">
       <div class="who">Signed in as <b>{{ user.name }}</b><span class="chip gray">{{ user.role }}</span></div>
+      <p class="small"><a href="{% url 'security' %}">My security</a></p>
       <form method="post" action="{% url 'logout' %}">
         {% csrf_token %}
         <button type="submit" class="btn">Sign out</button>
@@ -34,6 +35,7 @@
     </div>
   </nav>
   <main id="content">
+    {% if sec_nag %}<div class="pendingbar" role="status"><b>Security:</b> <a href="{% url 'security' %}">{{ sec_nag }}</a></div>{% endif %}
     {% include "portal/_topbar.html" %}
     <div class="topbar">
     <form class="topsearch" method="get" action="{% url 'search' %}" role="search">

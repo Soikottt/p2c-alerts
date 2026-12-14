@@ -138,7 +138,9 @@ def current(request):
     row = None
     now = _now()
     try:
+        from .. import twofa
         fresh = (now - int(data["t0"]) < settings.MANAGER_SESSION_SECONDS
+                 and int(data["t0"]) >= twofa.managers_valid_from()
                  and now - int(data["seen"]) < settings.MANAGER_IDLE_SECONDS)
         if fresh:
             row = account_row(int(data["id"]))

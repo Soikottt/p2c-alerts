@@ -52,6 +52,16 @@ def layout(request):
             for item in group["items"]:
                 if item["key"] == "pa_pending":
                     item["badge"] = total
+    if user["role"] == "admin" and not viewing:
+        from . import twofa
+        if user["source"] == "env":
+            extra["sec_nag"] = "You are signed in with the backup admin PIN. Create a normal admin user, turn on two-step login there, then remove ADMIN_PIN."
+        elif not twofa.enabled(user["name"]):
+            extra["sec_nag"] = "Two-step login is OFF for your admin login."
+        elif user.get("weak"):
+            extra["sec_nag"] = "Your PIN is short. Change it to at least 10 characters (Users page)."
+        if user["source"] == "db" and not extra.get("sec_nag") and user.get("weak"):
+            extra["sec_nag"] = "Your PIN is short. Change it to at least 10 characters (Users page)."
     return {"user": user, "nav_groups": groups, "viewing_admin": viewing, **extra}
 
 

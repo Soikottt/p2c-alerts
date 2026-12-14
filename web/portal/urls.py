@@ -1,6 +1,6 @@
 from django.urls import path, register_converter
 
-from . import (converters, views_blacklist, views, views_admin, views_alertlog, views_alerts, views_analytics, views_caps, views_data,
+from . import (converters, views_blacklist, views_security, views, views_admin, views_alertlog, views_alerts, views_analytics, views_caps, views_data,
                views_edit, views_email, views_follow, views_mailsetup, views_mailtpl, views_numbers, views_overview,
                views_reports, views_sync, views_tasks, views_users, views_work)
 
@@ -54,6 +54,15 @@ urlpatterns = [
     path("caps/targets/<rid:pk>/", views_caps.target_cap, name="target_cap"),
     path("caps/read-targets/", views_caps.targets_sync, name="targets_sync"),
     path("caps/read-publishers/", views_caps.pubcaps_sync, name="pubcaps_sync"),
+    path("login/verify/", views.login_verify, name="login_verify"),
+    path("security/", views_security.security_page, name="security"),
+    path("security/2fa/start/", views_security.security_2fa_start, name="security_2fa_start"),
+    path("security/2fa/confirm/", views_security.security_2fa_confirm, name="security_2fa_confirm"),
+    path("security/2fa/off/", views_security.security_2fa_off, name="security_2fa_off"),
+    path("security/recovery/", views_security.security_recovery, name="security_recovery"),
+    path("security/signout/", views_security.security_signout, name="security_signout"),
+    path("security/signout-all/", views_security.security_signout_all, name="security_signout_all"),
+    path("stepup/", views_security.stepup, name="stepup"),
     path("blacklist/", views_blacklist.blacklist_page, name="blacklist"),
     path("blacklist/add/", views_blacklist.blacklist_add, name="blacklist_add"),
     path("blacklist/<rid:pk>/remove/", views_blacklist.blacklist_remove, name="blacklist_remove"),
@@ -66,6 +75,8 @@ urlpatterns = [
     path("buyers/<rid:pk>/edit/", views_edit.edit, {"kind": "buyer"}, name="buyer_edit"),
     path("users/", views_users.users, name="users"),
     path("users/add/", views_users.user_add, name="user_add"),
+    path("users/<rid:pk>/2fa-reset/", views_users.user_2fa_reset, name="user_2fa_reset"),
+    path("users/<rid:pk>/signout/", views_users.user_signout, name="user_signout"),
     path("users/<rid:pk>/pin/", views_users.user_pin, name="user_pin"),
     path("users/<rid:pk>/login-as/", views_users.user_login_as, name="user_login_as"),
     path("back-to-admin/", views_users.back_to_admin, name="back_to_admin"),

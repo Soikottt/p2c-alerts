@@ -7,5 +7,7 @@ SQLAlchemy>=2.0,<2.2
 python-dateutil>=2.8
 python-dotenv>=1.0
 requests>=2.31
+cryptography>=43          # encrypts the two-step login secrets
+segno>=1.6                # draws the QR code for the authenticator app
 tzdata
 openpyxl>=3.1.5,<3.2          # Excel downloads of the manager portal

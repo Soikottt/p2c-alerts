@@ -1,5 +1,28 @@
 # Django web app: what's new
 
+## 🆕 Web Stage 10, update 13 (12 Dec): stronger security (two-step login and more)
+**Files to upload:** `p2c-stage10-update13.zip`. **No file goes in the main folder; no SQL.** Upload the `web/...` files and the new `.github/...` files with the same paths. `web/requirements.txt` has **two new packages** (`cryptography`, `segno`): Render installs them by itself on deploy. Wait for **Live**, press Ctrl+F5. **Then read `web/SECURITY_GUIDE.md` and turn on two-step login for every admin.**
+
+| # | What | How it works |
+|---|------|--------------|
+| U55 | **Two-step login** | Authenticator app (Google/Microsoft Authenticator, Authy). My security page: QR code, 6-digit code, 8 one-time recovery codes. Each code works once. The secret is stored encrypted. 5 wrong codes lock for a while. |
+| U56 | **Stronger PINs** | New admin PIN at least 10 characters, user PIN at least 8; blocks repeats, number runs, common words and the user's name. |
+| U57 | **Sign out everywhere** | Yourself, one user, or everybody (staff, and optionally all managers). Admin sessions end after 12 hours (`ADMIN_SESSION_HOURS`). |
+| U58 | **Security e-mails** | New sign-in place, backup ADMIN_PIN used, lockout, PIN changed, two-step on/off/reset, recovery code used, sign out everywhere, "log in as", new user. Also in the Audit log. |
+| U59 | **"Log in as" needs a fresh code** | If your two-step login is on, type your code again (10 minutes) before opening the app or the manager portal as someone else. |
+| U60 | **Reminders** | A bar on every admin page while two-step login is OFF or the PIN is short; a Security block on the System check page. Users page shows 2-step ON/OFF and has "Reset two-step login" and "Sign out everywhere" buttons. |
+| U61 | **GitHub scans** | `.github/dependabot.yml` (weekly package-fix pull requests) and a weekly "Security scan" workflow (pip-audit). |
+| U62 | **Guide** | `SECURITY_GUIDE.md`: setup steps, recovery, GitHub and Neon settings (backups, read-only role), and what this does not cover. |
+
+**Checked and unchanged:** manager file uploads already check the real file type, size, macros and links, and files are only downloaded, never opened in the browser.
+
+**Honest notes**
+- Tested: **256 tests pass** (14 new), and the code generator matches the official TOTP test number. **Not tested:** a real phone authenticator app, real e-mail sending (the e-mails go through the engine, up to 5 minutes), Render deploy with the two new packages, GitHub scans, Neon settings (those are steps in the guide for you).
+- The backup `ADMIN_PIN` skips two-step login. Remove it from Render once every admin has two-step login (the guide says how).
+- Old short PINs keep working until changed (PIN hashing is shared with the Streamlit app and was not changed). Streamlit logins have no two-step login.
+- If you change `DJANGO_SECRET_KEY`, all two-step secrets stop working (use recovery codes / admin reset).
+
+---
 ## 🆕 Web Stage 10, update 12 (11 Dec): blacklisted publishers are red everywhere, tidy Blacklist table with search
 **Files to upload:** `p2c-stage10-update12.zip`. **One file goes in the MAIN folder of the repo: `blacklist.py`.** The others keep their `web/...` paths (including `web/p2cweb/settings.py`). No SQL. Wait for Render **Live**, press Ctrl+F5.
 

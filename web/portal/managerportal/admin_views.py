@@ -679,9 +679,15 @@ def manager_login_as(request, pk):
         messages.error(request, "This login or this affiliate manager is switched off, so it cannot be opened.")
         return _back("pa_manager", pk)
     admin = _admin(request)
+    from .. import views_security
+    if views_security.needs_stepup(request):
+        messages.info(request, "Type your code, then press “Log in as” again.")
+        return views_security.stepup_redirect(request, reverse("pa_managers"))
     if not sessions.log_in_as(request, account):
         messages.error(request, "Could not switch. Sign in again and retry.")
         return _back("pa_managers")
+    from .. import secnotice
+    secnotice.send("login_as", admin, f"opened the manager portal as {account['email']}", _address(request))
     paudit.note("admin_login_as", "admin", admin, account_id=account["id"], target=account["email"],
                 detail="admin looks at the portal as this manager (no password used)", address=_address(request))
     return HttpResponseRedirect(reverse("manager:home"))

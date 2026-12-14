@@ -8,7 +8,7 @@
   <form method="post" action="{% url 'user_add' %}">
     {% csrf_token %}
     <label for="u-name">Name</label><input type="text" id="u-name" name="name" maxlength="100" autocomplete="off" required>
-    <label for="u-pin">PIN (at least {{ min_pin }} characters; 8 or more is safer online)</label><input type="password" id="u-pin" name="pin" maxlength="100" autocomplete="new-password" required>
+    <label for="u-pin">PIN (users at least {{ min_pin }} characters, admins at least {{ min_admin }}; a few words in a row is easy to remember)</label><input type="password" id="u-pin" name="pin" maxlength="100" autocomplete="new-password" required>
     <label for="u-again">PIN again</label><input type="password" id="u-again" name="again" maxlength="100" autocomplete="new-password" required>
     <label for="u-role">Role</label><select id="u-role" name="role"><option value="user">user</option><option value="admin">admin</option></select>
     <p><button type="submit" class="btn primary">Add user</button></p>
@@ -16,7 +16,7 @@
 </section>
 {% for u in users %}
 <section class="card block narrowcard">
-  <div class="cardhead"><h2>{{ u.name }}</h2><span class="chip gray">{{ u.role }}</span>{% if u.active %}<span class="chip ok">On</span>{% else %}<span class="chip bad">Off</span>{% endif %}{% if u.me %}<span class="chip info">You</span>{% endif %}</div>
+  <div class="cardhead"><h2>{{ u.name }}</h2><span class="chip gray">{{ u.role }}</span>{% if u.active %}<span class="chip ok">On</span>{% else %}<span class="chip bad">Off</span>{% endif %}{% if u.me %}<span class="chip info">You</span>{% endif %}{% if u.twofa %}<span class="chip ok">2-step ON</span>{% else %}<span class="chip {% if u.role == "admin" %}bad{% else %}gray{% endif %}">2-step OFF</span>{% endif %}</div>
   <p class="muted small">Added {{ u.created }}</p>
   <details><summary>Change PIN</summary>
     <form method="post" action="{% url 'user_pin' u.id %}">
@@ -30,6 +30,8 @@
   <div class="actions wrap spaced">
     {% if u.active and u.role != "admin" %}<form method="post" action="{% url 'user_login_as' u.id %}">{% csrf_token %}<button type="submit" class="btn">Log in as {{ u.name }}</button></form>{% endif %}
     <form method="post" action="{% url 'user_active' u.id %}" data-confirm="{% if u.active %}Switch off {{ u.name }}? That person can no longer sign in.{% else %}Switch on {{ u.name }}?{% endif %}">{% csrf_token %}<input type="hidden" name="active" value="{% if u.active %}0{% else %}1{% endif %}"><button type="submit" class="btn">{% if u.active %}Switch off{% else %}Switch on{% endif %}</button></form>
+    {% if u.twofa %}<form method="post" action="{% url 'user_2fa_reset' u.id %}" data-confirm="Switch off two-step login for {{ u.name }}? Do this only when the phone and recovery codes are lost.">{% csrf_token %}<button type="submit" class="btn">Reset two-step login</button></form>{% endif %}
+    <form method="post" action="{% url 'user_signout' u.id %}" data-confirm="Stop all sign-ins of {{ u.name }}?">{% csrf_token %}<button type="submit" class="btn">Sign out everywhere</button></form>
     <form method="post" action="{% url 'user_delete' u.id %}" data-confirm="Delete {{ u.name }} for good?">{% csrf_token %}<button type="submit" class="btn danger">Delete</button></form>
   </div>
   {% endif %}
