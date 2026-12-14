@@ -47,7 +47,14 @@ def log_state(r, has_buttons):
         case, ("wait", "Waiting for an answer") if has_buttons else ("info", "Info only"))
 
 
-def _records(email, team, words):
+ANSWERED = ("COALESCE(response_label,'') <> '' OR EXISTS (SELECT 1 FROM alert_notes n WHERE n.alert_id = alerts.id AND n.source IN ('email','answer'))")
+BY_EMAIL = "EXISTS (SELECT 1 FROM alert_notes n WHERE n.alert_id = alerts.id AND n.source = 'email')"
+ASKS = "EXISTS (SELECT 1 FROM alert_actions a WHERE a.alert_id = alerts.id)"
+AM_FILTERS = (("answered", "Answered (any way)"), ("email", "Answered by e-mail reply"), ("button", "Answered with the button / link"),
+              ("none", "Waiting for the AM's answer"))
+
+
+def _records(email, team, words, am="", label=""):
     """The log rows (newest first) with everything the table shows."""
     sql = ("SELECT id, created_at, alert_type, dedupe_key, thread_id, subject, to_emails, cc_emails, status, last_error, "
            "case_status, response_label, response_note, responded_by, responded_at FROM alerts WHERE ")
@@ -60,6 +67,17 @@ def _records(email, team, words):
     if team:
         sql += " AND COALESCE(NULLIF(case_status,''),'open') = :team"
         values["team"] = team
+    if am == "answered":
+        sql += f" AND ({ANSWERED})"
+    elif am == "email":
+        sql += f" AND {BY_EMAIL}"
+    elif am == "button":
+        sql += " AND COALESCE(response_label,'') <> '' AND NOT " + BY_EMAIL
+    elif am == "none":
+        sql += f" AND {ASKS} AND NOT ({ANSWERED})"
+    if label:
+        sql += " AND response_label = :label"
+        values["label"] = label
     if words:
         sql += (" AND (COALESCE(subject,'') ILIKE :l OR COALESCE(to_emails,'') ILIKE :l OR COALESCE(cc_emails,'') ILIKE :l "
                 "OR COALESCE(responded_by,'') ILIKE :l OR COALESCE(response_label,'') ILIKE :l)")
@@ -156,7 +174,10 @@ def alert_log(request):
     team = team if team in cases.STATUSES else ""
     category = request.GET.get("show", "")
     category = category if category in RANK else ""
-    rows = _records(email, team, words)
+    am = request.GET.get("am", "")
+    am = am if am in dict(AM_FILTERS) else ""
+    label = F.clean_text(request.GET.get("label"), 100)
+    rows = _records(email, team, words, am, label)
     counts = {key: sum(1 for r in rows if r["_cat"] == key) for key in RANK}
     shown = sorted((r for r in rows if not category or r["_cat"] == category), key=lambda r: (RANK[r["_cat"]], -r["id"]))
     colours = {key: colour for key, _, colour in CATEGORIES}
@@ -189,7 +210,8 @@ def alert_log(request):
     now = db.now_utc()
     paused = _paused()
     return render(request, "portal/alert_log.html", {
-        "active": "alert_log", "words": words, "email": email, "team": team, "category": category,
+        "active": "alert_log", "words": words, "email": email, "team": team, "am": am, "am_filters": AM_FILTERS, "label": label,
+        "labels": [r["response_label"] for r in db.q("SELECT DISTINCT response_label FROM alerts WHERE COALESCE(response_label,'') <> '' ORDER BY 1")], "category": category,
         "email_states": [(s, labels.email(s)["label"]) for s in EMAIL_STATES], "team_states": labels.team_options(),
         "totals": [(labels.email(r["status"])["label"], r["n"]) for r in totals],
         "mail_problem": scrub(problem) if problem else "",

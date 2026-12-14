@@ -15,6 +15,8 @@
     <div><label for="q">Search or code</label><input type="search" id="q" name="q" value="{{ words }}" maxlength="100" placeholder="#A306 · word · address"></div>
     <div><label for="email">E-mail status</label><select id="email" name="email"><option value="">All except skipped</option>{% for value, text in email_states %}<option value="{{ value }}"{% if value == email %} selected{% endif %}>{{ text }}</option>{% endfor %}</select></div>
     <div><label for="team">Team status</label><select id="team" name="team"><option value="">All</option>{% for value, text in team_states %}<option value="{{ value }}"{% if value == team %} selected{% endif %}>{{ text }}</option>{% endfor %}</select></div>
+    <div><label for="am">AM answer</label><select id="am" name="am"><option value="">All</option>{% for value, text in am_filters %}<option value="{{ value }}"{% if value == am %} selected{% endif %}>{{ text }}</option>{% endfor %}</select></div>
+    <div><label for="label">Which answer</label><select id="label" name="label"><option value="">Any</option>{% for l in labels %}<option value="{{ l }}"{% if l == label %} selected{% endif %}>{{ l }}</option>{% endfor %}</select></div>
   </div>
   {% if category %}<input type="hidden" name="show" value="{{ category }}">{% endif %}
   <div class="actions wrap spaced"><button type="submit" class="btn primary">Show</button><a class="btn" href="{% url 'alert_log' %}">Clear</a></div>
