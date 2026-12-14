@@ -1,0 +1,43 @@
+{% extends "manager/base.html" %}
+{% block title %}Two-step login{% endblock %}
+{% block content %}
+<h1>Two-step login</h1>
+{% include "portal/_messages.html" %}
+{% if error %}<p class="alertbox bad" role="alert">{{ error }}</p>{% endif %}
+{% if codes %}
+<div class="card block narrowcard" role="alert">
+  <h2>Your recovery codes</h2>
+  <p><b>Save these now. They are shown only once.</b> Each code works one time if you lose your phone.</p>
+  <pre class="codes" data-no-blacklist-mark>{% for c in codes %}{{ c }}
+{% endfor %}</pre>
+</div>
+{% endif %}
+<div class="card block narrowcard">
+  {% if by_admin %}<p class="muted">You are looking at this account as the admin. Two-step login can only be changed by the manager.</p>{% endif %}
+  {% if enabled %}
+    <p><span class="chip ok">ON</span> You need a code from your authenticator app each time you sign in. Recovery codes left: <b>{{ left }}</b>.</p>
+    <details><summary>Make new recovery codes</summary>
+      <form method="post" action="{% url 'manager:security' %}">{% csrf_token %}<input type="hidden" name="action" value="recovery">
+        <label for="rc">Code from your app</label><input id="rc" name="code" inputmode="numeric" maxlength="12" autocomplete="one-time-code" required>
+        <button type="submit" class="btn">Make new codes (the old ones stop working)</button></form></details>
+    <details><summary>Switch two-step login off</summary>
+      <form method="post" action="{% url 'manager:security' %}">{% csrf_token %}<input type="hidden" name="action" value="off">
+        <label for="offp">Your password</label><input id="offp" name="password" type="password" maxlength="128" autocomplete="current-password" required>
+        <label for="offc">Code from your app</label><input id="offc" name="code" inputmode="numeric" maxlength="12" autocomplete="one-time-code" required>
+        <button type="submit" class="btn">Switch off</button></form></details>
+  {% elif setup %}
+    <ol>
+      <li>Install an authenticator app on your phone (Google Authenticator, Microsoft Authenticator, Authy or similar).</li>
+      <li>In the app choose <b>Add account</b> and scan this picture. If you cannot scan, choose “enter a key” and type: <code data-no-blacklist-mark>{{ secret_text }}</code></li>
+      <li>Type the 6-digit code the app shows and press the button.</li>
+    </ol>
+    {% if qr %}<p><img src="{{ qr }}" alt="QR code for your authenticator app" width="220" height="220"></p>{% endif %}
+    <form method="post" action="{% url 'manager:security' %}">{% csrf_token %}<input type="hidden" name="action" value="confirm">
+      <label for="c">6-digit code</label><input id="c" name="code" inputmode="numeric" maxlength="12" autocomplete="one-time-code" required autofocus>
+      <button type="submit" class="btn primary">Switch two-step login on</button></form>
+  {% else %}
+    <p><span class="chip bad">OFF</span> Your password is the only lock. Two-step login adds a code from your phone, so a stolen password alone is not enough.</p>
+    {% if not by_admin %}<form method="post" action="{% url 'manager:security' %}">{% csrf_token %}<input type="hidden" name="action" value="start"><button type="submit" class="btn primary">Set up two-step login</button></form>{% endif %}
+  {% endif %}
+</div>
+{% endblock %}

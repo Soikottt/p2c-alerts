@@ -1,5 +1,7 @@
 """Signing in and out, the password link, the account page and notifications."""
 import logging
+import os
+import time
 
 from django.contrib import messages
 from django.http import HttpResponseRedirect
@@ -10,7 +12,7 @@ from django.views.decorators.csrf import csrf_protect
 from django.views.decorators.debug import sensitive_post_parameters, sensitive_variables
 from django.views.decorators.http import require_http_methods, require_POST, require_safe
 
-from .. import impersonate
+from .. import impersonate, twofa
 from . import data, gate, maccounts, notices, pages, passwords, paudit, pending, perms, prefs, present, sessions, throttle
 
 log = logging.getLogger("portal")
@@ -61,8 +63,14 @@ def login(request):
                 correct = passwords.matches(password[:passwords.MAX], account["password_hash"] if usable else None)
                 if usable and correct and account["active"] and account["manager_active"]:
                     throttle.success(attempt)
+                    if twofa.enabled(f"m:{account['id']}"):                  # password right: now the code
+                        request.session.flush()
+                        request.session["m_pending"] = {"id": account["id"], "t": int(time.time()), "next": next_url}
+                        return HttpResponseRedirect(reverse("manager:login_verify"))
                     sessions.log_in(request, account)
                     maccounts.signed_in(account["id"], address, account["email"])
+                    if os.environ.get("REQUIRE_MANAGER_2FA", "").lower() in ("1", "true", "yes"):
+                        return HttpResponseRedirect(reverse("manager:security"))
                     return HttpResponseRedirect(next_url)
                 # the typed e-mail is not logged: only the number of the login, when there is one
                 paudit.note("login_failed", "visitor", "unknown", account_id=account["id"] if account else None,

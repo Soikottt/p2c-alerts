@@ -1,5 +1,21 @@
 # Django web app: what's new
 
+## 🆕 Web Stage 10, update 14 (13 Dec): two-step login for managers + hostile-text test of every page
+**Files to upload:** `p2c-stage10-update14.zip`. **No main-folder file; no SQL; no new packages** (update 13 must already be uploaded: it brings the two-step code). Upload the `web/...` files with the same paths. Wait for Render **Live**, press Ctrl+F5.
+
+| # | What | How it works |
+|---|------|--------------|
+| U63 | **Two-step login for managers** | Manager portal → My account → **Two-step login**: QR code, 6-digit code, 8 recovery codes (shown once). After the password, the manager types the code. Switching it off needs password + code. Wrong codes are limited. |
+| U64 | **Admin reset** | On a manager's page (Portal admin → Managers → the manager): **Reset two-step login** for a manager who lost the phone and the recovery codes. Asks for your own fresh code if you use two-step login. E-mail + Audit log. |
+| U65 | **Force it (optional)** | Render variable `REQUIRE_MANAGER_2FA=true`: after the password, a manager without two-step login is taken straight to the setup page (they are not blocked from the portal). Turn on after you told the managers. |
+| U66 | **Hostile-text test** | An automatic test now sends SQL-style and script text (`' OR 1=1 --`, `'; DROP TABLE ...`, `<script>`, `../`, null characters, very long text, `%`) into **every** search box and filter of every page (about 2,100 requests each as admin, as manager and as a staff user). No crash, no database error, no text shown unescaped, tables untouched. |
+
+**Honest notes**
+- Tested: **264 tests pass** (8 new). **Not tested:** a real phone app, real e-mail sending, Render, your real database.
+- The text test sends the hostile text in the **address (GET) filters and search boxes** only, with record number 1. Form posts (buttons that save or delete) were not fuzzed with hostile text, because that would change test data; their text is stored through the same safe database calls as the login.
+- Managers' sessions are still ended by the existing sign-out, password change and "sign out everybody" button.
+
+---
 ## 🆕 Web Stage 10, update 13 (12 Dec): stronger security (two-step login and more)
 **Files to upload:** `p2c-stage10-update13.zip`. **No file goes in the main folder; no SQL.** Upload the `web/...` files and the new `.github/...` files with the same paths. `web/requirements.txt` has **two new packages** (`cryptography`, `segno`): Render installs them by itself on deploy. Wait for **Live**, press Ctrl+F5. **Then read `web/SECURITY_GUIDE.md` and turn on two-step login for every admin.**
 

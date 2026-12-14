@@ -1,13 +1,15 @@
 """Every address of the manager portal (all under /manager/). Namespace: "manager"."""
 from django.urls import path
 
-from . import views_alerts, views_auth, views_reports, views_requests, views_search
+from . import views_alerts, views_auth, views_reports, views_requests, views_search, views_security
 
 app_name = "manager"
 
 urlpatterns = [
     path("", views_reports.home, name="home"),
     path("login/", views_auth.login, name="login"),
+    path("login/verify/", views_security.login_verify, name="login_verify"),
+    path("security/", views_security.security, name="security"),
     path("logout/", views_auth.logout, name="logout"),
     path("back-to-admin/", views_auth.back_to_admin, name="back_to_admin"),
     path("setup/<slug:token>/", views_auth.setup_link, name="setup_link"),

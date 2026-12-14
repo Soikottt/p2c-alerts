@@ -14,6 +14,7 @@ urlpatterns = [
     path("portal-admin/managers/<rid:pk>/permissions/", v.manager_permissions, name="pa_manager_permissions"),
     path("portal-admin/managers/<rid:pk>/publishers/", v.manager_publishers, name="pa_manager_publishers"),
     path("portal-admin/managers/<rid:pk>/password-link/", v.manager_link, name="pa_manager_link"),
+    path("portal-admin/managers/<rid:pk>/2fa-reset/", v.manager_2fa_reset, name="pa_manager_2fa_reset"),
     path("portal-admin/managers/<rid:pk>/remove-password/", v.manager_unpassword, name="pa_manager_unpassword"),
     path("portal-admin/requests/", v.requests_list, name="pa_requests"),
     path("portal-admin/requests/read/", v.requests_read, name="pa_requests_read"),

@@ -13,6 +13,10 @@
   </dl>
 </div>
 <div class="card block narrowcard">
+  <h2>Two-step login</h2>
+  <p>Add a code from your phone to your sign-in. <a href="{% url 'manager:security' %}">Open two-step login</a></p>
+</div>
+<div class="card block narrowcard">
   <h2>Change my password</h2>
   {% if error %}<p class="alertbox bad" role="alert">{{ error }}</p>{% endif %}
   <form method="post" action="{% url 'manager:account' %}">

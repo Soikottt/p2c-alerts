@@ -210,6 +210,22 @@ def manager_link(request, pk):
 
 @admin_page
 @require_POST
+def manager_2fa_reset(request, pk):
+    """The manager lost the phone and the recovery codes: switch the two-step login off so the manager can set it up again."""
+    from .. import secnotice, twofa, views_security
+    account = _account_or_404(pk)
+    if views_security.needs_stepup(request):
+        messages.info(request, "Type your code, then press the button again.")
+        return views_security.stepup_redirect(request, reverse("pa_manager", args=[pk]))
+    twofa.disable(f"m:{pk}")
+    secnotice.send("twofa_reset", _admin(request), f"two-step login of manager {account['email']} was reset", _address(request))
+    paudit.note("manager_2fa_reset", "admin", _admin(request), account_id=pk, target=account["email"])
+    messages.success(request, "Two-step login of this manager is reset. The manager can set it up again after signing in.")
+    return _back("pa_manager", pk)
+
+
+@admin_page
+@require_POST
 def manager_unpassword(request, pk):
     return _change(request, pk, lambda: maccounts.remove_password(pk, _admin(request)),
                    "Password removed and all sessions ended. Make a new password link when the manager should come back.")

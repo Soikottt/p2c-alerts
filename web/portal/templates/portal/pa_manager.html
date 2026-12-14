@@ -32,6 +32,7 @@
     </form>
     <div class="actions wrap">
       <form method="post" action="{% url 'pa_manager_link' account.id %}">{% csrf_token %}<button type="submit" class="btn primary">{% if account.has_password %}Reset password: new link{% else %}Make password link{% endif %}</button></form>
+      <form method="post" action="{% url 'pa_manager_2fa_reset' account.id %}" data-confirm="Switch off two-step login of this manager? Do this only when the phone and recovery codes are lost.">{% csrf_token %}<button type="submit" class="btn">Reset two-step login</button></form>
       {% if account.has_password %}<form method="post" action="{% url 'pa_manager_unpassword' account.id %}" data-confirm="Stop the current password now and sign this manager out everywhere?">{% csrf_token %}<button type="submit" class="btn">Remove password now</button></form>{% endif %}
       <form method="post" action="{% url 'pa_manager_active' account.id %}"{% if account.active %} data-confirm="Switch this login off? The manager is signed out at once."{% endif %}>{% csrf_token %}<input type="hidden" name="active" value="{% if account.active %}0{% else %}1{% endif %}"><button type="submit" class="btn{% if account.active %} danger{% endif %}">{% if account.active %}Switch login off{% else %}Switch login on{% endif %}</button></form>
     </div>
