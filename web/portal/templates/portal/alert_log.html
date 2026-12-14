@@ -21,7 +21,7 @@
 </form>
 <div class="kpis">{% for name, n, colour, url, on in kpis %}<a class="kpi{% if on %} chosen{% endif %}" href="{{ url }}"{% if on %} aria-current="true"{% endif %}><span class="kpi-value {% if n %}{{ colour }}-text{% endif %}">{{ n }}</span> <span class="kpi-label">{{ name }}</span></a>{% endfor %}</div>
 {% if category %}<p class="small"><a href="{{ all_url }}">Show all groups</a></p>{% endif %}
-{% if cut %}<p class="muted small">Only the newest 20,000 alerts are looked at.</p>{% endif %}
+{% if cut %}<p class="muted small">Only the newest {{ row_limit }} alerts are looked at. Use the search box (name, e-mail or alert code) to reach older ones.</p>{% endif %}
 {% include "portal/_grid.html" %}
 
 <section class="card block spaced" id="paused">

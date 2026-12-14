@@ -22,7 +22,7 @@ from .views_admin import admins_only
 from .views_alerts import MAX_ID
 from .views_tasks import outbox_words
 
-ROW_LIMIT = 20000
+ROW_LIMIT = 3000        # was 20000: every page view read all of them from the database (about 1.8 MB for 20,000 alerts)
 MAX_DELETE_PICK = 500
 CODE = re.compile(r"^\s*(?:\[?\s*#?\s*A?)\s*(\d{1,10})\s*\]?\s*$", re.I)
 CATEGORIES = (("needs", "Needs action", "bad"), ("wait", "Waiting", "warn"), ("done", "Done", "ok"), ("info", "Info only", "gray"))
@@ -195,7 +195,7 @@ def alert_log(request):
         "mail_problem": scrub(problem) if problem else "",
         "mail_ok": display.short(db.to_dt(last_ok), tz) if last_ok else "",
         "kpis": [(name, counts[key], colour, base + f"show={key}", category == key) for key, name, colour in CATEGORIES],
-        "all_url": base.rstrip("?&"), "cut": len(rows) >= ROW_LIMIT,
+        "all_url": base.rstrip("?&"), "cut": len(rows) >= ROW_LIMIT, "row_limit": f"{ROW_LIMIT:,}",
         "grid": listing.show(request),
         "paused": [{"key": r["entity_key"], "what": r["what"], "campaign": r["campaign"], "publisher": r["publisher"],
                     "until": display.when(db.to_dt(r["snooze_until"]), tz), "reason": r["reason"] or ""} for r in paused],
