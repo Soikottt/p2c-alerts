@@ -62,6 +62,16 @@ def layout(request):
             extra["sec_nag"] = "Your PIN is short. Change it to at least 10 characters (Users page)."
         if user["source"] == "db" and not extra.get("sec_nag") and user.get("weak"):
             extra["sec_nag"] = "Your PIN is short. Change it to at least 10 characters (Users page)."
+    if user["role"] == "admin" and not viewing:
+        try:
+            import usage
+            import db
+            info = usage.summary(db.now_utc())
+            if info["has_data"] and info["level"] != "ok":
+                extra["usage_warn"] = (f"The engine has read {info['pct']:.0f}% of this month's {info['limit_gb']:.0f} GB Neon allowance "
+                                       f"(heading for about {info['projected_pct']:.0f}%).")
+        except Exception as e:                   # a warning bar must never break a page
+            log.error("Data-used bar could not be built: %s", type(e).__name__)
     return {"user": user, "nav_groups": groups, "viewing_admin": viewing, **extra}
 
 

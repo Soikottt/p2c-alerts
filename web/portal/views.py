@@ -16,6 +16,7 @@ from django.views.decorators.http import require_http_methods, require_POST, req
 
 import audit  # main project
 import config  # main project
+import db  # main project
 
 from . import dbcheck, limiter, secnotice, session, twofa, views_answer
 from .models import AppUser
@@ -208,7 +209,16 @@ def status(request):
     results, unknown = dbcheck.check()
     secrets = [(name, note, bool(config.get_secret(name) or os.getenv(name))) for name, note in SECRET_NAMES]
     checks = security_checks()
-    return render(request, "portal/status.html", {
+    import usage  # main project
+    try:
+        data_used = usage.summary(db.now_utc())
+        data_used.update({"used_text": usage.human(data_used["used"]), "projected_text": usage.human(data_used["projected"]),
+                          "avg_text": usage.human(data_used["avg_run"]),
+                          "days": [(d, usage.human(b), min(100, round(b / max(1, data_used["limit_gb"] * 1024 ** 3 / 30) * 100)))
+                                   for d, b in data_used["days"]]})
+    except Exception:
+        data_used = None
+    return render(request, "portal/status.html", {"data_used": data_used,
         "active": "status", "results": results, "unknown": unknown, "sec_checks": checks,
         "healthy": dbcheck.is_healthy(results), "secrets": secrets})
 
