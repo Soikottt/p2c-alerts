@@ -35,6 +35,7 @@
     </div>
   </nav>
   <main id="content">
+    {% if usage_warn %}<div class="pendingbar" role="status"><b>Data:</b> <a href="{% url 'status' %}">{{ usage_warn }}</a></div>{% endif %}
     {% if sec_nag %}<div class="pendingbar" role="status"><b>Security:</b> <a href="{% url 'security' %}">{{ sec_nag }}</a></div>{% endif %}
     {% include "portal/_topbar.html" %}
     <div class="topbar">

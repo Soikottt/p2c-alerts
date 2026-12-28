@@ -4,6 +4,19 @@
 <h1>System check</h1>
 <p class="sub">Read only. Nothing in your database is changed.</p>
 <p>{% if healthy %}<span class="chip ok">Database check passed</span>{% else %}<span class="chip bad">Database check found problems</span>{% endif %}</p>
+{% if data_used %}
+<h2>Data used (Neon free plan: {{ data_used.limit_gb|floatformat:0 }} GB a month)</h2>
+<p class="sub">Engine only (the web portal and Streamlit are not counted). An estimate: compare it with Neon's own usage page now and then. Counted per calendar month (UTC).</p>
+{% if not data_used.has_data %}<p class="muted">No numbers yet. They appear after the first engine run with update 17.</p>{% else %}
+<p><span class="chip {{ data_used.level }}">{{ data_used.pct|floatformat:1 }}% used</span>
+  <b>{{ data_used.used_text }}</b> read in {{ data_used.month }} ({{ data_used.runs }} runs, about {{ data_used.avg_text }} per run).
+  At this pace the month ends near <b>{{ data_used.projected_text }}</b> ({{ data_used.projected_pct|floatformat:0 }}% of the limit).</p>
+<div class="tablewrap" tabindex="0"><table>
+  <thead><tr><th>Day</th><th>Read by the engine</th></tr></thead>
+  <tbody>{% for d, text, w in data_used.days %}<tr><td>{{ d }}</td><td>{{ text }}</td></tr>{% endfor %}</tbody>
+</table></div>
+{% endif %}
+{% endif %}
 <h2>Database tables</h2>
 <div class="tablewrap" tabindex="0">
 <table>
