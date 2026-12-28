@@ -1,8 +1,12 @@
-name: Alert engine (every 5 minutes)
+name: Alert engine (5 min in office hours, hourly outside)
 
 on:
   schedule:
-    - cron: "*/5 * * * *"          # every 5 minutes (GitHub does not allow faster)
+    # GitHub reads these times in UTC. Dhaka = UTC + 6. Office hours (Dhaka): 6:00 PM to 5:00 AM next morning, shifts starting Monday-Friday
+    # (the last office run is Saturday 4:55 AM Dhaka).  UTC:  Monday-Friday 12:00 to 22:55.
+    - cron: "*/5 12-22 * * 1-5"    # office hours: every 5 minutes
+    - cron: "0 0-11,23 * * 1-5"    # Monday-Friday, outside office hours: once an hour
+    - cron: "0 * * * 0,6"          # Saturday and Sunday (UTC): once an hour
   workflow_dispatch: {}           # also lets you run it by hand from the Actions tab
 
 concurrency:
