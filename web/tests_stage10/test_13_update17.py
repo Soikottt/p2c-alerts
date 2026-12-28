@@ -162,3 +162,43 @@ class DataUsed(base.Case):
         self.assertIn("of this month", page)                            # the bar at the top
         manager_page = self.alice().get("/manager/").content.decode()
         self.assertNotIn("Neon allowance", manager_page)
+
+
+class QuietSetting(base.Case):
+    def tearDown(self):
+        db.x("DELETE FROM settings WHERE key='engine_quiet_minutes'")
+        db.clear_settings_cache()
+
+    def test_default_and_custom(self):
+        db.x("DELETE FROM settings WHERE key='engine_quiet_minutes'")
+        db.clear_settings_cache()
+        quiet, last = utc(2026, 12, 14, 8, 0), utc(2026, 12, 14, 7, 0)
+        self.assertEqual(office.allowed_gap(quiet, last, 45), 90)
+        db.set_setting("engine_quiet_minutes", "180")
+        self.assertEqual(office.allowed_gap(quiet, last, 45), 180)
+        self.assertEqual(office.allowed_gap(utc(2026, 12, 14, 14, 0), utc(2026, 12, 14, 13, 55), 45), 45)   # office: unchanged
+
+    def test_too_small_or_broken_value_is_fixed(self):
+        quiet, last = utc(2026, 12, 14, 8, 0), utc(2026, 12, 14, 7, 0)
+        db.set_setting("engine_quiet_minutes", "10")
+        self.assertEqual(office.allowed_gap(quiet, last, 45), 65)
+        db.set_setting("engine_quiet_minutes", "abc")
+        self.assertEqual(office.allowed_gap(quiet, last, 45), 90)
+
+    def test_saved_from_the_settings_page(self):
+        page = self.admin().get("/settings/").content.decode()
+        self.assertIn("engine_quiet_minutes", page)
+        self.assertIn("outside office hours", page)
+
+    def test_saving_the_value(self):
+        c = self.admin()
+        base_form = {"timezone": "Asia/Dhaka", "day_start": "00:00", "live_lookback_hours": "6", "subject_prefix": "[P2C Alert]",
+                     "numbers_sync_minutes": "60", "backup_email_days": "7", "did_reminder_days": "3", "did_reminder_max": "3",
+                     "app_url": "", "imap_host": ""}
+        r = c.post("/settings/general/", {**base_form, "engine_quiet_minutes": "150"})
+        self.assertIn(r.status_code, (200, 302))
+        db.clear_settings_cache()
+        self.assertEqual(db.get_setting("engine_quiet_minutes"), "150")
+        c.post("/settings/general/", {**base_form, "engine_quiet_minutes": "30"})          # too small: refused
+        db.clear_settings_cache()
+        self.assertEqual(db.get_setting("engine_quiet_minutes"), "150")

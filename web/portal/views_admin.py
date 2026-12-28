@@ -139,6 +139,9 @@ GENERAL = (
           help="00:00 means a daily cap starts again at midnight."),
     Field("live_lookback_hours", "Read the last N hours again on every run", "int", required=True, low=1, high=48, max=4),
     Field("subject_prefix", "E-mail subject prefix", max=100),
+    Field("engine_quiet_minutes", "Engine offline alert, outside office hours: wait N minutes", "int", required=True, low=65, high=1440,
+          max=4, help="The engine runs once an hour outside office hours, so this must be more than 60. In office hours the number "
+                      "on the Alert Rules page is used."),
     Field("numbers_sync_minutes", "Read the DID list from Ringba every N minutes", "int", required=True, low=5, high=1440, max=5),
     Field("numbers_auto_retire", "Mark DIDs that disappear from Ringba as retired", "check"),
     Field("read_replies", "Read e-mail replies from affiliate managers", "check",
@@ -152,7 +155,7 @@ GENERAL = (
           help="For example https://your-app.onrender.com. Old e-mails keep the old link."),
 )
 DEFAULTS = {"timezone": "America/New_York", "day_start": "00:00", "live_lookback_hours": "6", "subject_prefix": "[P2C Alert]",
-            "numbers_sync_minutes": "60", "numbers_auto_retire": "true", "read_replies": "true", "imap_host": "",
+            "engine_quiet_minutes": "90", "numbers_sync_minutes": "60", "numbers_auto_retire": "true", "read_replies": "true", "imap_host": "",
             "backup_email_days": "7", "did_reminder_days": "3", "did_reminder_max": "3", "app_url": ""}
 REAL = Field("real_emails", "Send REAL e-mails (not ticked = test mode, nothing is sent)", "check")
 
