@@ -12,6 +12,7 @@ _engine = None
 SETTING_DEFAULTS = {
     "timezone": "America/New_York",
     "day_start": "00:00",          # daily caps reset here (00:00 = day ends 11:59 PM)
+    "engine_quiet_minutes": "90",  # 'engine offline' alert outside office hours (runs are an hour apart)
     "live_lookback_hours": "6",    # each 5-minute run re-reads this many hours
     "subject_prefix": "[P2C Alert]",
     "dry_run": "true",             # true = print emails instead of sending

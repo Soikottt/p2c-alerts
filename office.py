@@ -12,7 +12,16 @@ from zoneinfo import ZoneInfo
 import db
 
 DEFAULTS = {"office_tz": "Asia/Dhaka", "office_start": "18:00", "office_end": "05:00", "office_days": "1,2,3,4,5"}
-QUIET_GAP_MINUTES = 90        # an hour between runs is normal outside office hours
+QUIET_GAP_MINUTES = 90        # default: an hour between runs is normal outside office hours (setting: engine_quiet_minutes)
+MIN_QUIET = 65                # never below this: runs are an hour apart, and GitHub can start one a few minutes late
+
+
+def quiet_gap():
+    try:
+        value = int(float(db.get_setting("engine_quiet_minutes", str(QUIET_GAP_MINUTES)) or QUIET_GAP_MINUTES))
+    except (ValueError, OverflowError):
+        value = QUIET_GAP_MINUTES
+    return min(max(value, MIN_QUIET), 1440)
 
 
 def _setting(key):
@@ -59,5 +68,5 @@ def in_office(when, tz=None, start=None, end=None, days=None):
 def allowed_gap(now, last, minutes):
     """How many minutes without a good run are normal now (used by the 'engine offline' alert)."""
     if last is None or not in_office(now) or not in_office(last):
-        return max(int(minutes), QUIET_GAP_MINUTES)
+        return max(int(minutes), quiet_gap())
     return int(minutes)

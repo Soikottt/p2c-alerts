@@ -44,6 +44,7 @@ Files to upload (replace): `web/portal/views_alertlog.py`, `web/portal/templates
 - I read "Monday to Saturday morning" as: the Monday evening shift to the Saturday morning shift end (the US Monday-Friday day). If you also want Saturday evening, tell me.
 - Outside office hours, e-mails, e-mail replies and My Tasks reminders can be up to 1 hour late.
 - Fixed a trap: the "Alert engine was offline" alert fires after 45 minutes without a run, so hourly runs would have sent a false alarm every hour. It now allows 90 minutes outside office hours (and for the first run of a shift). Real outages still alert.
+- **Settings page (admin) has a new box:** "Engine offline alert, outside office hours: wait N minutes" (default 90, lowest allowed 65, highest 1440). In office hours the number on the Alert Rules page (45) is still used.
 - Optional settings (Settings table): `office_tz`, `office_start`, `office_end`, `office_days`. These only change the offline-alert rule. The run times come from the workflow file.
 
 **Data used panel:** System check page (admin) shows this month's data read by the engine, runs, average per run, a 7-day table and a month-end forecast. A bar at the top of admin pages appears when you reach 70% (or the forecast does). Limit 5 GB (setting `neon_transfer_limit_gb`).
@@ -51,4 +52,4 @@ Files to upload (replace): `web/portal/views_alertlog.py`, `web/portal/templates
 - The engine saves one small setting per month (`usage_engine_YYYY-MM`). No new table, no schema change. If the database is unreachable, nothing is saved.
 
 **THIS ZIP IS THE WHOLE PROJECT** (updates 5 to 17 together, because your GitHub still had 4b on 15 Dec). Upload order: see the chat message.
-Tests: 282 pass. Not tested: real Neon, GitHub Actions timing (GitHub can start cron runs a few minutes late), real e-mail, Render.
+Tests: 286 pass. Not tested: real Neon, GitHub Actions timing (GitHub can start cron runs a few minutes late), real e-mail, Render.
