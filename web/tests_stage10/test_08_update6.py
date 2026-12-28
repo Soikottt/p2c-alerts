@@ -499,3 +499,52 @@ class ConversationLabels(Case):
     def test_the_manager_portal_never_gets_this_panel(self):
         r = self.alice().get(reverse("alert_panel", args=[self.root]))
         self.assertNotEqual(r.status_code, 200)
+
+
+PREFIX = {"new_publisher": "newpub", "lapsed_publisher": "lapsed", "new_buyer": "newbuyer"}
+
+
+class CloseTogether(Case):
+    """Update 10: one Done closes all open alerts of the same kind for the same publisher / buyer."""
+    def setUp(self):
+        db.x("DELETE FROM alerts WHERE alert_type IN ('new_publisher','new_buyer','lapsed_publisher')")
+
+    def make(self, kind, pub=None, buy=None, n=5, case="open"):
+        ids = []
+        for i in range(n):
+            ids.append(db.q1("INSERT INTO alerts (alert_type, dedupe_key, subject, body, status, case_status, created_at) "
+                             "VALUES (:t,:k,'s','b','sent',:c,:n) RETURNING id",
+                             t=kind, k=f"{PREFIX[kind]}:{pub or buy}:ct{i}{case}", c=case, n=db.now_utc())["id"])
+        return ids
+
+    def state(self, ids):
+        return [r["case_status"] for r in db.q("SELECT case_status FROM alerts WHERE id IN :i ORDER BY id", i=tuple(ids))]
+
+    def test_one_done_closes_all_five_of_the_same_publisher(self):
+        import cases
+        mine = self.make("new_publisher", pub=self.w.pa)
+        other = self.make("new_publisher", pub=self.w.pb, n=2)
+        diff = self.make("lapsed_publisher", pub=self.w.pa, n=2)
+        cases.add_note(mine[0], "team", "boss", "handled", "done")
+        self.assertEqual(self.state(mine), ["done"] * 5)
+        self.assertEqual(self.state(other), ["open"] * 2)      # another publisher
+        self.assertEqual(self.state(diff), ["open"] * 2)       # another kind of alert
+        note = db.q1("SELECT text FROM alert_notes WHERE alert_id=:i", i=mine[3])
+        self.assertIn(f"A{mine[0]}", note["text"])
+
+    def test_buyer_group_and_no_action(self):
+        import cases
+        b = db.q1("INSERT INTO buyers (ringba_buyer_id, name) VALUES ('R_ct','Close Test') RETURNING id")["id"]
+        ids = self.make("new_buyer", buy=b)
+        cases.add_note(ids[2], "team", "boss", "ok", "no_action")
+        self.assertEqual(self.state(ids), ["no_action"] * 5)
+
+    def test_already_closed_stay_and_other_statuses_do_not_spread(self):
+        import cases
+        done_before = self.make("new_publisher", pub=self.w.pa, n=1, case="no_action")
+        rest = self.make("new_publisher", pub=self.w.pa, n=3)
+        cases.add_note(rest[0], "team", "boss", "working", "in_progress")
+        self.assertEqual(self.state(rest), ["in_progress", "open", "open"])
+        cases.add_note(rest[0], "team", "boss", "finished", "done")
+        self.assertEqual(self.state(rest), ["done"] * 3)
+        self.assertEqual(self.state(done_before), ["no_action"])

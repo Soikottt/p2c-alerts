@@ -691,3 +691,43 @@ class CsrfOnEverything(Case):
 
 if __name__ == "__main__":
     base.unittest.main()
+
+
+class NoteInEmailAndRingba(Case):
+    """Update 10: the e-mail shows the manager's note and reason; a ready-made Ringba invitation category."""
+    def setUp(self):
+        self.all_rights(self.w.acc_a)
+        self.set_publishers(self.w.acc_a, {self.w.pa, self.w.pa2, self.w.ps})
+        db.x("DELETE FROM alerts WHERE alert_type='manager_request'")
+
+    def test_admin_mail_shows_note_and_reason(self):
+        reference = self.make_request(note="Please hurry, publisher is angry.", values={"reason": "Fraud traffic seen"})
+        mail = db.q1("SELECT subject, body FROM alerts WHERE alert_type='manager_request' ORDER BY id DESC")
+        self.assertIn("Please hurry, publisher is angry.", mail["body"])
+        self.assertIn("Fraud traffic seen", mail["body"])
+        self.assertIn(reference, mail["subject"])
+
+    def test_note_naming_a_buyer_is_hidden_in_mail(self):
+        buyer = db.q1("SELECT name FROM buyers LIMIT 1")["name"]
+        self.make_request(note=f"Because of {buyer} complaint", values={"reason": "x"})
+        mail = db.q1("SELECT body FROM alerts WHERE alert_type='manager_request' ORDER BY id DESC")
+        self.assertNotIn(buyer, mail["body"])
+
+    def test_ringba_category_is_added_once_and_only_by_admin(self):
+        db.x("DELETE FROM manager_request_categories WHERE name='Ringba invitation'")
+        self.assertNotEqual(self.alice().post(reverse("pa_category_ringba")).status_code, 200)
+        self.assertEqual(self.count("SELECT COUNT(*) AS n FROM manager_request_categories WHERE name='Ringba invitation'"), 0)
+        self.assertEqual(self.admin().post(reverse("pa_category_ringba")).status_code, 302)
+        self.admin().post(reverse("pa_category_ringba"))
+        self.assertEqual(self.count("SELECT COUNT(*) AS n FROM manager_request_categories WHERE name='Ringba invitation'"), 1)
+        page = self.alice().get("/manager/requests/new/").content.decode()
+        self.assertIn("Ringba invitation", page)
+        # a bad e-mail address is refused, a good one is accepted and shown in the admin mail
+        bad = self.send_request(self.alice(), category="Ringba invitation",
+                                values={"person_name": "Sam", "person_email": "not-an-email", "who_is_it": "Publisher team mate", "reason": "new hire"})
+        self.assertEqual(bad.status_code, 400)
+        ref = self.make_request(category="Ringba invitation", values={"person_name": "Sam", "person_email": "Sam@Pub.example",
+                                                                       "who_is_it": "Publisher team mate", "reason": "new hire"})
+        self.assertEqual(self.row(ref)["current_values"]["person_email"], "sam@pub.example")
+        mail = db.q1("SELECT body FROM alerts WHERE alert_type='manager_request' ORDER BY id DESC")
+        self.assertIn("new hire", mail["body"])
