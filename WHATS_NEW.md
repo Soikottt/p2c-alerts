@@ -30,3 +30,25 @@ Checked and fine: CSV/Excel exports are already limited (5,000 / EXPORT_LIMIT ro
 Still large (kept, changing them risks the screens): DID lists (/numbers, /dids, follow-up schedule: 0.2-0.5 MB per view with 1,500 DIDs).
 Not tested: real Neon, GitHub Actions, Streamlit app (not touched; it may use data too). No database change, no data deleted.
 One behaviour change: a call older than the last run (+1 h) no longer gets a NEW alert if you switch a rule or watchlist on later. Before, calls up to 48h old could.
+
+## Update 16 - "AM answer" filter on the Alert Log
+Files to upload (replace): `web/portal/views_alertlog.py`, `web/portal/templates/portal/alert_log.html`. (Update 15 changed the same two files: this zip has both updates together.)
+- New box **AM answer**: All / Answered (any way) / Answered by e-mail reply / Answered with the button or link / Waiting for the AM's answer.
+- New box **Which answer**: pick one answer word (for example "Fixed") to see only alerts answered that way.
+- Works together with search, E-mail status, Team status and the group tiles; the CSV download follows the filter too.
+- Tests: 8 new (filters, odd text like `' OR 1=1 --` ignored). Not tested: real data in your database.
+
+## Update 17 - office-hours schedule + "Data used" panel
+**Schedule (Dhaka time, as you described):** every 5 minutes from 6:00 PM to 5:00 AM next morning, for shifts that start Monday to Friday (last office run: Saturday 4:55 AM). All other times: once an hour.
+- Done in `.github/workflows/engine.yml` (GitHub reads UTC = Dhaka - 6): `*/5 12-22` Mon-Fri, hourly on all other hours. A test checks every 5 minutes of a whole week against `office.py`.
+- I read "Monday to Saturday morning" as: the Monday evening shift to the Saturday morning shift end (the US Monday-Friday day). If you also want Saturday evening, tell me.
+- Outside office hours, e-mails, e-mail replies and My Tasks reminders can be up to 1 hour late.
+- Fixed a trap: the "Alert engine was offline" alert fires after 45 minutes without a run, so hourly runs would have sent a false alarm every hour. It now allows 90 minutes outside office hours (and for the first run of a shift). Real outages still alert.
+- Optional settings (Settings table): `office_tz`, `office_start`, `office_end`, `office_days`. These only change the offline-alert rule. The run times come from the workflow file.
+
+**Data used panel:** System check page (admin) shows this month's data read by the engine, runs, average per run, a 7-day table and a month-end forecast. A bar at the top of admin pages appears when you reach 70% (or the forecast does). Limit 5 GB (setting `neon_transfer_limit_gb`).
+- Counts the ENGINE only (not the web portal or Streamlit) and is an estimate; compare with Neon's usage page weekly.
+- The engine saves one small setting per month (`usage_engine_YYYY-MM`). No new table, no schema change. If the database is unreachable, nothing is saved.
+
+**THIS ZIP IS THE WHOLE PROJECT** (updates 5 to 17 together, because your GitHub still had 4b on 15 Dec). Upload order: see the chat message.
+Tests: 282 pass. Not tested: real Neon, GitHub Actions timing (GitHub can start cron runs a few minutes late), real e-mail, Render.

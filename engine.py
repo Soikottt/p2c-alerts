@@ -11,6 +11,8 @@ import traceback
 from datetime import timedelta
 
 import alerts
+import office
+import usage
 import cases
 import backup
 import db
@@ -44,7 +46,8 @@ def check_stale(now):
     minutes = int(rule["param_count"] or 45)
     last = db.q1("SELECT MAX(finished_at) AS t FROM sync_runs WHERE kind='live' AND status='ok'")
     last = db.to_dt(last["t"]) if last and last["t"] else None
-    if last and now - last > timedelta(minutes=minutes):
+    allowed = office.allowed_gap(now, last, minutes)        # outside office hours the engine runs once an hour
+    if last and now - last > timedelta(minutes=allowed):
         gap = int((now - last).total_seconds() // 60)
         alerts.create_alert("engine_stale", f"stale:{last.isoformat()}", {"gap_minutes": gap, "last_sync": fmt(last)})
 
@@ -258,6 +261,10 @@ def run_once(log=_emit, time_limit=None):
     say(db.stats_text())
     for b, t, r, k in db.top_reads(5):
         say(f"  biggest read: {b / 1024:,.0f} KB ({t}x, {r} rows) {k}")
+    try:
+        usage.record(now, db.STATS.get("bytes", 0))         # for the 'Data used' panel (System check page)
+    except Exception as e:
+        say(f"data-used counter skipped: {e}")
     say(f"done in {elapsed():.1f}s" + ("" if ok else " (with errors)"))
     return ok, "\n".join(lines)
 
