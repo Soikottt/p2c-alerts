@@ -53,3 +53,32 @@ Files to upload (replace): `web/portal/views_alertlog.py`, `web/portal/templates
 
 **THIS ZIP IS THE WHOLE PROJECT** (updates 5 to 17 together, because your GitHub still had 4b on 15 Dec). Upload order: see the chat message.
 Tests: 286 pass. Not tested: real Neon, GitHub Actions timing (GitHub can start cron runs a few minutes late), real e-mail, Render.
+
+## Update 18 - Custom alerts ("tell me when THIS reaches THAT number")
+New admin page **Email > Custom alerts** (admin only). You create a rule: what to watch + what to count + a number + a period.
+- **Watch** (any mix, all must match; none = all calls): publisher, buyer, DID, campaign (exact name), target (exact name).
+- **Count:** calls, connected calls, converted (billable) calls, revenue, payout, profit.
+- **Period:** today, this week (Monday start), this month, since a date. These follow your Settings "Timezone" (America/New_York) and "Day starts at".
+- **Alert me at N.** One e-mail when the count reaches N (once per period: once a day for "today").
+- **Heads-up at M** (optional, lower than N): one e-mail earlier, e.g. 18 of 21.
+- **CC:** extra addresses for that alert (up to 10). The e-mail always goes to your admin address(es). Managers are not copied.
+- Optional: "Stop watching after" date, "Switch off after it has fired once", your note (shown in the e-mail).
+- The page shows progress for every alert (for example 17 of 21), status (Watching / Heads-up sent / Reached / Paused), last fired. Change, Pause/Switch on, Remove. Every change is in the Audit log.
+- Editing or switching an alert on again lets it fire again in the current period.
+- The wording of the e-mail can be changed on the Email templates page (type "custom_alert").
+
+Files to upload (replace / add):
+1. Main folder: `customalerts.py` (NEW), `rules.py`, `alerts.py`, `setup_db.py`, `templates.py`
+2. `web/portal/views_customalerts.py` (NEW), `web/portal/templates/portal/custom_alerts.html` (NEW), `web/portal/urls.py`, `web/portal/nav.py`
+3. `web/tests_stage10/test_14_update18.py` (tests, optional), `WHATS_NEW.md`
+
+**Database (additive only, nothing deleted or changed):**
+- ONE new table `custom_alerts` is created the first time the page or the engine uses it (CREATE TABLE IF NOT EXISTS).
+- ONE new row in `alert_rules` (type `custom_alert`) is added by the engine's normal start-up check (ON CONFLICT DO NOTHING).
+
+Limits (honest):
+- The e-mail comes at the next engine check: 5 minutes in office hours, once an hour outside them. The count in the e-mail can already be higher than your number.
+- It counts the calls stored in your database (the same data as your reports). Late conversions/payouts from Ringba are added when the engine refreshes them, so it can differ a little from Ringba's own screen.
+- E-mail only: no Telegram yet. Alerts about SETUP changes (DID status, caps, etc.) are not in this update.
+- Data use: each active alert makes one small counting query per engine run (it returns one number), so the Neon transfer impact is tiny.
+- Tests: 313 pass (27 new). Not tested: real Neon, real e-mail sending, a real browser.

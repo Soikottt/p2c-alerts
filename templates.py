@@ -31,6 +31,11 @@ PLACEHOLDERS = {
     "blacklisted_publisher": [("publisher", "Publisher name"), ("reason", "Why it was blacklisted (the note)"), ("added_by", "Who blacklisted it"),
                               ("added_at", "When it was blacklisted"), ("count", "How many new calls"), ("call_list", "The new calls (time, DID, caller, campaign)"),
                               ("app_url", "Address of this app")],
+    "custom_alert": [("headline", "One line: what happened"), ("name", "Name of your alert"), ("note", "Your note on the alert"),
+                     ("what", "What is counted"), ("scope", "What is watched"), ("period", "The period (today, this week ...)"),
+                     ("value", "Count now"), ("limit", "The alert number"), ("headsup_at", "The heads-up number"),
+                     ("since", "Period started"), ("now", "Time of the check"), ("kind", "LIMIT REACHED or HEAD-UP"),
+                     ("app_url", "Address of this app")],
     "watchlist_buyer": CALL_PH,
     "watchlist_target": [("target", "Target name"), ("target_id", "Target ID")] + CALL_PH,
     "publisher_cap": CAP_PH,
@@ -82,6 +87,10 @@ DEFAULTS = {
                               "- **Why it was blacklisted:** {reason}\n- **Blacklisted by:** {added_by} on {added_at}\n- **New calls:** {count}\n\n{call_list}\n\n"
                               "**You decide:** open the app, go to **Blacklist**, and either **Allow** this publisher again (remove it from the list) "
                               "or keep it paused and blacklisted (then pause its numbers in Ringba).\n\n{app_url}"),
+    "custom_alert": ("{headline}",
+                     "**{kind}**\n\n**{name}**\n\n- **Watching:** {scope}\n- **Counting:** {what} {period}\n- **Now:** {value} (alert number {limit}, heads-up at {headsup_at})\n"
+                     "- **Counted since:** {since}\n- **Checked at:** {now}\n\n**Your note:** {note}\n\n"
+                     "The engine checks every 5 minutes in office hours and once an hour outside them, so the number can already be higher.\n\n{app_url}"),
     "watchlist_buyer": ("Watchlist buyer {buyer} connected a call",
                         "A call **CONNECTED** to watchlist buyer **{buyer}**.\n\n" + _CALL_BODY),
     "watchlist_target": ("Watchlist target {target} connected a call",
@@ -150,6 +159,10 @@ SAMPLE["lapsed_buyer"] = {**SAMPLE["call"], "gap_days": "21", "last_call_time": 
 SAMPLE["blacklisted_publisher"] = {"publisher": "Acme Media", "reason": "Fake calls, 80% under 5 seconds", "added_by": "boss",
                                    "added_at": "2026-12-01 10:00 AM EST", "count": "2", "call_list": "- 2026-12-10 02:40 PM EST | DID +15550001111 | caller +15557778888 | Rehab",
                                    "app_url": "https://example.onrender.com"}
+SAMPLE["custom_alert"] = {"headline": "ALERT: Buyer Acme pauses at 21 reached 21 (limit 21)", "name": "Buyer Acme pauses at 21",
+                          "note": "Acme pauses after 21 billable calls", "what": "converted (billable) calls", "scope": "buyer Acme",
+                          "period": "today", "value": "21", "limit": "21", "headsup_at": "18", "since": "2026-12-31 12:00 AM EST",
+                          "now": "2026-12-31 03:25 PM EST", "kind": "LIMIT REACHED", "app_url": "https://example.onrender.com"}
 SAMPLE["watchlist_buyer"] = SAMPLE["call"]
 SAMPLE["unassigned_publisher"] = {"count": "2", "publisher_list": "- Acme Media (last call 2026-12-01)\n- New Leads Co (no calls yet)",
                                   "app_url": "https://example.onrender.com"}

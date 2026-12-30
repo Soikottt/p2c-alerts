@@ -598,6 +598,12 @@ def rule_blacklisted_publisher_calls(now):
     return made
 
 
+def rule_custom_alerts(now):
+    """Your own alerts ('tell me when this reaches that number'): see customalerts.py."""
+    import customalerts
+    return customalerts.run(now)
+
+
 def run_all(now=None, log=None, max_new=None, seconds=None):
     """Every rule once. `max_new` / `seconds` limit how many alerts one run may create (the rest comes next run)."""
     import time
@@ -607,7 +613,7 @@ def run_all(now=None, log=None, max_new=None, seconds=None):
     alerts.set_budget(max_new, seconds)
     try:
         for name, fn in [("publishers", rule_new_and_lapsed_publisher), ("buyers", rule_new_and_lapsed_buyer), ("watchlist", rule_watchlist_buyer), ("watchlist_target", rule_watchlist_target),
-                         ("caps", rule_caps), ("targets", rule_target_caps), ("dids", rule_inactive_dids), ("new dids", rule_new_dids_no_calls), ("tasks", rule_task_digest), ("unassigned publishers", rule_unassigned_publishers), ("blacklisted publishers", rule_blacklisted_publisher_calls)]:
+                         ("caps", rule_caps), ("targets", rule_target_caps), ("dids", rule_inactive_dids), ("new dids", rule_new_dids_no_calls), ("tasks", rule_task_digest), ("unassigned publishers", rule_unassigned_publishers), ("blacklisted publishers", rule_blacklisted_publisher_calls), ("custom alerts", rule_custom_alerts)]:
             t0 = time.monotonic()
             out[name] = fn(now)
             if log:

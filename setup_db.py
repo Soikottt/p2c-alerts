@@ -22,6 +22,8 @@ RULE_SEEDS = [
      "A buyer gets a call after not having any call for N days. N = 'Days' (15). Goes to the admin address(es) only."),
     ("blacklisted_publisher", "Blacklisted publisher sent a call", True, None, None, False, False, False,
      "A publisher on the Blacklist still sends a call. An immediate warning with the reason goes to the admin address(es) only."),
+    ("custom_alert", "Custom alert (your own)", True, None, None, False, False, False,
+     "Your own alerts from the Custom alerts page ('tell me when this reaches that number'). Goes to the admin address(es) and the CC addresses written on each alert."),
     ("watchlist_buyer", "Watchlist buyer connected", True, None, None, False, True, True,
      "A call connected to a buyer that has Watchlist ticked on the Buyers tab."),
     ("watchlist_target", "Watchlist target connected", True, None, None, False, True, True,
@@ -225,6 +227,8 @@ def ensure_columns():
             raise LookupError("the 'new buyer' / 'buyer after silence' alerts are not set up yet")
         if not db.q1("SELECT 1 AS x FROM alert_rules WHERE alert_type='blacklisted_publisher'"):
             raise LookupError("the 'blacklisted publisher' alert is not set up yet")
+        if not db.q1("SELECT 1 AS x FROM alert_rules WHERE alert_type='custom_alert'"):
+            raise LookupError("the 'custom alert' type is not set up yet")
         return False
     except Exception:
         run(log=lambda m: None, migrate=False)          # safe to repeat: every step is 'IF NOT EXISTS' / 'ON CONFLICT DO NOTHING'
