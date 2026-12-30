@@ -22,6 +22,7 @@ PAGES = (
     Page("emails", "Email", "Emails"),
     Page("email_templates", "Email", "Email templates"),
     Page("alert_log", "Email", "Alert Log"),
+    Page("custom_alerts", "Email", "Custom alerts"),
     Page("numbers", "Data", "DIDs"),
     Page("dids", "Data", "DID lifecycle"),
     Page("publishers", "Data", "Publishers"),
@@ -37,7 +38,7 @@ PAGES = (
     Page("settings", "Admin", "Settings"),
 )
 
-ADMIN_ONLY = {"settings", "users"}
+ADMIN_ONLY = {"settings", "users", "custom_alerts"}
 
 # Admin only (same two roles as before: admin and user)
 STATUS_PAGE = ("status", "Admin", "System check", "status/")

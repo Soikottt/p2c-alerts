@@ -1,6 +1,6 @@
 from django.urls import path, register_converter
 
-from . import (converters, views_blacklist, views_security, views, views_admin, views_alertlog, views_alerts, views_analytics, views_caps, views_data,
+from . import (converters, views_blacklist, views_customalerts, views_security, views, views_admin, views_alertlog, views_alerts, views_analytics, views_caps, views_data,
                views_edit, views_email, views_follow, views_mailsetup, views_mailtpl, views_numbers, views_overview,
                views_reports, views_sync, views_tasks, views_users, views_work)
 
@@ -63,6 +63,11 @@ urlpatterns = [
     path("security/signout/", views_security.security_signout, name="security_signout"),
     path("security/signout-all/", views_security.security_signout_all, name="security_signout_all"),
     path("stepup/", views_security.stepup, name="stepup"),
+    path("custom-alerts/", views_customalerts.page, name="custom_alerts"),
+    path("custom-alerts/save/", views_customalerts.save, name="custom_alert_save"),
+    path("custom-alerts/<rid:pk>/", views_customalerts.edit_page, name="custom_alert_edit"),
+    path("custom-alerts/<rid:pk>/toggle/", views_customalerts.toggle, name="custom_alert_toggle"),
+    path("custom-alerts/<rid:pk>/remove/", views_customalerts.remove, name="custom_alert_remove"),
     path("blacklist/", views_blacklist.blacklist_page, name="blacklist"),
     path("blacklist/add/", views_blacklist.blacklist_add, name="blacklist_add"),
     path("blacklist/<rid:pk>/remove/", views_blacklist.blacklist_remove, name="blacklist_remove"),

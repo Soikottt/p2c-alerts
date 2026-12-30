@@ -1,0 +1,75 @@
+{% extends "portal/base.html" %}
+{% block title %}Custom alerts{% endblock %}
+{% block content %}
+<div class="pagehead"><div><h1>Custom alerts</h1><p class="sub">Tell me when <b>this</b> reaches <b>that number</b>. For example: buyer pauses after 21 converted calls today. The engine checks every 5 minutes in office hours and once an hour outside them, so the e-mail comes at the next check. Days and weeks follow your time zone setting ({{ tzname }}).</p></div></div>
+
+<form method="post" action="{% url 'custom_alert_save' %}" class="card block">
+  {% csrf_token %}
+  {% if editing %}<input type="hidden" name="id" value="{{ editing }}">{% endif %}
+  <h2>{% if editing %}Change alert #{{ editing }}{% else %}New alert{% endif %}</h2>
+  <div class="grid3">
+    <div><label for="ca-name">Name</label><input id="ca-name" name="name" maxlength="120" required value="{{ form.name }}" placeholder="Buyer Acme pauses at 21">
+      {% if errors.name %}<p class="fielderror" role="alert">{{ errors.name }}</p>{% endif %}</div>
+    <div><label for="ca-metric">Count</label><select id="ca-metric" name="metric">{% for key, text in metrics %}<option value="{{ key }}"{% if key == form.metric %} selected{% endif %}>{{ text }}</option>{% endfor %}</select>
+      {% if errors.metric %}<p class="fielderror" role="alert">{{ errors.metric }}</p>{% endif %}</div>
+    <div><label for="ca-period">Period</label><select id="ca-period" name="period">{% for key, text in periods %}<option value="{{ key }}"{% if key == form.period %} selected{% endif %}>{{ text }}</option>{% endfor %}</select>
+      {% if errors.period %}<p class="fielderror" role="alert">{{ errors.period }}</p>{% endif %}</div>
+    <div><label for="ca-since">Start date <span class="muted">(only for "since a date")</span></label><input id="ca-since" name="since_date" type="date" value="{{ form.since_date }}">
+      {% if errors.since_date %}<p class="fielderror" role="alert">{{ errors.since_date }}</p>{% endif %}</div>
+    <div><label for="ca-thr">Alert me at <span class="muted">(number)</span></label><input id="ca-thr" name="threshold" inputmode="decimal" required value="{{ form.threshold }}" placeholder="21">
+      {% if errors.threshold %}<p class="fielderror" role="alert">{{ errors.threshold }}</p>{% endif %}</div>
+    <div><label for="ca-head">Heads-up at <span class="muted">(optional, lower number)</span></label><input id="ca-head" name="headsup" inputmode="decimal" value="{{ form.headsup }}" placeholder="18">
+      {% if errors.headsup %}<p class="fielderror" role="alert">{{ errors.headsup }}</p>{% endif %}</div>
+  </div>
+  <fieldset class="block"><legend>What to watch <span class="muted small">(choose none = all calls; choose several = all must match)</span></legend>
+    <div class="grid3">
+      <div><label for="ca-pub">Publisher</label><select id="ca-pub" name="publisher_id"><option value="">Any</option>{% for r in choices.publishers %}<option value="{{ r.id }}"{% if form.publisher_id == r.id|stringformat:"s" %} selected{% endif %}>{{ r.name|default:"(no name)" }}</option>{% endfor %}</select>
+        {% if errors.publisher_id %}<p class="fielderror" role="alert">{{ errors.publisher_id }}</p>{% endif %}</div>
+      <div><label for="ca-buyer">Buyer</label><select id="ca-buyer" name="buyer_id"><option value="">Any</option>{% for r in choices.buyers %}<option value="{{ r.id }}"{% if form.buyer_id == r.id|stringformat:"s" %} selected{% endif %}>{{ r.name|default:"(no name)" }}</option>{% endfor %}</select>
+        {% if errors.buyer_id %}<p class="fielderror" role="alert">{{ errors.buyer_id }}</p>{% endif %}</div>
+      <div><label for="ca-did">DID</label><select id="ca-did" name="did_id"><option value="">Any</option>{% for r in choices.dids %}<option value="{{ r.id }}"{% if form.did_id == r.id|stringformat:"s" %} selected{% endif %}>{{ r.number }}{% if r.label %} - {{ r.label }}{% endif %}</option>{% endfor %}</select>
+        {% if errors.did_id %}<p class="fielderror" role="alert">{{ errors.did_id }}</p>{% endif %}</div>
+      <div><label for="ca-camp">Campaign <span class="muted">(exact name)</span></label><input id="ca-camp" name="campaign_name" list="ca-camps" maxlength="200" value="{{ form.campaign_name }}" autocomplete="off">
+        <datalist id="ca-camps">{% for c in choices.campaigns %}<option value="{{ c }}">{% endfor %}</datalist></div>
+      <div><label for="ca-tgt">Target <span class="muted">(exact name)</span></label><input id="ca-tgt" name="target_name" list="ca-tgts" maxlength="200" value="{{ form.target_name }}" autocomplete="off">
+        <datalist id="ca-tgts">{% for c in choices.targets %}<option value="{{ c }}">{% endfor %}</datalist></div>
+    </div>
+  </fieldset>
+  <div class="grid3">
+    <div><label for="ca-note">Your note <span class="muted">(shown in the e-mail)</span></label><input id="ca-note" name="note" maxlength="500" value="{{ form.note }}" placeholder="Buyer pauses after 21 billable calls"></div>
+    <div><label for="ca-cc">CC <span class="muted">(extra e-mail addresses, comma between)</span></label><input id="ca-cc" name="cc_emails" maxlength="500" value="{{ form.cc_emails }}" placeholder="partner@example.com">
+      {% if errors.cc_emails %}<p class="fielderror" role="alert">{{ errors.cc_emails }}</p>{% endif %}</div>
+    <div><label for="ca-ends">Stop watching after <span class="muted">(optional date)</span></label><input id="ca-ends" name="ends_on" type="date" value="{{ form.ends_on }}">
+      {% if errors.ends_on %}<p class="fielderror" role="alert">{{ errors.ends_on }}</p>{% endif %}</div>
+  </div>
+  <p><label><input type="checkbox" name="off_after"{% if form.off_after %} checked{% endif %}> Switch this alert off after it has fired once</label></p>
+  <div class="formrow"><button type="submit" class="btn primary">{% if editing %}Save changes{% else %}Create alert{% endif %}</button>{% if editing %} <a class="btn" href="{% url 'custom_alerts' %}">Cancel</a>{% endif %}</div>
+  <p class="muted small">The e-mail goes to your admin address(es) and the CC addresses. It fires once per period (once a day for "today"). Heads-up: one e-mail when the count reaches the lower number.</p>
+</form>
+
+<section class="card block">
+  <div class="cardhead"><h2>Your alerts</h2><span class="chip gray">{{ rows|length }} of {{ max_rules }}</span></div>
+  {% if not rows %}<p class="muted">No custom alert yet.</p>{% else %}
+  <div class="tablewrap"><table class="snug">
+    <thead><tr><th>Alert</th><th>Watching</th><th>Progress</th><th>Status</th><th>Last fired</th><th>Action</th></tr></thead>
+    <tbody>
+    {% for r in rows %}
+      <tr>
+        <td data-label="Alert" class="main">{{ r.name }}{% if r.note %}<div class="muted small">{{ r.note }}</div>{% endif %}
+          {% if r.cc %}<div class="muted small">CC: {{ r.cc }}</div>{% endif %}</td>
+        <td data-label="Watching">{{ r.scope }}<div class="muted small">{{ r.what }}, {{ r.period }}</div></td>
+        <td data-label="Progress">{% if r.active %}<b>{{ r.now }}</b> of {{ r.limit }}{% if r.headsup %} <span class="muted small">(heads-up at {{ r.headsup }})</span>{% endif %}<br><progress class="usebar" max="100" value="{{ r.pct }}" aria-label="{{ r.pct }} percent of the limit"></progress>{% else %}-{% endif %}</td>
+        <td data-label="Status"><span class="chip {% if r.state == 'Reached' %}bad{% elif r.state == 'Heads-up sent' %}warn{% elif r.state == 'Paused' %}gray{% else %}ok{% endif %}">{{ r.state }}</span>
+          {% if r.ends_on %}<div class="muted small">until {{ r.ends_on }}</div>{% endif %}</td>
+        <td data-label="Last fired">{{ r.last }}</td>
+        <td data-label="Action"><div class="actions wrap">
+          <a class="btn" href="{% url 'custom_alert_edit' r.id %}">Change</a>
+          <form method="post" action="{% url 'custom_alert_toggle' r.id %}">{% csrf_token %}<button type="submit" class="btn">{% if r.active %}Pause{% else %}Switch on{% endif %}</button></form>
+          <form method="post" action="{% url 'custom_alert_remove' r.id %}" data-confirm="Remove this alert?">{% csrf_token %}<button type="submit" class="btn">Remove</button></form>
+        </div></td>
+      </tr>
+    {% endfor %}
+    </tbody>
+  </table></div>{% endif %}
+</section>
+{% endblock %}
