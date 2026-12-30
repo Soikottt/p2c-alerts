@@ -64,7 +64,9 @@ def ensure():
               last_fired_at TIMESTAMPTZ,
               fired_key TEXT,
               headsup_key TEXT,
-              rev INTEGER NOT NULL DEFAULT 0)""")
+              rev INTEGER NOT NULL DEFAULT 0,
+              telegram BOOLEAN NOT NULL DEFAULT FALSE)""")
+    db.x("ALTER TABLE custom_alerts ADD COLUMN IF NOT EXISTS telegram BOOLEAN NOT NULL DEFAULT FALSE")      # tables made by update 18
     _ready = True
 
 
@@ -265,11 +267,12 @@ def check(form, names):
     if len(cc) > 10:
         problems["cc_emails"] = "At most 10 CC addresses."
     values["off_after"] = str(form.get("off_after") or "") in ("on", "1", "true")
+    values["telegram"] = str(form.get("telegram") or "") in ("on", "1", "true")
     return values, problems
 
 
 COLS = ("name", "note", "publisher_id", "buyer_id", "did_id", "campaign_name", "target_name", "metric", "threshold", "headsup",
-        "period", "since_date", "cc_emails", "off_after", "ends_on")
+        "period", "since_date", "cc_emails", "off_after", "ends_on", "telegram")
 
 
 @_again
@@ -277,7 +280,7 @@ def add(values, who):
     if db.q1("SELECT COUNT(*) AS n FROM custom_alerts")["n"] >= MAX_RULES:
         return None, f"The limit is {MAX_RULES} alerts. Remove an old one first."
     row = db.q1(f"INSERT INTO custom_alerts ({', '.join(COLS)}, created_by) VALUES ({', '.join(':' + c for c in COLS)}, :who) RETURNING id",
-                who=who, **{c: values.get(c) for c in COLS})
+                who=who, **_vals(values))
     _audit("custom_alert_add", row["id"], who, new=f"{values['name']} | {values['metric']} >= {values['threshold']} {values['period']}")
     return row["id"], ""
 
@@ -289,7 +292,7 @@ def update(rule_id, values, who):
         return False
     sets = ", ".join(f"{c}=:{c}" for c in COLS)
     # a changed rule starts fresh: it may fire again in the current period
-    db.x(f"UPDATE custom_alerts SET {sets}, fired_key=NULL, headsup_key=NULL, rev=rev+1 WHERE id=:i", i=int(rule_id), **{c: values.get(c) for c in COLS})
+    db.x(f"UPDATE custom_alerts SET {sets}, fired_key=NULL, headsup_key=NULL, rev=rev+1 WHERE id=:i", i=int(rule_id), **_vals(values))
     _audit("custom_alert_edit", rule_id, who, old=f"{old['name']} | {old['metric']} >= {old['threshold']}",
            new=f"{values['name']} | {values['metric']} >= {values['threshold']}")
     return True
@@ -314,6 +317,13 @@ def remove(rule_id, who):
     db.x("DELETE FROM custom_alerts WHERE id=:i", i=int(rule_id))
     _audit("custom_alert_remove", rule_id, who, old=old["name"])
     return True
+
+
+def _vals(values):
+    out = {c: values.get(c) for c in COLS}
+    out["telegram"] = bool(out["telegram"])
+    out["off_after"] = bool(out["off_after"])
+    return out
 
 
 def _audit(action, rule_id, who, old=None, new=None):
@@ -341,6 +351,25 @@ def _ctx(a, now, value, start, kind):
             "app_url": actions.app_url() or "(open your P2C app)"}
 
 
+def _telegram(a, ctx, kind):
+    """A short Telegram message for a rule with the tick box. Never raises: a Telegram problem must not stop the e-mail alerts."""
+    if not a.get("telegram"):
+        return
+    try:
+        import notify
+        if not notify.telegram_configured():
+            log.warning("custom alert %s: Telegram is ticked but not set up", a["id"])
+            return
+        icon = "🔔" if kind == "hit" else "⏳"
+        text = (f"{icon} {ctx['headline']}\n{ctx['scope']} | {ctx['what']} {ctx['period']}\nNow: {ctx['value']} (alert number {ctx['limit']})"
+                + (f"\n{a['note']}" if a.get("note") else ""))
+        ok, why = notify.send_telegram(text)
+        if not ok:
+            log.warning("custom alert %s: Telegram failed: %s", a["id"], why)
+    except Exception as e:
+        log.warning("custom alert %s: Telegram failed: %s", a["id"], type(e).__name__)
+
+
 @_again
 def run(now=None):
     """Check every active rule once. Returns the number of e-mails queued."""
@@ -364,17 +393,23 @@ def run(now=None):
         thr = float(a["threshold"])
         cc = [c.strip() for c in (a["cc_emails"] or "").split(",") if c.strip()]
         if value >= thr and a["fired_key"] != key:
-            created = alerts.create_alert("custom_alert", f"custom:{a['id']}:{a['rev']}:{key}:hit", _ctx(a, now, value, start, "hit"), cc_extra=cc)
+            ctx = _ctx(a, now, value, start, "hit")
+            created = alerts.create_alert("custom_alert", f"custom:{a['id']}:{a['rev']}:{key}:hit", ctx, cc_extra=cc)
             if not created and alerts.over_budget():
                 break                                    # not saved: the next run creates it
             made += 1 if created else 0
+            if created:
+                _telegram(a, ctx, "hit")
             db.x("UPDATE custom_alerts SET fired_key=:k, last_fired_at=:t, headsup_key=:k WHERE id=:i", k=key, t=now, i=a["id"])
             if a["off_after"]:
                 db.x("UPDATE custom_alerts SET active=FALSE WHERE id=:i", i=a["id"])
         elif a["headsup"] is not None and value >= float(a["headsup"]) and value < thr and a["headsup_key"] != key:
-            created = alerts.create_alert("custom_alert", f"custom:{a['id']}:{a['rev']}:{key}:headsup", _ctx(a, now, value, start, "headsup"), cc_extra=cc)
+            ctx = _ctx(a, now, value, start, "headsup")
+            created = alerts.create_alert("custom_alert", f"custom:{a['id']}:{a['rev']}:{key}:headsup", ctx, cc_extra=cc)
             if not created and alerts.over_budget():
                 break
             made += 1 if created else 0
+            if created:
+                _telegram(a, ctx, "headsup")
             db.x("UPDATE custom_alerts SET headsup_key=:k WHERE id=:i", k=key, i=a["id"])
     return made

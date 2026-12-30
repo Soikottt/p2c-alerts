@@ -82,3 +82,11 @@ Limits (honest):
 - E-mail only: no Telegram yet. Alerts about SETUP changes (DID status, caps, etc.) are not in this update.
 - Data use: each active alert makes one small counting query per engine run (it returns one number), so the Neon transfer impact is tiny.
 - Tests: 313 pass (27 new). Not tested: real Neon, real e-mail sending, a real browser.
+
+## Update 18b - "Also send to Telegram" tick box on custom alerts
+- New tick box on each custom alert. When the alert (or its heads-up) fires, a short Telegram message goes out with the headline, what is watched, the count and your note. The e-mail is still sent.
+- A Telegram problem never stops the e-mail (it is only written to the engine log). If Telegram is not set up yet, the tick box is ignored and the page says so.
+- Needs the secrets `TELEGRAM_BOT_TOKEN` and `TELEGRAM_CHAT_ID` (GitHub Actions secrets for the engine; Render environment for the Settings "Telegram test" button).
+- Files to upload (replace): `customalerts.py` (main folder), `web/portal/views_customalerts.py`, `web/portal/templates/portal/custom_alerts.html`, `web/tests_stage10/test_14_update18.py`, `WHATS_NEW.md`.
+- Database (additive): the `custom_alerts` table gets ONE new column `telegram` (ALTER TABLE ... ADD COLUMN IF NOT EXISTS, default off) the first time the page or engine runs. Nothing is deleted.
+- Tests: 319 pass (6 new). Not tested: a real Telegram message (the tests replace the sending), real Neon.
