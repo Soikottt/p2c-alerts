@@ -13,7 +13,15 @@ from . import display
 from .views_admin import admins_only
 
 SHOWN = ("name", "note", "publisher_id", "buyer_id", "did_id", "campaign_name", "target_name", "metric", "threshold", "headsup",
-         "period", "since_date", "cc_emails", "off_after", "ends_on")
+         "period", "since_date", "cc_emails", "off_after", "ends_on", "telegram")
+
+
+def _tg_ready():
+    try:
+        import notify
+        return notify.telegram_configured()
+    except Exception:
+        return False
 
 
 def _choices():
@@ -36,7 +44,7 @@ def _form_values(rule):
     out = {}
     for key in SHOWN:
         value = rule.get(key)
-        if key == "off_after":
+        if key in ("off_after", "telegram"):
             out[key] = "on" if value else ""
         elif key in ("threshold", "headsup") and value is not None:
             out[key] = f"{float(value):g}"
@@ -64,7 +72,7 @@ def _rows(now):
             "pct": min(100, round((value or 0) / thr * 100)) if value is not None and thr else 0,
             "state": ("Paused" if not a["active"] else "Reached" if a["fired_key"] and a["fired_key"] == key else
                       "Heads-up sent" if a["headsup_key"] and a["headsup_key"] == key else "Watching"),
-            "cc": a["cc_emails"], "ends_on": a["ends_on"].isoformat() if a["ends_on"] else "", "off_after": a["off_after"],
+            "cc": a["cc_emails"], "telegram": a["telegram"], "ends_on": a["ends_on"].isoformat() if a["ends_on"] else "", "off_after": a["off_after"],
             "last": display.when(db.to_dt(a["last_fired_at"]), tz) if a["last_fired_at"] else "never", "by": a["created_by"] or "-"})
     return shown
 
@@ -74,13 +82,13 @@ def _render(request, form, errors=None, editing=None, code=200):
     return render(request, "portal/custom_alerts.html", {
         "active": "custom_alerts", "rows": _rows(now), "form": form, "errors": errors or {}, "editing": editing,
         "choices": _choices(), "metrics": [(k, v[0]) for k, v in customalerts.METRICS.items()],
-        "periods": list(customalerts.PERIODS.items()), "tzname": str(timeutil.tz()), "max_rules": customalerts.MAX_RULES}, status=code)
+        "periods": list(customalerts.PERIODS.items()), "tg_ready": _tg_ready(), "tzname": str(timeutil.tz()), "max_rules": customalerts.MAX_RULES}, status=code)
 
 
 def _blank():
     return {"name": "", "note": "", "publisher_id": "", "buyer_id": "", "did_id": "", "campaign_name": "", "target_name": "",
             "metric": "converted", "threshold": "", "headsup": "", "period": "today", "since_date": "", "cc_emails": "",
-            "off_after": "", "ends_on": ""}
+            "off_after": "", "ends_on": "", "telegram": ""}
 
 
 @require_safe

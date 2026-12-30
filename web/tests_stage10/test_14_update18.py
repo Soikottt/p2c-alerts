@@ -24,7 +24,7 @@ class Engine(Case):
     def rule(self, **more):
         base = {"name": "Buyer pauses at 3", "note": "pauses after 3 billable calls", "buyer_id": self.w.buyer, "metric": "converted",
                 "threshold": 3, "headsup": None, "period": "today", "since_date": None, "cc_emails": "", "off_after": False,
-                "ends_on": None, "publisher_id": None, "did_id": None, "campaign_name": None, "target_name": None}
+                "ends_on": None, "publisher_id": None, "did_id": None, "campaign_name": None, "target_name": None, "telegram": False}
         base.update(more)
         rid, why = customalerts.add(base, "boss")
         self.assertTrue(rid, why)
@@ -299,3 +299,82 @@ class InTheEngine(Case):
         self.assertIn("Engine test", mail["body"])
         self.assertNotIn("{", mail["body"])                    # every placeholder was filled
         self.assertEqual(rules.run_all(db.now_utc())["custom alerts"], 0)
+
+
+class TelegramTick(Case):
+    def setUp(self):
+        customalerts._ready = False
+        customalerts.ensure()
+        db.x("DELETE FROM custom_alerts")
+        db.x("DELETE FROM alerts WHERE alert_type='custom_alert'")
+        db.x("DELETE FROM calls")
+        import notify
+        self.notify, self.sent = notify, []
+        self._old = (notify.send_telegram, notify.telegram_configured)
+        notify.send_telegram = lambda text: (self.sent.append(text), (True, "sent"))[1]
+        notify.telegram_configured = lambda: True
+
+    def tearDown(self):
+        self.notify.send_telegram, self.notify.telegram_configured = self._old
+
+    def rule(self, **more):
+        base = {"name": "Tele rule", "note": "my note", "buyer_id": self.w.buyer, "metric": "calls", "threshold": 2, "headsup": 1,
+                "period": "today", "since_date": None, "cc_emails": "", "off_after": False, "ends_on": None, "publisher_id": None,
+                "did_id": None, "campaign_name": None, "target_name": None, "telegram": True}
+        base.update(more)
+        return customalerts.add(base, "boss")[0]
+
+    def call(self, i):
+        fixtures.call(f"T{i}", fixtures.day_start(0) + timedelta(minutes=i), self.w.pa, self.w.da1, (10, 5, 5, 0.1), self.w.buyer)
+
+    def test_headsup_and_limit_go_to_telegram(self):
+        self.rule()
+        self.call(1)
+        customalerts.run()
+        self.assertEqual(len(self.sent), 1)
+        self.assertIn("Heads-up", self.sent[0])
+        self.call(2)
+        customalerts.run()
+        self.assertEqual(len(self.sent), 2)
+        self.assertIn("ALERT: Tele rule", self.sent[1])
+        self.assertIn("my note", self.sent[1])
+        customalerts.run()
+        self.assertEqual(len(self.sent), 2)                           # not again
+
+    def test_not_ticked_sends_nothing(self):
+        self.rule(telegram=False)
+        self.call(1)
+        self.call(2)
+        customalerts.run()
+        self.assertEqual(self.sent, [])
+        self.assertEqual(db.q1("SELECT COUNT(*) AS n FROM alerts WHERE alert_type='custom_alert'")["n"], 1)
+
+    def test_telegram_failure_does_not_stop_the_email(self):
+        self.notify.send_telegram = lambda text: (_ for _ in ()).throw(RuntimeError("boom"))
+        self.rule(headsup=None, threshold=1)
+        self.call(1)
+        self.assertEqual(customalerts.run(), 1)
+
+    def test_not_configured_is_skipped(self):
+        self.notify.telegram_configured = lambda: False
+        self.rule(headsup=None, threshold=1)
+        self.call(1)
+        self.assertEqual(customalerts.run(), 1)
+        self.assertEqual(self.sent, [])
+
+    def test_tick_box_on_the_page_and_saved(self):
+        c = self.admin()
+        page = c.get("/custom-alerts/").content.decode()
+        self.assertIn('name="telegram"', page)
+        c.post("/custom-alerts/save/", {"name": "T", "metric": "calls", "period": "today", "threshold": "3", "telegram": "on"})
+        self.assertTrue(customalerts.rows()[0]["telegram"])
+        self.assertIn("+ Telegram", c.get("/custom-alerts/").content.decode())
+        rid = customalerts.rows()[0]["id"]
+        self.assertIn("checked", c.get(f"/custom-alerts/{rid}/").content.decode().split('name="telegram"')[1][:40])
+
+    def test_old_table_without_the_column_gets_it(self):
+        db.x("ALTER TABLE custom_alerts DROP COLUMN telegram")
+        customalerts._ready = False
+        customalerts.ensure()
+        self.assertTrue(db.q1("SELECT telegram FROM custom_alerts LIMIT 1") is None or True)
+        db.q("SELECT telegram FROM custom_alerts")

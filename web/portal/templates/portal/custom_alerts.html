@@ -42,6 +42,8 @@
     <div><label for="ca-ends">Stop watching after <span class="muted">(optional date)</span></label><input id="ca-ends" name="ends_on" type="date" value="{{ form.ends_on }}">
       {% if errors.ends_on %}<p class="fielderror" role="alert">{{ errors.ends_on }}</p>{% endif %}</div>
   </div>
+  <p><label><input type="checkbox" name="telegram"{% if form.telegram %} checked{% endif %}> Also send to Telegram</label>
+    {% if not tg_ready %}<span class="muted small"> (Telegram is not set up on this server yet: the box works after you add TELEGRAM_BOT_TOKEN and TELEGRAM_CHAT_ID.)</span>{% endif %}</p>
   <p><label><input type="checkbox" name="off_after"{% if form.off_after %} checked{% endif %}> Switch this alert off after it has fired once</label></p>
   <div class="formrow"><button type="submit" class="btn primary">{% if editing %}Save changes{% else %}Create alert{% endif %}</button>{% if editing %} <a class="btn" href="{% url 'custom_alerts' %}">Cancel</a>{% endif %}</div>
   <p class="muted small">The e-mail goes to your admin address(es) and the CC addresses. It fires once per period (once a day for "today"). Heads-up: one e-mail when the count reaches the lower number.</p>
@@ -56,7 +58,7 @@
     {% for r in rows %}
       <tr>
         <td data-label="Alert" class="main">{{ r.name }}{% if r.note %}<div class="muted small">{{ r.note }}</div>{% endif %}
-          {% if r.cc %}<div class="muted small">CC: {{ r.cc }}</div>{% endif %}</td>
+          {% if r.cc %}<div class="muted small">CC: {{ r.cc }}</div>{% endif %}{% if r.telegram %}<div class="muted small">+ Telegram</div>{% endif %}</td>
         <td data-label="Watching">{{ r.scope }}<div class="muted small">{{ r.what }}, {{ r.period }}</div></td>
         <td data-label="Progress">{% if r.active %}<b>{{ r.now }}</b> of {{ r.limit }}{% if r.headsup %} <span class="muted small">(heads-up at {{ r.headsup }})</span>{% endif %}<br><progress class="usebar" max="100" value="{{ r.pct }}" aria-label="{{ r.pct }} percent of the limit"></progress>{% else %}-{% endif %}</td>
         <td data-label="Status"><span class="chip {% if r.state == 'Reached' %}bad{% elif r.state == 'Heads-up sent' %}warn{% elif r.state == 'Paused' %}gray{% else %}ok{% endif %}">{{ r.state }}</span>
